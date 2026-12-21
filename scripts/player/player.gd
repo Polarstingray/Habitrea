@@ -31,6 +31,8 @@ signal parried(source: Node)
 @export var block_move_mult: float = 0.5
 @export var block_pushback: float = 80.0
 
+@export var buffer_frames: int = 8         ## input buffer: presses this close to the end of an action still fire
+
 @export var use_mouse_aim: bool = true     ## attacks face the cursor (set false in tests)
 @export var light_cost: float = 3.0
 @export var attack_startup: int = 6    ## placeholder frame data
@@ -47,6 +49,8 @@ var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
 var _guard_tick: int = -1      ## physics ticks since guard was raised; -1 = down
 var _hit_kind: StringName = &""  ## set by the damage modifier: parry / block / hit
+var _buffered: StringName = &""   ## single-slot buffer, latest press wins
+var _buffer_tick: int = 0
 var _was_blocking: bool = false
 const GUARD_TINT := Color(0.6, 0.8, 1.0)
 var blocking: bool:
@@ -69,11 +73,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if _stagger_tick > 0:
 		_drop_guard()
+		_clear_buffer()
 		velocity = _knockback * (float(_stagger_tick) / stagger_frames)
 		_stagger_tick -= 1
 		move_and_slide()
 		_regen(delta)
 		return
+	_record_buffer()
 	if rolling:
 		_drop_guard()
 		_process_roll()
@@ -88,14 +94,33 @@ func _physics_process(delta: float) -> void:
 		else:
 			_update_guard()
 			velocity = dir * move_speed * (block_move_mult if blocking else 1.0)
-			if Input.is_action_just_pressed("dodge") and stamina >= roll_cost:
+			if _wants("dodge") and stamina >= roll_cost:
 				_drop_guard()
+				_clear_buffer()
 				_start_roll(dir if dir != Vector2.ZERO else _facing)
-			elif Input.is_action_just_pressed("attack_light") and stamina >= light_cost:
+			elif _wants("attack_light") and stamina >= light_cost:
 				_drop_guard()
+				_clear_buffer()
 				_start_attack()
+	if _buffer_tick > 0:
+		_buffer_tick -= 1
 	move_and_slide()
 	_regen(delta)
+
+## Remember the latest action press so it fires the moment the current
+## action ends (roll / attack recovery) instead of being eaten.
+func _record_buffer() -> void:
+	for action: StringName in [&"dodge", &"attack_light", &"block"]:
+		if Input.is_action_just_pressed(action):
+			_buffered = action
+			_buffer_tick = buffer_frames
+
+func _wants(action: StringName) -> bool:
+	return _buffered == action and _buffer_tick > 0
+
+func _clear_buffer() -> void:
+	_buffered = &""
+	_buffer_tick = 0
 
 func _drop_guard() -> void:
 	if _guard_tick >= 0:
@@ -109,7 +134,8 @@ func _update_guard() -> void:
 		_guard_tick = -1
 	elif _guard_tick >= 0:
 		_guard_tick += 1
-	elif Input.is_action_just_pressed("block") and stamina >= block_cost:
+	elif _wants("block") and stamina >= block_cost:
+		_clear_buffer()
 		_spend(block_cost)
 		_guard_tick = 0
 		sprite.modulate = GUARD_TINT
@@ -211,6 +237,7 @@ func _on_died() -> void:
 	_roll_tick = 0
 	_attack_tick = 0
 	_drop_guard()
+	_clear_buffer()
 	attack_hitbox.active = false
 	sprite.modulate = Color(1, 1, 1, 0.35)
 
