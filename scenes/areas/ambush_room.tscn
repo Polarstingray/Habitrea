@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="10"]
 
 [sub_resource type="RectangleShape2D" id="EntryWallSeg"]
 size = Vector2(56, 16)
@@ -180,6 +181,9 @@ position = Vector2(0, -120)
 
 [node name="Ahead" type="Marker2D" parent="Spawns"]
 position = Vector2(0, 230)
+
+[node name="MutatedGoblin" parent="." instance=ExtResource("10")]
+position = Vector2(210, 486)
 
 [node name="AmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate", "exit_gate")]
 position = Vector2(0, -60)
