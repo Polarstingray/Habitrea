@@ -38,10 +38,25 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var buffer_frames: int = 8         ## input buffer: presses this close to the end of an action still fire
 
 @export var use_mouse_aim: bool = true     ## attacks face the cursor (set false in tests)
+## Attack frame data, in physics ticks (60/sec). Placeholders, tune by playtest.
+## Light: fast punish, low commitment. Heavy: slow, telegraphed, big hit.
+@export_group("Light attack")
 @export var light_cost: float = 3.0
-@export var attack_startup: int = 6    ## placeholder frame data
-@export var attack_active: int = 6
-@export var attack_recovery: int = 12
+@export var light_damage: float = 3.0
+@export var light_startup: int = 6       ## 0.10s
+@export var light_active: int = 4
+@export var light_recovery: int = 14     ## total 24 ticks = 0.4s
+@export var light_reach: float = 24.0    ## hitbox offset from the body
+@export_group("Heavy attack")
+@export var heavy_cost: float = 5.0
+@export var heavy_damage: float = 7.0
+@export var heavy_startup: int = 20      ## 0.33s wind-up: the player's own tell
+@export var heavy_active: int = 6
+@export var heavy_recovery: int = 26     ## total 52 ticks = 0.87s: high risk
+@export var heavy_reach: float = 28.0
+@export var heavy_size: float = 1.4      ## hitbox scale
+@export var heavy_step: float = 90.0     ## px/sec forward drift during active frames
+@export_group("")
 
 var stamina: float
 var _regen_timer: float = 0.0
@@ -51,6 +66,8 @@ var dead: bool = false
 var _stagger_tick: int = 0
 var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
+var _attack_kind: StringName = &""  ## &"light" / &"heavy" while attacking
+var _swing: Line2D                  ## arc drawn during active frames
 var _guard_tick: int = -1      ## physics ticks since guard was raised; -1 = down
 var _hit_kind: StringName = &""  ## set by the damage modifier: parry / block / hit
 var _buffered: StringName = &""   ## single-slot buffer, latest press wins
@@ -71,7 +88,12 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	hurtbox.damage_modifier = _modify_damage
-	attack_hitbox.hit.connect(func(_target): Feel.impact(&"land_hit"))
+	attack_hitbox.hit.connect(_on_attack_landed)
+	_swing = Line2D.new()
+	_swing.width = 2.0
+	_swing.default_color = Color(1, 1, 1, 0.85)
+	_swing.visible = false
+	add_child(_swing)
 	lock_on = preload("res://scripts/player/lock_on.gd").new()
 	lock_on.name = "LockOn"
 	lock_on.player = self
@@ -107,10 +129,14 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_roll(dir if dir != Vector2.ZERO else _facing)
+			elif _wants("attack_heavy") and stamina >= heavy_cost:
+				_drop_guard()
+				_clear_buffer()
+				_start_attack(&"heavy")
 			elif _wants("attack_light") and stamina >= light_cost:
 				_drop_guard()
 				_clear_buffer()
-				_start_attack()
+				_start_attack(&"light")
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
 	move_and_slide()
@@ -119,7 +145,8 @@ func _physics_process(delta: float) -> void:
 ## Remember the latest action press so it fires the moment the current
 ## action ends (roll / attack recovery) instead of being eaten.
 func _record_buffer() -> void:
-	for action: StringName in [&"dodge", &"attack_light", &"block"]:
+	# Shift+LMB also matches attack_light; heavy comes later so it wins.
+	for action: StringName in [&"dodge", &"attack_light", &"attack_heavy", &"block"]:
 		if Input.is_action_just_pressed(action):
 			_buffered = action
 			_buffer_tick = buffer_frames
@@ -195,7 +222,7 @@ func _spawn_ghost() -> void:
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(ghost.queue_free)
 
-func _start_attack() -> void:
+func _start_attack(kind: StringName) -> void:
 	var locked_aim: Vector2 = lock_on.aim_direction()
 	if locked_aim != Vector2.ZERO:
 		_facing = locked_aim
@@ -203,16 +230,64 @@ func _start_attack() -> void:
 		var aim := get_global_mouse_position() - global_position
 		if aim.length() > 1.0:
 			_facing = aim.normalized()
-	_spend(light_cost)
-	_attack_tick = attack_startup + attack_active + attack_recovery
-	attack_hitbox.position = _facing * 24.0
+	_attack_kind = kind
+	var heavy := kind == &"heavy"
+	_spend(heavy_cost if heavy else light_cost)
+	_attack_tick = _attack_total()
+	attack_hitbox.damage = heavy_damage if heavy else light_damage
+	attack_hitbox.position = _facing * (heavy_reach if heavy else light_reach)
+	attack_hitbox.scale = Vector2.ONE * (heavy_size if heavy else 1.0)
+
+func _attack_frames() -> Vector3i:  ## startup, active, recovery
+	if _attack_kind == &"heavy":
+		return Vector3i(heavy_startup, heavy_active, heavy_recovery)
+	return Vector3i(light_startup, light_active, light_recovery)
+
+func _attack_total() -> int:
+	var f := _attack_frames()
+	return f.x + f.y + f.z
 
 func _process_attack() -> void:
-	var elapsed := (attack_startup + attack_active + attack_recovery) - _attack_tick
-	attack_hitbox.active = elapsed >= attack_startup and elapsed < attack_startup + attack_active
+	var f := _attack_frames()
+	var elapsed := _attack_total() - _attack_tick
+	var in_active := elapsed >= f.x and elapsed < f.x + f.y
+	attack_hitbox.active = in_active
+	if _attack_kind == &"heavy":
+		if elapsed < f.x:
+			# Wind-up tell: swell up as the swing charges (shape, not color).
+			sprite.scale = Vector2.ONE * (1.0 + 0.2 * float(elapsed) / f.x)
+		else:
+			sprite.scale = Vector2.ONE
+		if in_active:
+			velocity = _facing * heavy_step
+	_show_swing(in_active)
 	_attack_tick -= 1
 	if _attack_tick == 0:
-		attack_hitbox.active = false
+		_end_attack()
+
+func _on_attack_landed(_target: Hurtbox) -> void:
+	Feel.impact(&"heavy_hit" if _attack_kind == &"heavy" else &"land_hit")
+
+## Cancel or finish an attack: hitbox off, visuals reset.
+func _end_attack() -> void:
+	_attack_tick = 0
+	_attack_kind = &""
+	attack_hitbox.active = false
+	sprite.scale = Vector2.ONE
+	_swing.visible = false
+
+## Placeholder slash: an arc in front of the player while the hitbox is live.
+func _show_swing(on: bool) -> void:
+	if on and not _swing.visible:
+		var heavy := _attack_kind == &"heavy"
+		var r := (heavy_reach if heavy else light_reach) + 8.0
+		var half := deg_to_rad(75.0 if heavy else 55.0)
+		var base := _facing.angle()
+		_swing.width = 4.0 if heavy else 2.0
+		_swing.clear_points()
+		for i in 9:
+			_swing.add_point(Vector2.from_angle(base - half + 2.0 * half * i / 8.0) * r)
+	_swing.visible = on
 
 func _spend(amount: float) -> void:
 	stamina = max(stamina - amount, 0.0)
@@ -238,8 +313,7 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	Feel.impact(&"take_hit")
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
 	_roll_tick = 0
-	_attack_tick = 0
-	attack_hitbox.active = false
+	_end_attack()
 	hurtbox.set_deferred("monitorable", true)
 	_stagger_tick = stagger_frames
 	var away := -_facing
@@ -270,10 +344,9 @@ func _on_died() -> void:
 	Feel.impact(&"death")
 	velocity = Vector2.ZERO
 	_roll_tick = 0
-	_attack_tick = 0
+	_end_attack()
 	_drop_guard()
 	_clear_buffer()
-	attack_hitbox.active = false
 	lock_on.release()
 	sprite.modulate = Color(1, 1, 1, 0.35)
 

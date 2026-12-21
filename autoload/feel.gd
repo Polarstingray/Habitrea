@@ -9,6 +9,7 @@ var shake_scale: float = 1.0  ## 0 = no shake
 ## Placeholder presets, tune by playtest. [hitstop sec, shake px, shake sec]
 const PRESETS := {
 	&"land_hit": [0.05, 2.0, 0.12],   ## player's attack connects
+	&"heavy_hit": [0.09, 4.0, 0.18],  ## player's heavy attack connects
 	&"take_hit": [0.09, 5.0, 0.25],   ## player hit unguarded
 	&"block":    [0.04, 1.5, 0.10],
 	&"parry":    [0.14, 3.5, 0.20],
