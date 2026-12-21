@@ -69,7 +69,7 @@ func _think(delta: float, to_player: Vector2) -> void:
 				_dir = to_player.normalized()
 				hitbox.position = _dir * 16.0
 				var gap := to_player.length() - lunge_stop_distance
-				velocity = _dir * minf(max_lunge_distance / lunge_time, maxf(gap, 0.0) / delta)
+				velocity = _dir * minf(max_lunge_distance / lunge_time, maxf(gap, 0.0) / maxf(delta, 0.001))
 			# Multi-hit: re-arm the hitbox at the start of each swing window.
 			var swing := mini(int((lunge_time - _timer) / (lunge_time / swings)), swings - 1)
 			if swing != _swing:

@@ -103,7 +103,12 @@ func _ready() -> void:
 	add_child(lock_on)
 
 func _physics_process(delta: float) -> void:
+	# Hitstop: physics still ticks with delta == 0. Skip it so tick-counted
+	# roll / attack / stagger / buffer frames freeze too, instead of running out.
 	if dead:
+		return
+	if delta == 0.0:
+		_record_buffer()  # but don't eat presses made during the freeze
 		return
 	if _stagger_tick > 0:
 		_drop_guard()

@@ -52,6 +52,11 @@ func _debug_text() -> String:
 func _physics_process(delta: float) -> void:
 	if _dev_label.visible:
 		_dev_label.text = _debug_text()
+	# Hitstop (Feel) sets time_scale to 0, but physics still ticks with
+	# delta == 0. Skip the tick: AI that divides by delta would go NaN and
+	# vanish (the Mutated Goblin flurry did), and timers should freeze anyway.
+	if delta == 0.0:
+		return
 	_player = get_tree().get_first_node_in_group(&"player")
 	if _player == null or dead:
 		return
