@@ -1,0 +1,243 @@
+[gd_scene load_steps=30 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="room"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="death"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="debug"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="drunk"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="crossbow"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="mutated"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="shard"]
+
+[sub_resource type="RectangleShape2D" id="W_Top"]
+size = Vector2(360, 16)
+
+[sub_resource type="RectangleShape2D" id="W_NorthRoomLeft"]
+size = Vector2(16, 144)
+
+[sub_resource type="RectangleShape2D" id="W_NorthRoomRight"]
+size = Vector2(16, 64)
+
+[sub_resource type="RectangleShape2D" id="W_NorthRoomDivider"]
+size = Vector2(8, 32)
+
+[sub_resource type="RectangleShape2D" id="W_NorthRoomFloorMid"]
+size = Vector2(208, 16)
+
+[sub_resource type="RectangleShape2D" id="W_NorthRoomFloorRight"]
+size = Vector2(328, 16)
+
+[sub_resource type="RectangleShape2D" id="W_EastUpper"]
+size = Vector2(16, 64)
+
+[sub_resource type="RectangleShape2D" id="W_EastLower"]
+size = Vector2(16, 64)
+
+[sub_resource type="RectangleShape2D" id="W_HallBottom"]
+size = Vector2(672, 16)
+
+[sub_resource type="RectangleShape2D" id="W_WestTop"]
+size = Vector2(160, 16)
+
+[sub_resource type="RectangleShape2D" id="W_WestOuter"]
+size = Vector2(16, 320)
+
+[sub_resource type="RectangleShape2D" id="W_WestInner"]
+size = Vector2(16, 64)
+
+[sub_resource type="RectangleShape2D" id="W_WestInnerLower"]
+size = Vector2(16, 176)
+
+[sub_resource type="RectangleShape2D" id="W_WestBottom"]
+size = Vector2(160, 16)
+
+[sub_resource type="RectangleShape2D" id="DividerLineShape"]
+size = Vector2(8, 64)
+
+[sub_resource type="RectangleShape2D" id="WestOpeningLineShape"]
+size = Vector2(40, 16)
+
+[sub_resource type="RectangleShape2D" id="EastOpeningLineShape"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="EastDoorShape"]
+size = Vector2(16, 80)
+
+[sub_resource type="RectangleShape2D" id="SouthDoorShape"]
+size = Vector2(48, 16)
+
+[node name="GoblinLargeCorridor" type="Node2D"]
+script = ExtResource("room")
+
+[node name="Floor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.14, 0.15, 0.13, 1)
+polygon = PackedVector2Array(152, 16, 480, 16, 480, 96, 792, 96, 792, 304, 152, 304, 152, 240, 136, 240, 136, 480, 8, 480, 8, 160, 152, 160)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(316, 8)
+shape = SubResource("W_Top")
+
+[node name="NorthRoomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(144, 88)
+shape = SubResource("W_NorthRoomLeft")
+
+[node name="NorthRoomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(488, 48)
+shape = SubResource("W_NorthRoomRight")
+
+[node name="NorthRoomDivider" type="CollisionShape2D" parent="Walls"]
+position = Vector2(260, 64)
+shape = SubResource("W_NorthRoomDivider")
+
+[node name="NorthRoomDividerVisual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.33, 1)
+polygon = PackedVector2Array(256, 48, 264, 48, 264, 80, 256, 80)
+
+[node name="NorthRoomFloorMid" type="CollisionShape2D" parent="Walls"]
+position = Vector2(296, 88)
+shape = SubResource("W_NorthRoomFloorMid")
+
+[node name="NorthRoomFloorMidVisual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.33, 1)
+polygon = PackedVector2Array(192, 80, 400, 80, 400, 96, 192, 96)
+
+[node name="NorthRoomFloorRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(644, 88)
+shape = SubResource("W_NorthRoomFloorRight")
+
+[node name="EastUpper" type="CollisionShape2D" parent="Walls"]
+position = Vector2(800, 128)
+shape = SubResource("W_EastUpper")
+
+[node name="EastLower" type="CollisionShape2D" parent="Walls"]
+position = Vector2(800, 272)
+shape = SubResource("W_EastLower")
+
+[node name="HallBottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(472, 312)
+shape = SubResource("W_HallBottom")
+
+[node name="WestTop" type="CollisionShape2D" parent="Walls"]
+position = Vector2(72, 152)
+shape = SubResource("W_WestTop")
+
+[node name="WestOuter" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, 320)
+shape = SubResource("W_WestOuter")
+
+[node name="WestInner" type="CollisionShape2D" parent="Walls"]
+position = Vector2(144, 272)
+shape = SubResource("W_WestInner")
+
+[node name="WestInnerLower" type="CollisionShape2D" parent="Walls"]
+position = Vector2(144, 392)
+shape = SubResource("W_WestInnerLower")
+
+[node name="WestBottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(72, 488)
+shape = SubResource("W_WestBottom")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(770, 200)
+
+[node name="EastDoor" type="Area2D" parent="."]
+position = Vector2(798, 200)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("door")
+target_scene = "res://scenes/areas/test_room.tscn"
+target_spawn = Vector2(-300, -12)
+label_text = "Test Room"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastDoor"]
+shape = SubResource("EastDoorShape")
+
+[node name="SouthDoor" type="Area2D" parent="."]
+position = Vector2(72, 488)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("door")
+label_text = "unimplemented"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SouthDoor"]
+shape = SubResource("SouthDoorShape")
+
+[node name="DividerLine" type="Area2D" parent="."]
+position = Vector2(252, 48)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DividerLine"]
+shape = SubResource("DividerLineShape")
+
+[node name="WestOpeningLine" type="Area2D" parent="."]
+position = Vector2(172, 88)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WestOpeningLine"]
+shape = SubResource("WestOpeningLineShape")
+
+[node name="EastOpeningLine" type="Area2D" parent="."]
+position = Vector2(440, 88)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastOpeningLine"]
+shape = SubResource("EastOpeningLineShape")
+
+[node name="ShardPickup" parent="." instance=ExtResource("shard")]
+position = Vector2(92, 344)
+
+[node name="NorthDrunkGoblin1" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("drunk")]
+aggro_lines = [NodePath("../DividerLine"), NodePath("../EastOpeningLine")]
+position = Vector2(380, 40)
+
+[node name="NorthDrunkGoblin2" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("drunk")]
+aggro_lines = [NodePath("../DividerLine"), NodePath("../EastOpeningLine")]
+position = Vector2(340, 56)
+
+[node name="MutatedGoblin1" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("mutated")]
+aggro_lines = [NodePath("../DividerLine"), NodePath("../WestOpeningLine")]
+position = Vector2(236, 56)
+
+[node name="MutatedGoblin2" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("mutated")]
+aggro_lines = [NodePath("../DividerLine"), NodePath("../WestOpeningLine")]
+position = Vector2(220, 68)
+
+[node name="MutatedGoblin3" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("mutated")]
+aggro_lines = [NodePath("../DividerLine"), NodePath("../WestOpeningLine")]
+position = Vector2(244, 68)
+
+[node name="CrossbowGoblin1" parent="." instance=ExtResource("crossbow")]
+position = Vector2(452, 168)
+
+[node name="CrossbowGoblin2" parent="." instance=ExtResource("crossbow")]
+position = Vector2(428, 200)
+
+[node name="CrossbowGoblin3" parent="." instance=ExtResource("crossbow")]
+position = Vector2(452, 232)
+
+[node name="DrunkGoblin1" parent="." instance=ExtResource("drunk")]
+position = Vector2(596, 184)
+
+[node name="DrunkGoblin2" parent="." instance=ExtResource("drunk")]
+position = Vector2(644, 200)
+
+[node name="DrunkGoblin3" parent="." instance=ExtResource("drunk")]
+position = Vector2(596, 216)
+
+[node name="DebugShapes" type="Node2D" parent="."]
+script = ExtResource("debug")
+
+[node name="DeathScreen" parent="." instance=ExtResource("death")]
+
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")

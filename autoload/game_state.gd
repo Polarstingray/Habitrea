@@ -40,6 +40,10 @@ var has_lost_currency: bool:
 ## Session-only: rest wipes it, so the save never needs it.
 var cleared_encounters: Dictionary = {}
 
+## Placed enemies killed since the last death or rest, keyed by
+## `encounter_id()`, so leaving a room and coming back keeps them dead.
+var killed_enemies: Dictionary = {}
+
 func encounter_id(node: Node) -> String:
 	var root := node.owner if node.owner else node
 	return "%s::%s" % [root.scene_file_path, root.get_path_to(node)]
@@ -80,6 +84,7 @@ func refill_shards() -> void:
 ## Call on death respawn and on rest.
 func reset_world() -> void:
 	cleared_encounters.clear()
+	killed_enemies.clear()
 	refill_shards()
 	world_reset.emit()
 

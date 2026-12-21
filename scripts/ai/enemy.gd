@@ -12,6 +12,14 @@ extends CharacterBody2D
 ## (Area2D, mask = player). Lets a room have "sides" that each wake their
 ## own enemy. Once aware, the enemy keeps chasing as usual.
 @export var aggro_zone: Area2D
+## Optional: can't notice the player at all until they cross (touch) one of
+## these Area2D lines (mask = player). Then noticing works as normal. Re-locks
+## on reset. Hits still wake the enemy.
+@export var aggro_lines: Array[Area2D] = []
+
+## Skip the line-of-sight check when noticing (ambushers know where you are).
+var knows_player: bool = false
+var _lines_crossed: bool = false
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -39,6 +47,30 @@ func _ready() -> void:
 	_dev_label.visible = DevMode.enabled
 	add_child(_dev_label)
 	DevMode.toggled.connect(func(on: bool): _dev_label.visible = on)
+	for line in aggro_lines:
+		if line:
+			line.body_entered.connect(_on_aggro_line_entered)
+	# Killed since the last death / rest: stay dead when the room reloads.
+	if _persists() and GameState.killed_enemies.has(GameState.encounter_id(self)):
+		_set_dead_quiet.call_deferred()
+
+## Placed enemies only: ambush spawns have no owner (and the ambush itself
+## remembers being cleared).
+func _persists() -> bool:
+	return owner != null
+
+func _on_aggro_line_entered(body: Node2D) -> void:
+	if body.is_in_group(&"player"):
+		_lines_crossed = true
+
+## Already dead on load: no reward, no fade, just gone until reset().
+func _set_dead_quiet() -> void:
+	dead = true
+	velocity = Vector2.ZERO
+	_on_death()
+	hurtbox.monitorable = false
+	collision_layer = 0
+	hide()
 
 ## Hit flash on every landed hit. Uses the Sprite's modulate, which the
 ## subclasses leave alone (they tell attacks with `sprite.color`/`scale`).
@@ -73,10 +105,23 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 ## Subclasses call this from IDLE before becoming aware.
+## Range, then aggro line / zone, then line of sight: never notice the
+## player through a wall. Once aware, walls don't matter (no LOS to keep aggro).
 func _can_notice(dist: float, sight: float) -> bool:
 	if dist > sight:
 		return false
-	return aggro_zone == null or aggro_zone.overlaps_body(_player)
+	if not aggro_lines.is_empty() and not _lines_crossed:
+		return false
+	if aggro_zone != null and not aggro_zone.overlaps_body(_player):
+		return false
+	return knows_player or has_line_of_sight()
+
+## True if no wall (physics layer 1, gates included) blocks the straight
+## line from this enemy to the player.
+func has_line_of_sight() -> bool:
+	var query := PhysicsRayQueryParameters2D.create(global_position, _player.global_position, 1)
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 ## Per-tick behaviour. Set `velocity` here; the base calls move_and_slide().
 ## `to_player` is the vector from this enemy to the player.
@@ -104,6 +149,8 @@ func _die() -> void:
 	velocity = Vector2.ZERO
 	_on_death()
 	GameState.currency += reward
+	if _persists():
+		GameState.killed_enemies[GameState.encounter_id(self)] = true
 	hurtbox.set_deferred("monitorable", false)
 	set_deferred("collision_layer", 0)
 	var tw := create_tween()
@@ -119,4 +166,5 @@ func reset() -> void:
 	collision_layer = _spawn_layer
 	hurtbox.monitorable = true
 	health.reset()
+	_lines_crossed = false
 	_on_reset()

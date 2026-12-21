@@ -67,6 +67,8 @@ func _run() -> void:
 		e.position = (points[i % points.size()] as Marker2D).global_position
 		if "sight_range" in e:
 			e.sight_range = alert_range  # ambushers know where you are
+		if "knows_player" in e:
+			e.knows_player = true  # no line-of-sight check either
 		get_parent().add_child(e, true)  # readable names (DrunkGoblin2, not @CharacterBody2D@3)
 		_spawned.append(e)
 		_alive += 1
