@@ -64,6 +64,7 @@ var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
 var dead: bool = false
 var _stagger_tick: int = 0
+var _stagger_total: int = 1   ## length of the current stagger (knockback decays over it)
 var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
 var _attack_kind: StringName = &""  ## &"light" / &"heavy" while attacking
@@ -113,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	if _stagger_tick > 0:
 		_drop_guard()
 		_clear_buffer()
-		velocity = _knockback * (float(_stagger_tick) / stagger_frames)
+		velocity = _knockback * (float(_stagger_tick) / _stagger_total)
 		_stagger_tick -= 1
 		move_and_slide()
 		_regen(delta)
@@ -325,11 +326,16 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	_roll_tick = 0
 	_end_attack()
 	hurtbox.set_deferred("monitorable", true)
-	_stagger_tick = stagger_frames
+	# Heavy enemy attacks can stagger longer / knock back harder (Hitbox exports).
+	var hb = hurtbox.last_hitbox  # untyped: Hitbox exports, null for bolts
+	var stagger: int = hb.stagger_frames if hb and hb.stagger_frames > 0 else stagger_frames
+	var push: float = hb.knockback if hb and hb.knockback > 0.0 else knockback_speed
+	_stagger_tick = stagger
+	_stagger_total = stagger
 	var away := -_facing
 	if source is Node2D:
 		away = (global_position - (source as Node2D).global_position).normalized()
-	_knockback = away * knockback_speed
+	_knockback = away * push
 	sprite.modulate = Color(3, 3, 3)
 	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.2)
 

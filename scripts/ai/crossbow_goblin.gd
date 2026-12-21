@@ -43,7 +43,7 @@ func _think(_delta: float, to_player: Vector2) -> void:
 	var dist := to_player.length()
 	match state:
 		State.IDLE:
-			if dist <= sight_range:
+			if _can_notice(dist, sight_range):
 				_set_state(State.AWARE)
 		State.AWARE:
 			if dist > sight_range * 1.5:

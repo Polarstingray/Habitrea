@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="11"]
 
 [sub_resource type="RectangleShape2D" id="EntryWallSeg"]
 size = Vector2(56, 16)
@@ -27,13 +28,16 @@ size = Vector2(64, 16)
 size = Vector2(16, 92)
 
 [sub_resource type="RectangleShape2D" id="RoomTopSeg"]
-size = Vector2(192, 16)
+size = Vector2(272, 16)
 
 [sub_resource type="RectangleShape2D" id="RoomSide"]
-size = Vector2(16, 272)
+size = Vector2(16, 332)
 
 [sub_resource type="RectangleShape2D" id="RoomBottom"]
-size = Vector2(512, 16)
+size = Vector2(672, 16)
+
+[sub_resource type="RectangleShape2D" id="SideZone"]
+size = Vector2(224, 300)
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(128, 8)
@@ -55,7 +59,7 @@ polygon = PackedVector2Array(-64, -180, 64, -180, 64, 20, 112, 20, 112, 80, 64, 
 [node name="RoomFloor" type="Polygon2D" parent="."]
 z_index = -1
 color = Color(0.14, 0.15, 0.19, 1)
-polygon = PackedVector2Array(-240, 276, 240, 276, 240, 516, -240, 516)
+polygon = PackedVector2Array(-320, 276, 320, 276, 320, 576, -320, 576)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -110,23 +114,23 @@ position = Vector2(120, 50)
 shape = SubResource("AlcoveV")
 
 [node name="RoomTopLeft" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-160, 268)
+position = Vector2(-200, 268)
 shape = SubResource("RoomTopSeg")
 
 [node name="RoomTopRight" type="CollisionShape2D" parent="Walls"]
-position = Vector2(160, 268)
+position = Vector2(200, 268)
 shape = SubResource("RoomTopSeg")
 
 [node name="RoomLeft" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-248, 396)
+position = Vector2(-328, 426)
 shape = SubResource("RoomSide")
 
 [node name="RoomRight" type="CollisionShape2D" parent="Walls"]
-position = Vector2(248, 396)
+position = Vector2(328, 426)
 shape = SubResource("RoomSide")
 
 [node name="RoomBottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(0, 524)
+position = Vector2(0, 584)
 shape = SubResource("RoomBottom")
 
 [node name="Player" parent="." instance=ExtResource("1")]
@@ -182,8 +186,31 @@ position = Vector2(0, -120)
 [node name="Ahead" type="Marker2D" parent="Spawns"]
 position = Vector2(0, 230)
 
-[node name="MutatedGoblin" parent="." instance=ExtResource("10")]
-position = Vector2(210, 486)
+[node name="LeftZone" type="Area2D" parent="."]
+position = Vector2(-208, 426)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftZone"]
+shape = SubResource("SideZone")
+
+[node name="RightZone" type="Area2D" parent="."]
+position = Vector2(208, 426)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightZone"]
+shape = SubResource("SideZone")
+
+[node name="MutatedGoblin" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("10")]
+position = Vector2(290, 546)
+sight_range = 400.0
+aggro_zone = NodePath("../RightZone")
+
+[node name="MutatedOrc" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("11")]
+position = Vector2(-288, 544)
+sight_range = 400.0
+aggro_zone = NodePath("../LeftZone")
 
 [node name="AmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate", "exit_gate")]
 position = Vector2(0, -60)

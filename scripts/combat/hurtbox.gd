@@ -16,11 +16,15 @@ var damage_modifier: Callable = Callable()
 ## Color of the floating damage number. Owners may change it per hit
 ## (the player's damage modifier tints blocked hits).
 var number_color: Color = Color.WHITE
+## The Hitbox that delivered the current hit (null for bolts etc.), readable
+## by `hit_taken` listeners for per-hit stagger/knockback.
+var last_hitbox: Area2D = null
 
 func _ready() -> void:
 	add_to_group(&"hurtboxes")  # debug overlay
 
-func take_hit(amount: float, source: Node = null, parryable: bool = true) -> void:
+func take_hit(amount: float, source: Node = null, parryable: bool = true, hitbox: Area2D = null) -> void:
+	last_hitbox = hitbox
 	if damage_modifier.is_valid():
 		amount *= float(damage_modifier.call(amount, source, parryable))
 	if health and amount > 0.0:

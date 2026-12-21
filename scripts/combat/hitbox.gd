@@ -8,6 +8,8 @@ signal hit(target: Hurtbox)
 
 @export var damage: float = 3.0
 @export var parryable: bool = true  ## false = a perfect block only counts as a normal block
+@export var stagger_frames: int = 0  ## hit reaction length on the target; 0 = target's default
+@export var knockback: float = 0.0   ## knockback speed on the target; 0 = target's default
 var active: bool = false:
 	set(v):
 		active = v
@@ -22,5 +24,5 @@ func _on_area_entered(area: Area2D) -> void:
 	# Never hit our own body: a hitbox overlapping its owner's hurtbox would
 	# self-damage and trip one-hit-per-swing shutoffs.
 	if active and area is Hurtbox and area.owner != owner:
-		(area as Hurtbox).take_hit(damage, owner, parryable)
+		(area as Hurtbox).take_hit(damage, owner, parryable, self)
 		hit.emit(area)

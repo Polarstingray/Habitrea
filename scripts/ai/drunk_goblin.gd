@@ -44,7 +44,7 @@ func _on_player_dead() -> void:
 func _think(delta: float, to_player: Vector2) -> void:
 	match state:
 		State.IDLE:
-			if to_player.length() <= sight_range:
+			if _can_notice(to_player.length(), sight_range):
 				_set_state(State.AWARE)
 		State.AWARE:
 			if to_player.length() > sight_range * 1.5:

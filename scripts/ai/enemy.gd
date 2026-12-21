@@ -8,6 +8,10 @@ extends CharacterBody2D
 ## Scene contract: a `Health` child, a `Hurtbox` child wired to it.
 
 @export var reward: int = 10  ## currency on death ("small currency")
+## Optional: only notice the player while they stand inside this area
+## (Area2D, mask = player). Lets a room have "sides" that each wake their
+## own enemy. Once aware, the enemy keeps chasing as usual.
+@export var aggro_zone: Area2D
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -67,6 +71,12 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector2.ZERO
 	_think(delta, _player.global_position - global_position)
 	move_and_slide()
+
+## Subclasses call this from IDLE before becoming aware.
+func _can_notice(dist: float, sight: float) -> bool:
+	if dist > sight:
+		return false
+	return aggro_zone == null or aggro_zone.overlaps_body(_player)
 
 ## Per-tick behaviour. Set `velocity` here; the base calls move_and_slide().
 ## `to_player` is the vector from this enemy to the player.
