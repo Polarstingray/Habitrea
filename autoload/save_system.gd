@@ -1,6 +1,6 @@
 extends Node
 ## Single-slot save, written on checkpoint rest (design doc §11).
-## Stub: persists currency, checkpoint, tasks. Extend with stats/world state.
+## Stub: persists currency, checkpoint, tasks. Also written on every task change. Extend with stats/world state.
 
 const SAVE_PATH := "user://save.json"
 
@@ -17,10 +17,8 @@ func save_game() -> void:
 	f.store_string(JSON.stringify(data))
 
 func load_game() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return false
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if typeof(data) != TYPE_DICTIONARY:
+	var data = _read()
+	if data == null:
 		return false
 	GameState.currency = int(data.get("currency", 0))
 	GameState.last_checkpoint_id = StringName(data.get("checkpoint", ""))
@@ -28,5 +26,19 @@ func load_game() -> bool:
 	GameState.checkpoint_pos = Vector2(cp[0], cp[1])
 	GameState.has_checkpoint = data.get("has_checkpoint", false)
 	GameState.checkpoint_scene = data.get("checkpoint_scene", "")
-	Tasks.tasks.assign(data.get("tasks", []))
+	Tasks.load_from(data.get("tasks", []))
 	return true
+
+## Load only the task list (used at startup until full loading exists).
+func load_tasks() -> bool:
+	var data = _read()
+	if data == null:
+		return false
+	Tasks.load_from(data.get("tasks", []))
+	return true
+
+func _read():
+	if not FileAccess.file_exists(SAVE_PATH):
+		return null
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	return data if typeof(data) == TYPE_DICTIONARY else null
