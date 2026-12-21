@@ -1,0 +1,49 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/crossbow_goblin.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/health.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3"]
+
+[sub_resource type="CircleShape2D" id="Body"]
+radius = 9.0
+
+[node name="CrossbowGoblin" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1")
+
+[node name="Sprite" type="Polygon2D" parent="."]
+color = Color(0.55, 0.65, 0.3, 1)
+polygon = PackedVector2Array(-9, -9, 9, -9, 9, 9, -9, 9)
+
+[node name="AimLine" type="Line2D" parent="."]
+visible = false
+width = 1.0
+default_color = Color(1, 0.8, 0.3, 0.5)
+
+[node name="Tell" type="Label" parent="."]
+visible = false
+offset_left = -6.0
+offset_top = -34.0
+offset_right = 6.0
+offset_bottom = -12.0
+theme_override_colors/font_color = Color(1, 0.9, 0.2, 1)
+text = "!"
+horizontal_alignment = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Body")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+max_hp = 7.0
+
+[node name="Hurtbox" type="Area2D" parent="." node_paths=PackedStringArray("health")]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("3")
+health = NodePath("../Health")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("Body")
