@@ -31,6 +31,9 @@ signal parried(source: Node)
 @export var block_move_mult: float = 0.5
 @export var block_pushback: float = 80.0
 
+@export var iframe_alpha: float = 0.45     ## i-frame tell: see-through + afterimages
+@export var ghost_every: int = 3           ## ticks between afterimages during i-frames
+
 @export var buffer_frames: int = 8         ## input buffer: presses this close to the end of an action still fire
 
 @export var use_mouse_aim: bool = true     ## attacks face the cursor (set false in tests)
@@ -67,6 +70,7 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	hurtbox.damage_modifier = _modify_damage
+	attack_hitbox.hit.connect(func(_target): Feel.impact(&"land_hit"))
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -161,10 +165,30 @@ func _start_roll(dir: Vector2) -> void:
 
 func _process_roll() -> void:
 	velocity = _roll_dir * (roll_distance * 60.0 / roll_frames)
-	hurtbox.monitorable = (roll_frames - _roll_tick) >= iframes  # i-frames at start
+	var elapsed := roll_frames - _roll_tick
+	var invulnerable := elapsed < iframes  # i-frames at start
+	hurtbox.monitorable = not invulnerable
+	# Visible i-frame tell (not color-only): see-through + afterimage trail,
+	# snapping back to solid the tick vulnerability returns.
+	sprite.modulate.a = iframe_alpha if invulnerable else 1.0
+	if invulnerable and elapsed % ghost_every == 0:
+		_spawn_ghost()
 	_roll_tick -= 1
 	if _roll_tick == 0:
 		hurtbox.monitorable = true
+		sprite.modulate.a = 1.0
+
+func _spawn_ghost() -> void:
+	var ghost := Polygon2D.new()
+	ghost.polygon = sprite.polygon
+	ghost.color = sprite.color
+	ghost.modulate = Color(1, 1, 1, 0.5)
+	ghost.z_index = -1 + sprite.z_index
+	get_parent().add_child(ghost)
+	ghost.global_transform = sprite.global_transform
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(ghost.queue_free)
 
 func _start_attack() -> void:
 	if use_mouse_aim:
@@ -203,6 +227,7 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 		return
 	_hit_kind = &""
 	_drop_guard()
+	Feel.impact(&"take_hit")
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
 	_roll_tick = 0
 	_attack_tick = 0
@@ -222,6 +247,7 @@ func _on_guarded(perfect: bool, source: Node) -> void:
 		var away := (global_position - (source as Node2D).global_position).normalized()
 		velocity = away * block_pushback
 		move_and_slide()
+	Feel.impact(&"parry" if perfect else &"block")
 	if perfect:
 		if source and source.has_method("on_parried"):
 			source.on_parried()
@@ -233,6 +259,7 @@ func _on_guarded(perfect: bool, source: Node) -> void:
 
 func _on_died() -> void:
 	dead = true
+	Feel.impact(&"death")
 	velocity = Vector2.ZERO
 	_roll_tick = 0
 	_attack_tick = 0

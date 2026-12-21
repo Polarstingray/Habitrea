@@ -22,6 +22,7 @@ Tasks="*res://autoload/tasks.gd"
 SaveSystem="*res://autoload/save_system.gd"
 DevMode="*res://autoload/dev_mode.gd"
 TaskMenu="*res://autoload/task_menu.gd"
+Feel="*res://autoload/feel.gd"
 
 [display]
 
