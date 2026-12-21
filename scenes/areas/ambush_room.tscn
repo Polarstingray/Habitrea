@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2"]
@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/areas/fog_gate.tscn" id="14"]
 
 [sub_resource type="RectangleShape2D" id="EntryWallSeg"]
 size = Vector2(56, 16)
@@ -34,8 +36,17 @@ size = Vector2(272, 16)
 [sub_resource type="RectangleShape2D" id="RoomSide"]
 size = Vector2(16, 332)
 
-[sub_resource type="RectangleShape2D" id="RoomBottom"]
-size = Vector2(672, 16)
+[sub_resource type="RectangleShape2D" id="SouthCorridorSide"]
+size = Vector2(16, 336)
+
+[sub_resource type="RectangleShape2D" id="AnteTopSeg"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="AnteSide"]
+size = Vector2(16, 112)
+
+[sub_resource type="RectangleShape2D" id="AnteBottomSeg"]
+size = Vector2(112, 16)
 
 [sub_resource type="RectangleShape2D" id="SideZone"]
 size = Vector2(224, 300)
@@ -61,6 +72,16 @@ polygon = PackedVector2Array(-64, -180, 64, -180, 64, 20, 112, 20, 112, 80, 64, 
 z_index = -1
 color = Color(0.14, 0.15, 0.19, 1)
 polygon = PackedVector2Array(-320, 276, 320, 276, 320, 576, -320, 576)
+
+[node name="SouthCorridorFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.17, 0.13, 0.13, 1)
+polygon = PackedVector2Array(-64, 576, 64, 576, 64, 912, -64, 912)
+
+[node name="AntechamberFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.16, 0.14, 0.18, 1)
+polygon = PackedVector2Array(-128, 912, 128, 912, 128, 992, -128, 992)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -130,9 +151,45 @@ shape = SubResource("RoomSide")
 position = Vector2(328, 426)
 shape = SubResource("RoomSide")
 
-[node name="RoomBottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(0, 584)
-shape = SubResource("RoomBottom")
+[node name="RoomBottomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-200, 584)
+shape = SubResource("RoomTopSeg")
+
+[node name="RoomBottomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(200, 584)
+shape = SubResource("RoomTopSeg")
+
+[node name="SouthCorridorLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-72, 744)
+shape = SubResource("SouthCorridorSide")
+
+[node name="SouthCorridorRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(72, 744)
+shape = SubResource("SouthCorridorSide")
+
+[node name="AnteTopLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-104, 904)
+shape = SubResource("AnteTopSeg")
+
+[node name="AnteTopRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(104, 904)
+shape = SubResource("AnteTopSeg")
+
+[node name="AnteLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-136, 952)
+shape = SubResource("AnteSide")
+
+[node name="AnteRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(136, 952)
+shape = SubResource("AnteSide")
+
+[node name="AnteBottomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-88, 1000)
+shape = SubResource("AnteBottomSeg")
+
+[node name="AnteBottomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(88, 1000)
+shape = SubResource("AnteBottomSeg")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector2(0, -140)
@@ -216,6 +273,15 @@ position = Vector2(-288, 544)
 sight_range = 400.0
 aggro_zone = NodePath("../LeftZone")
 
+[node name="Checkpoint" parent="." instance=ExtResource("13")]
+position = Vector2(92, 948)
+id = &"fragment_2"
+
+[node name="BossFogGate" parent="." instance=ExtResource("14")]
+position = Vector2(0, 1000)
+boss_id = &"fallen_orc_king"
+label_text = "Fallen Orc King"
+
 [node name="AmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate", "exit_gate")]
 position = Vector2(0, -60)
 collision_layer = 0
@@ -226,7 +292,11 @@ spawns = NodePath("../Spawns")
 gate = NodePath("../Gate")
 exit_gate = NodePath("../ExitGate")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AmbushTrigger"]
+[node name="NorthLine" type="CollisionShape2D" parent="AmbushTrigger"]
+shape = SubResource("TriggerShape")
+
+[node name="SouthLine" type="CollisionShape2D" parent="AmbushTrigger"]
+position = Vector2(0, 226)
 shape = SubResource("TriggerShape")
 
 [node name="DebugShapes" type="Node2D" parent="."]

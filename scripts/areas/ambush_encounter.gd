@@ -1,9 +1,10 @@
 extends Area2D
-## Goblin Gang Ambush trigger (design doc §7). Walking into this area closes
-## the gate and spawns the gang from the Marker2D children of `spawns`, one
-## every `spawn_delay` seconds, already alert. The gate reopens when every
-## goblin is dead. An optional `exit_gate` blocks the way forward from the
-## start and only opens once the ambush is cleared.
+## Goblin Gang Ambush trigger (design doc §7). Walking into this area (any of
+## its CollisionShape2D children, e.g. one line at each end of a corridor)
+## closes the gate(s) and spawns the gang from the Marker2D children of
+## `spawns`, one every `spawn_delay` seconds, already alert. Both `gate` and
+## the optional `exit_gate` are open until triggered, shut during the fight,
+## and reopen when every goblin is dead.
 ## Clearing is remembered (`GameState.cleared_encounters`) until the player
 ## dies or rests; then the ambush re-arms. Layer: none. Mask: player.
 
@@ -12,8 +13,8 @@ signal finished
 
 @export var enemy_scenes: Array[PackedScene] = []
 @export var spawns: Node           ## parent of Marker2D spawn points
-@export var gate: StaticBody2D     ## blocks the way back while the fight runs
-@export var exit_gate: StaticBody2D  ## optional: shut until the ambush is cleared
+@export var gate: StaticBody2D       ## shut while the fight runs
+@export var exit_gate: StaticBody2D  ## optional second gate, same behavior
 @export var spawn_delay: float = 0.4
 @export var alert_range: float = 600.0
 
@@ -26,15 +27,8 @@ var _run_id: int = 0  ## bumped on re-arm so a spawn loop in progress stops
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	GameState.world_reset.connect(_rearm)
-	if GameState.is_cleared(self):
-		_triggered = true  # already beaten: stay quiet, way forward open
-		_set_closed(gate, false)
-		if exit_gate:
-			_set_closed(exit_gate, false)
-	else:
-		_set_closed(gate, false)
-		if exit_gate:
-			_set_closed(exit_gate, true)
+	_triggered = GameState.is_cleared(self)  # already beaten: stay quiet
+	_set_gates(false)
 
 ## Death or rest while this room is loaded: remove the gang (dead or alive,
 ## so `enemies.reset` can't revive them in place) and arm the trigger again.
@@ -47,9 +41,7 @@ func _rearm() -> void:
 	_alive = 0
 	_all_spawned = false
 	_triggered = false
-	_set_closed(gate, false)
-	if exit_gate:
-		_set_closed(exit_gate, true)
+	_set_gates(false)
 
 func _on_body_entered(body: Node2D) -> void:
 	if _triggered or not body.is_in_group(&"player") or body.dead:
@@ -60,7 +52,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _run() -> void:
 	var run_id := _run_id
-	_set_closed(gate, true)
+	_set_gates(true)
 	var points := spawns.get_children().filter(func(n): return n is Marker2D)
 	for i in enemy_scenes.size():
 		var e: Node2D = enemy_scenes[i].instantiate()
@@ -85,11 +77,14 @@ func _on_enemy_died() -> void:
 
 func _check_done() -> void:
 	if _all_spawned and _alive <= 0:
-		_set_closed(gate, false)
-		if exit_gate:
-			_set_closed(exit_gate, false)
+		_set_gates(false)
 		GameState.mark_cleared(self)
 		finished.emit()
+
+func _set_gates(closed: bool) -> void:
+	_set_closed(gate, closed)
+	if exit_gate:
+		_set_closed(exit_gate, closed)
 
 func _set_closed(body: StaticBody2D, closed: bool) -> void:
 	body.visible = closed

@@ -64,6 +64,10 @@ var shard_charges: int = 0   ## heals left until the next rest / death
 ## Unlike cleared_encounters, this survives death and rest.
 var collected_pickups: Dictionary = {}
 
+## Bosses beaten (StringName ids, e.g. &"fallen_orc_king"). Survives death
+## and rest; saved. Fog gates with a matching `boss_id` stay gone.
+var defeated_bosses: Dictionary = {}
+
 func add_shard() -> void:
 	shards += 1
 	shard_charges += 1

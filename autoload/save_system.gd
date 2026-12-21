@@ -13,6 +13,7 @@ func save_game() -> void:
 		"checkpoint_scene": GameState.checkpoint_scene,
 		"shards": GameState.shards,
 		"collected_pickups": GameState.collected_pickups.keys(),
+		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"tasks": Tasks.tasks,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -32,6 +33,9 @@ func load_game() -> bool:
 	GameState.collected_pickups.clear()
 	for k in data.get("collected_pickups", []):
 		GameState.collected_pickups[k] = true
+	GameState.defeated_bosses.clear()
+	for k in data.get("defeated_bosses", []):
+		GameState.defeated_bosses[StringName(k)] = true
 	GameState.refill_shards()  # a load is a rest
 	Tasks.load_from(data.get("tasks", []))
 	return true

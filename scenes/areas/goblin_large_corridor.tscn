@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
@@ -10,9 +10,10 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="crossbow"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="mutated"]
 [ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="shard"]
+[ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="ambush"]
 
 [sub_resource type="RectangleShape2D" id="W_Top"]
-size = Vector2(360, 16)
+size = Vector2(504, 16)
 
 [sub_resource type="RectangleShape2D" id="W_NorthRoomLeft"]
 size = Vector2(16, 144)
@@ -38,8 +39,17 @@ size = Vector2(16, 64)
 [sub_resource type="RectangleShape2D" id="W_HallBottom"]
 size = Vector2(672, 16)
 
-[sub_resource type="RectangleShape2D" id="W_WestTop"]
-size = Vector2(160, 16)
+[sub_resource type="RectangleShape2D" id="W_WestTopLeft"]
+size = Vector2(64, 16)
+
+[sub_resource type="RectangleShape2D" id="W_SecretDoor"]
+size = Vector2(40, 16)
+
+[sub_resource type="RectangleShape2D" id="W_WestTopRight"]
+size = Vector2(56, 16)
+
+[sub_resource type="RectangleShape2D" id="W_NWRoomLeft"]
+size = Vector2(16, 160)
 
 [sub_resource type="RectangleShape2D" id="W_WestOuter"]
 size = Vector2(16, 320)
@@ -48,10 +58,22 @@ size = Vector2(16, 320)
 size = Vector2(16, 64)
 
 [sub_resource type="RectangleShape2D" id="W_WestInnerLower"]
-size = Vector2(16, 176)
+size = Vector2(16, 112)
 
-[sub_resource type="RectangleShape2D" id="W_WestBottom"]
-size = Vector2(160, 16)
+[sub_resource type="RectangleShape2D" id="W_Bottom"]
+size = Vector2(816, 16)
+
+[sub_resource type="RectangleShape2D" id="W_SouthCorridorTop"]
+size = Vector2(656, 16)
+
+[sub_resource type="RectangleShape2D" id="W_SouthCorridorEnd"]
+size = Vector2(16, 64)
+
+[sub_resource type="RectangleShape2D" id="SouthGateShape"]
+size = Vector2(8, 64)
+
+[sub_resource type="RectangleShape2D" id="SouthTriggerShape"]
+size = Vector2(8, 64)
 
 [sub_resource type="RectangleShape2D" id="DividerLineShape"]
 size = Vector2(8, 64)
@@ -68,6 +90,9 @@ size = Vector2(16, 80)
 [sub_resource type="RectangleShape2D" id="SouthDoorShape"]
 size = Vector2(48, 16)
 
+[sub_resource type="RectangleShape2D" id="WestDoorShape"]
+size = Vector2(16, 80)
+
 [node name="GoblinLargeCorridor" type="Node2D"]
 script = ExtResource("room")
 
@@ -76,12 +101,22 @@ z_index = -1
 color = Color(0.14, 0.15, 0.13, 1)
 polygon = PackedVector2Array(152, 16, 480, 16, 480, 96, 792, 96, 792, 304, 152, 304, 152, 240, 136, 240, 136, 480, 8, 480, 8, 160, 152, 160)
 
+[node name="NWRoomFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.13, 0.13, 0.16, 1)
+polygon = PackedVector2Array(8, 16, 136, 16, 136, 144, 8, 144)
+
+[node name="SouthCorridorFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.15, 0.13, 0.12, 1)
+polygon = PackedVector2Array(136, 416, 792, 416, 792, 480, 136, 480)
+
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
 [node name="Top" type="CollisionShape2D" parent="Walls"]
-position = Vector2(316, 8)
+position = Vector2(244, 8)
 shape = SubResource("W_Top")
 
 [node name="NorthRoomLeft" type="CollisionShape2D" parent="Walls"]
@@ -124,9 +159,17 @@ shape = SubResource("W_EastLower")
 position = Vector2(472, 312)
 shape = SubResource("W_HallBottom")
 
-[node name="WestTop" type="CollisionShape2D" parent="Walls"]
-position = Vector2(72, 152)
-shape = SubResource("W_WestTop")
+[node name="NWRoomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, 80)
+shape = SubResource("W_NWRoomLeft")
+
+[node name="WestTopLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(24, 152)
+shape = SubResource("W_WestTopLeft")
+
+[node name="WestTopRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(124, 152)
+shape = SubResource("W_WestTopRight")
 
 [node name="WestOuter" type="CollisionShape2D" parent="Walls"]
 position = Vector2(0, 320)
@@ -137,12 +180,57 @@ position = Vector2(144, 272)
 shape = SubResource("W_WestInner")
 
 [node name="WestInnerLower" type="CollisionShape2D" parent="Walls"]
-position = Vector2(144, 392)
+position = Vector2(144, 360)
 shape = SubResource("W_WestInnerLower")
 
-[node name="WestBottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(72, 488)
-shape = SubResource("W_WestBottom")
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(400, 488)
+shape = SubResource("W_Bottom")
+
+[node name="SouthCorridorTop" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 408)
+shape = SubResource("W_SouthCorridorTop")
+
+[node name="SouthCorridorEnd" type="CollisionShape2D" parent="Walls"]
+position = Vector2(800, 448)
+shape = SubResource("W_SouthCorridorEnd")
+
+[node name="SecretDoor" type="StaticBody2D" parent="."]
+position = Vector2(76, 152)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SecretDoor"]
+shape = SubResource("W_SecretDoor")
+
+[node name="SouthGate" type="StaticBody2D" parent="."]
+position = Vector2(140, 448)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="SouthGate"]
+color = Color(0.8, 0.15, 0.1, 1)
+polygon = PackedVector2Array(-4, -32, 4, -32, 4, 32, -4, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SouthGate"]
+shape = SubResource("SouthGateShape")
+
+[node name="SouthAmbushSpawns" type="Node2D" parent="."]
+
+[node name="AheadNorth" type="Marker2D" parent="SouthAmbushSpawns"]
+position = Vector2(404, 428)
+
+[node name="BehindNorth" type="Marker2D" parent="SouthAmbushSpawns"]
+position = Vector2(212, 440)
+
+[node name="BehindSouth" type="Marker2D" parent="SouthAmbushSpawns"]
+position = Vector2(212, 456)
+
+[node name="AheadFar" type="Marker2D" parent="SouthAmbushSpawns"]
+position = Vector2(452, 452)
+
+[node name="AheadSouth" type="Marker2D" parent="SouthAmbushSpawns"]
+position = Vector2(404, 468)
 
 [node name="Player" parent="." instance=ExtResource("player")]
 position = Vector2(770, 200)
@@ -168,6 +256,28 @@ label_text = "unimplemented"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SouthDoor"]
 shape = SubResource("SouthDoorShape")
+
+[node name="WestDoor" type="Area2D" parent="."]
+position = Vector2(0, 200)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("door")
+label_text = "unimplemented"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WestDoor"]
+shape = SubResource("WestDoorShape")
+
+[node name="SouthAmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate")]
+position = Vector2(308, 448)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("ambush")
+enemy_scenes = Array[PackedScene]([ExtResource("drunk"), ExtResource("drunk"), ExtResource("drunk"), ExtResource("crossbow"), ExtResource("drunk")])
+spawns = NodePath("../SouthAmbushSpawns")
+gate = NodePath("../SouthGate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SouthAmbushTrigger"]
+shape = SubResource("SouthTriggerShape")
 
 [node name="DividerLine" type="Area2D" parent="."]
 position = Vector2(252, 48)

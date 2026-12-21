@@ -17,7 +17,7 @@ const ACTORS := {
 	"training_dummy": ["T", "Training Dummy"],
 	"checkpoint": ["C", "Checkpoint (Fragment of Light)"],
 	"shard_pickup": ["H", "Health Shard pickup"],
-	"lost_currency_marker": ["$", "Lost currency"],
+	"lost_currency_marker": ["L", "Lost currency"],
 	"player": ["P", "Player start"],
 }
 
@@ -105,9 +105,19 @@ func _export(room: Node, name: String) -> void:
 	for n in nodes:
 		if n is CollisionShape2D and n.shape is RectangleShape2D and n.get_parent() is StaticBody2D:
 			var body: Node = n.get_parent()
-			if "Gate" in String(body.name):
+			var body_script: String = body.get_script().resource_path if body.get_script() else ""
+			if body_script.ends_with("fog_gate.gd"):
+				_fill_rect(_rect_of(n), "F")
+				_used["F"] = "Fog gate: solid until you press E to walk through"
+				var dest: String = body.target_scene.get_file().get_basename()
+				_notes.append("Fog gate at %s (boss %s) -> %s" % [_cell_str(_xform(body).origin),
+					body.boss_id, dest if dest != "" else "nowhere yet (no arena, stays solid)"])
+			elif "Secret" in String(body.name):
+				_fill_rect(_rect_of(n), "$")
+				_used["$"] = "Secret door: looks like wall (unimplemented, solid)"
+			elif "Gate" in String(body.name):
 				_fill_rect(_rect_of(n), "=")
-				_used["="] = "Gate (ambush: entry gate open until triggered, exit gate shut until cleared)"
+				_used["="] = "Gate (ambush: open until triggered, shut until the goblins are dead)"
 			else:
 				_fill_rect(_rect_of(n), "#")
 				_used["#"] = "Wall"
@@ -166,7 +176,7 @@ func _export(room: Node, name: String) -> void:
 			if c is CollisionShape2D and c.shape is RectangleShape2D:
 				_fill_rect(_rect_of(c), "~", ".")
 		var trig: String = _used.get("~", "")
-		_used["~"] = "Ambush trigger / aggro line" if trig == "Ambush trigger line" else "Aggro line: listed enemies can't notice you until you cross it"
+		_used["~"] = "Ambush trigger / aggro line" if trig.begins_with("Ambush") else "Aggro line: listed enemies can't notice you until you cross it"
 		_notes.append("Aggro line %s at %s unlocks: %s" % [line.name, _cell_str(_xform(line).origin), ", ".join(line_enemies[line])])
 
 	# Actors last so they sit on top.

@@ -1,0 +1,105 @@
+extends StaticBody2D
+## Boss fog gate (design doc §7): a wall of pale mist across a doorway. Solid
+## until the player stands close and presses interact (E); they then walk
+## through it and `target_scene` loads (HP carried, like a door). Once
+## `boss_id` is in `GameState.defeated_bosses` the fog is gone for good.
+## An empty `target_scene` is a placeholder: the fog stays solid and says so.
+## Layer: world (blocks like a wall). The child "Reach" Area2D (mask: player)
+## is where the prompt shows.
+
+@export_file("*.tscn") var target_scene: String
+@export var target_spawn: Vector2
+@export var boss_id: StringName = &""
+@export var label_text: String = ""      ## shown in dev mode (F3), like doors
+@export var walk_through_time: float = 0.6
+@export var walk_dir: Vector2 = Vector2.DOWN  ## which way the player crosses
+
+@onready var shape: CollisionShape2D = $CollisionShape2D
+@onready var reach: Area2D = $Reach
+@onready var prompt: Label = $Prompt
+
+var _size := Vector2(64, 16)
+var _player: Node2D
+var _used: bool = false
+var _t: float = 0.0
+
+func _ready() -> void:
+	if boss_id != &"" and GameState.defeated_bosses.has(boss_id):
+		queue_free()  # boss beaten: the way is open
+		return
+	if shape.shape is RectangleShape2D:
+		_size = shape.shape.size
+	prompt.visible = false
+	reach.body_entered.connect(_on_body_entered)
+	reach.body_exited.connect(_on_body_exited)
+	if label_text != "":
+		var label := Label.new()
+		label.text = label_text
+		label.add_theme_font_size_override("font_size", 8)
+		label.add_theme_color_override("font_color", Color(0.85, 0.85, 1.0))
+		label.size = Vector2(120, 12)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.position = Vector2(-60, -walk_dir.y * (_size.y / 2 + 14) - 6)
+		label.visible = DevMode.enabled
+		DevMode.toggled.connect(func(on: bool): label.visible = on)
+		add_child(label)
+
+func _process(delta: float) -> void:
+	_t += delta
+	queue_redraw()
+
+## Placeholder fog: a translucent slab with drifting wisps, wider than the
+## doorway so it spills onto the walls a little.
+func _draw() -> void:
+	var h := _size / 2.0
+	draw_rect(Rect2(-h - Vector2(2, 2), _size + Vector2(4, 4)), Color(0.85, 0.87, 0.95, 0.35))
+	draw_rect(Rect2(-h, _size), Color(0.9, 0.92, 1.0, 0.45))
+	for i in 7:
+		var phase := _t * (0.6 + i * 0.13) + i * 1.7
+		var x := -h.x + fposmod(i * 11.0 + _t * (8.0 + i * 2.0), _size.x)
+		var y := sin(phase) * h.y * 0.6
+		draw_circle(Vector2(x, y), 4.0 + 2.0 * sin(phase * 1.3), Color(1, 1, 1, 0.22))
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group(&"player"):
+		_player = body
+		prompt.text = "E: Enter the fog" if target_scene != "" else "The fog holds (no arena yet)"
+		prompt.visible = true
+
+func _on_body_exited(body: Node2D) -> void:
+	if body == _player:
+		_player = null
+		prompt.visible = false
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (_player and event.is_action_pressed(&"interact")):
+		return
+	if _used or target_scene == "" or _player.dead:
+		return
+	if _player.rolling or _player.attacking or _player.healing:
+		return
+	get_viewport().set_input_as_handled()
+	_enter()
+
+## The player walks through the mist (no control), then the arena loads.
+func _enter() -> void:
+	_used = true
+	prompt.visible = false
+	var p := _player
+	p.set_physics_process(false)
+	p.velocity = Vector2.ZERO
+	shape.set_deferred("disabled", true)
+	var from := Vector2(global_position.x, p.global_position.y)
+	var to := global_position + walk_dir * (_size.y / 2 + 12)
+	p.global_position = from
+	var tw := create_tween()
+	tw.tween_property(p, "global_position", to, walk_through_time)
+	tw.parallel().tween_property(p, "modulate:a", 0.0, walk_through_time)
+	await tw.finished
+	GameState.pending_spawn = target_spawn
+	GameState.has_pending_spawn = true
+	var hp := p.get_node_or_null("Health")
+	if hp:
+		GameState.pending_hp = hp.hp
+		GameState.has_pending_hp = true
+	get_tree().change_scene_to_file(target_scene)
