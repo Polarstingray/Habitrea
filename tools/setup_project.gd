@@ -28,6 +28,7 @@ func _init() -> void:
 		"block": [_mouse(MOUSE_BUTTON_RIGHT, true)],
 		"lock_on": [_key(KEY_R)],
 		"use_item": [_key(KEY_F)],
+		"interact": [_key(KEY_E)],
 		"task_menu": [_key(KEY_T)],
 	}
 	for a in actions:

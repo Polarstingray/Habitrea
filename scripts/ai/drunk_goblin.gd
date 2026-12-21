@@ -20,13 +20,17 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, DEAD }
 @onready var hitbox: Hitbox = $Hitbox
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
+@onready var hurtbox: Hurtbox = $Hurtbox
 
 var state: State = State.IDLE
 var _timer: float = 0.0
 var _dir: Vector2 = Vector2.DOWN
 var _player: Node2D
+var _spawn_pos: Vector2
 
 func _ready() -> void:
+	add_to_group(&"enemies")
+	_spawn_pos = global_position
 	health.changed.connect(_on_damaged)
 	health.died.connect(_on_died)
 	hitbox.hit.connect(func(_t): hitbox.active = false)  # one hit per lunge
@@ -35,6 +39,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_player = get_tree().get_first_node_in_group(&"player")
 	if _player == null or state == State.DEAD:
+		return
+	if _player.dead:
+		if state != State.IDLE:
+			_set_state(State.IDLE)
 		return
 	var to_player := _player.global_position - global_position
 	_timer -= delta
@@ -99,6 +107,18 @@ func _on_died() -> void:
 	hitbox.active = false
 	tell.visible = false
 	GameState.currency += reward
+	hurtbox.set_deferred("monitorable", false)
+	set_deferred("collision_layer", 0)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(queue_free)
+	tw.tween_callback(hide)
+
+## Checkpoint rest / player respawn: enemies come back at their spawn.
+func reset() -> void:
+	global_position = _spawn_pos
+	modulate.a = 1.0
+	show()
+	collision_layer = 4
+	hurtbox.monitorable = true
+	health.reset()
+	_set_state(State.IDLE)

@@ -18,6 +18,10 @@ signal stamina_changed(value: float, max_value: float)
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var attack_hitbox: Hitbox = $AttackHitbox
+@onready var sprite: Polygon2D = $Sprite
+
+@export var stagger_frames: int = 15       ## hit reaction: control lost
+@export var knockback_speed: float = 200.0
 
 @export var light_cost: float = 3.0
 @export var attack_startup: int = 6    ## placeholder frame data
@@ -28,6 +32,9 @@ var stamina: float
 var _regen_timer: float = 0.0
 var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
+var dead: bool = false
+var _stagger_tick: int = 0
+var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
 var _facing: Vector2 = Vector2.DOWN
 var attacking: bool:
@@ -39,8 +46,17 @@ func _ready() -> void:
 	add_to_group(&"player")
 	stamina = max_stamina
 	health.died.connect(_on_died)
+	hurtbox.hit_taken.connect(_on_hit_taken)
 
 func _physics_process(delta: float) -> void:
+	if dead:
+		return
+	if _stagger_tick > 0:
+		velocity = _knockback * (float(_stagger_tick) / stagger_frames)
+		_stagger_tick -= 1
+		move_and_slide()
+		_regen(delta)
+		return
 	if rolling:
 		_process_roll()
 	else:
@@ -95,8 +111,44 @@ func _regen(delta: float) -> void:
 		stamina = min(stamina + stamina_regen * delta, max_stamina)
 		stamina_changed.emit(stamina, max_stamina)
 
+func _on_hit_taken(_amount: float, source: Node) -> void:
+	if dead:
+		return
+	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
+	_roll_tick = 0
+	_attack_tick = 0
+	attack_hitbox.active = false
+	hurtbox.monitorable = true
+	_stagger_tick = stagger_frames
+	var away := -_facing
+	if source is Node2D:
+		away = (global_position - (source as Node2D).global_position).normalized()
+	_knockback = away * knockback_speed
+	sprite.modulate = Color(3, 3, 3)
+	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.2)
+
 func _on_died() -> void:
-	# Respawn stub: full reset at origin until checkpoints exist.
+	dead = true
+	velocity = Vector2.ZERO
+	_roll_tick = 0
+	_attack_tick = 0
+	attack_hitbox.active = false
+	sprite.modulate = Color(1, 1, 1, 0.35)
+
+## Called by the area after the death screen: full reset at `pos`.
+func respawn(pos: Vector2) -> void:
+	global_position = pos
+	dead = false
+	_stagger_tick = 0
+	_regen_timer = 0.0
+	hurtbox.monitorable = true
+	sprite.modulate = Color.WHITE
 	health.reset()
 	stamina = max_stamina
-	global_position = Vector2.ZERO
+	stamina_changed.emit(stamina, max_stamina)
+
+## Checkpoint rest: full heal and stamina.
+func rest() -> void:
+	health.reset()
+	stamina = max_stamina
+	stamina_changed.emit(stamina, max_stamina)
