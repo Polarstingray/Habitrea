@@ -36,6 +36,7 @@ var rolling: bool:
 	get: return _roll_tick > 0
 
 func _ready() -> void:
+	add_to_group(&"player")
 	stamina = max_stamina
 	health.died.connect(_on_died)
 

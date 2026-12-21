@@ -4,11 +4,13 @@ extends Area2D
 ## frames (design doc §11: frame-accurate active windows).
 ## Layer: hitbox. Mask: hurtbox.
 
+signal hit(target: Hurtbox)
+
 @export var damage: float = 3.0
 var active: bool = false:
 	set(v):
 		active = v
-		monitoring = v
+		set_deferred("monitoring", v)
 
 func _ready() -> void:
 	monitoring = false
@@ -17,3 +19,4 @@ func _ready() -> void:
 func _on_area_entered(area: Area2D) -> void:
 	if active and area is Hurtbox:
 		(area as Hurtbox).take_hit(damage, owner)
+		hit.emit(area)

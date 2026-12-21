@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/training_dummy.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="4"]
 
 [sub_resource type="RectangleShape2D" id="WallH"]
 size = Vector2(640, 16)
@@ -41,6 +42,9 @@ shape = SubResource("WallV")
 
 [node name="TrainingDummy" parent="." instance=ExtResource("2")]
 position = Vector2(120, 0)
+
+[node name="DrunkGoblin" parent="." instance=ExtResource("4")]
+position = Vector2(-180, 0)
 
 [node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3")]
 player = NodePath("../Player")
