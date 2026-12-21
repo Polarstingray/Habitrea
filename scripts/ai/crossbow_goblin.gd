@@ -32,6 +32,9 @@ func _ready() -> void:
 	health.changed.connect(_on_damaged)
 	_set_state(State.IDLE)
 
+func _debug_text() -> String:
+	return "%s [%s]" % [name, State.keys()[state]]
+
 func _on_player_dead() -> void:
 	if state != State.IDLE:
 		_set_state(State.IDLE)
@@ -105,7 +108,7 @@ func _fire() -> void:
 	bolt.direction = _aim_dir
 	bolt.shooter = self
 	bolt.position = global_position + _aim_dir * 14.0
-	get_parent().add_child(bolt)
+	get_parent().add_child(bolt, true)
 
 func _on_damaged(_hp: float, _max: float) -> void:
 	if not dead and state != State.RECOVER:

@@ -4,7 +4,7 @@ extends Area2D
 
 @export_file("*.tscn") var target_scene: String
 @export var target_spawn: Vector2
-@export var label_text: String = ""  ## shown above the doorway (placeholder indicator)
+@export var label_text: String = ""  ## door name; only shown in dev mode (F3)
 
 var _used: bool = false
 
@@ -34,6 +34,8 @@ func _build_indicator() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		# Sit on the room side of the doorway, away from the wall.
 		label.position = Vector2(-60, -size.y / 2 - 14 if position.y > 0 else size.y / 2 + 2)
+		label.visible = DevMode.enabled
+		DevMode.toggled.connect(func(on: bool): label.visible = on)
 		add_child(label)
 
 func _on_body_entered(body: Node2D) -> void:

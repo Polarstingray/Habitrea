@@ -34,6 +34,9 @@ func _ready() -> void:
 	hitbox.hit.connect(func(_t): hitbox.active = false)  # one hit per lunge
 	_set_state(State.IDLE)
 
+func _debug_text() -> String:
+	return "%s [%s]" % [name, State.keys()[state]]
+
 func _on_player_dead() -> void:
 	if state != State.IDLE:
 		_set_state(State.IDLE)

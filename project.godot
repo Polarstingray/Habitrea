@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 GameState="*res://autoload/game_state.gd"
 Tasks="*res://autoload/tasks.gd"
 SaveSystem="*res://autoload/save_system.gd"
+DevMode="*res://autoload/dev_mode.gd"
 
 [display]
 

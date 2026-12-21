@@ -17,14 +17,31 @@ var _timer: float = 0.0        ## generic state timer, counts down each tick
 var _player: Node2D
 var _spawn_pos: Vector2
 var _spawn_layer: int
+var _dev_label: Label
 
 func _ready() -> void:
 	add_to_group(&"enemies")
 	_spawn_pos = global_position
 	_spawn_layer = collision_layer
 	health.died.connect(_die)
+	_dev_label = Label.new()
+	_dev_label.add_theme_font_size_override("font_size", 8)
+	_dev_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.6))
+	_dev_label.size = Vector2(120, 12)
+	_dev_label.position = Vector2(-60, -52)
+	_dev_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dev_label.z_index = 50
+	_dev_label.visible = DevMode.enabled
+	add_child(_dev_label)
+	DevMode.toggled.connect(func(on: bool): _dev_label.visible = on)
+
+## Text for the dev-mode label above the enemy. Override to add state info.
+func _debug_text() -> String:
+	return String(name)
 
 func _physics_process(delta: float) -> void:
+	if _dev_label.visible:
+		_dev_label.text = _debug_text()
 	_player = get_tree().get_first_node_in_group(&"player")
 	if _player == null or dead:
 		return

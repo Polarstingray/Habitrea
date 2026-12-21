@@ -1,25 +1,19 @@
 extends Node2D
 ## Debug overlay: draws hitboxes (red when active, faint orange when idle),
-## hurtboxes (green, grey while invulnerable) and bolts. F3 toggles it.
-
-@export var enabled: bool = true
+## hurtboxes (green, grey while invulnerable) and bolts. Only while DevMode
+## (F3) is on.
 
 func _ready() -> void:
 	z_index = 100
 	z_as_relative = false
-	set_process_unhandled_key_input(true)
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
-		enabled = not enabled
-		queue_redraw()
+	DevMode.toggled.connect(func(_on): queue_redraw())
 
 func _process(_delta: float) -> void:
-	if enabled:
+	if DevMode.enabled:
 		queue_redraw()
 
 func _draw() -> void:
-	if not enabled:
+	if not DevMode.enabled:
 		return
 	for a in get_tree().get_nodes_in_group(&"hurtboxes"):
 		var on: bool = a.monitorable

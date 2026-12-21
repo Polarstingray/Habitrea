@@ -41,6 +41,7 @@ func _init() -> void:
 	ProjectSettings.set_setting("autoload/GameState", "*res://autoload/game_state.gd")
 	ProjectSettings.set_setting("autoload/Tasks", "*res://autoload/tasks.gd")
 	ProjectSettings.set_setting("autoload/SaveSystem", "*res://autoload/save_system.gd")
+	ProjectSettings.set_setting("autoload/DevMode", "*res://autoload/dev_mode.gd")
 
 	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/test_room.tscn")
 	ProjectSettings.set_setting("display/window/size/viewport_width", 640)

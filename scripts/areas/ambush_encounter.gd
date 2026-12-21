@@ -36,7 +36,7 @@ func _run() -> void:
 		e.position = (points[i % points.size()] as Marker2D).global_position
 		if "sight_range" in e:
 			e.sight_range = alert_range  # ambushers know where you are
-		get_parent().add_child(e)
+		get_parent().add_child(e, true)  # readable names (DrunkGoblin2, not @CharacterBody2D@3)
 		_alive += 1
 		e.health.died.connect(_on_enemy_died)
 		await get_tree().create_timer(spawn_delay).timeout
