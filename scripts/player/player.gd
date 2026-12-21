@@ -20,6 +20,7 @@ signal parried(source: Node)
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var attack_hitbox: Hitbox = $AttackHitbox
 @onready var sprite: Polygon2D = $Sprite
+var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 
 @export var stagger_frames: int = 15       ## hit reaction: control lost
 @export var knockback_speed: float = 200.0
@@ -71,6 +72,10 @@ func _ready() -> void:
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	hurtbox.damage_modifier = _modify_damage
 	attack_hitbox.hit.connect(func(_target): Feel.impact(&"land_hit"))
+	lock_on = preload("res://scripts/player/lock_on.gd").new()
+	lock_on.name = "LockOn"
+	lock_on.player = self
+	add_child(lock_on)
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -191,7 +196,10 @@ func _spawn_ghost() -> void:
 	tw.tween_callback(ghost.queue_free)
 
 func _start_attack() -> void:
-	if use_mouse_aim:
+	var locked_aim: Vector2 = lock_on.aim_direction()
+	if locked_aim != Vector2.ZERO:
+		_facing = locked_aim
+	elif use_mouse_aim:
 		var aim := get_global_mouse_position() - global_position
 		if aim.length() > 1.0:
 			_facing = aim.normalized()
@@ -266,6 +274,7 @@ func _on_died() -> void:
 	_drop_guard()
 	_clear_buffer()
 	attack_hitbox.active = false
+	lock_on.release()
 	sprite.modulate = Color(1, 1, 1, 0.35)
 
 ## Called by the area after the death screen: full reset at `pos`.

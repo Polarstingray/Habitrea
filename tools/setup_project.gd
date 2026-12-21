@@ -27,6 +27,7 @@ func _init() -> void:
 		"dodge": [_key(KEY_SPACE)],
 		"block": [_mouse(MOUSE_BUTTON_RIGHT, true)],
 		"lock_on": [_key(KEY_R)],
+		"lock_switch": [_key(KEY_TAB)],
 		"use_item": [_key(KEY_F)],
 		"interact": [_key(KEY_E)],
 		"task_menu": [_key(KEY_T)],
