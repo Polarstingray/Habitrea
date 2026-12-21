@@ -1,0 +1,28 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/hud.gd" id="1"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="Box" type="VBoxContainer" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 208.0
+offset_bottom = 70.0
+
+[node name="HpBar" type="ProgressBar" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 14)
+modulate = Color(1, 0.3, 0.3, 1)
+show_percentage = false
+
+[node name="StaminaBar" type="ProgressBar" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 10)
+modulate = Color(0.4, 1, 0.4, 1)
+show_percentage = false
+
+[node name="Currency" type="Label" parent="Box"]
+unique_name_in_owner = true
+text = "Currency: 0"

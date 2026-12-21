@@ -1,0 +1,46 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/training_dummy.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3"]
+
+[sub_resource type="RectangleShape2D" id="WallH"]
+size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="WallV"]
+size = Vector2(16, 360)
+
+[node name="TestRoom" type="Node2D"]
+
+[node name="Floor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.15, 0.15, 0.18, 1)
+polygon = PackedVector2Array(-320, -180, 320, -180, 320, 180, -320, 180)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, -188)
+shape = SubResource("WallH")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, 188)
+shape = SubResource("WallH")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-328, 0)
+shape = SubResource("WallV")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(328, 0)
+shape = SubResource("WallV")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+
+[node name="TrainingDummy" parent="." instance=ExtResource("2")]
+position = Vector2(120, 0)
+
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3")]
+player = NodePath("../Player")

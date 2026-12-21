@@ -1,0 +1,52 @@
+extends SceneTree
+## One-shot: writes input map, layer names, autoloads, main scene into
+## project.godot. Run: godot --headless --path . --script tools/setup_project.gd
+
+func _key(code: Key, shift := false) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.device = -1
+	e.physical_keycode = code
+	e.shift_pressed = shift
+	return e
+
+func _mouse(btn: MouseButton, shift := false) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.device = -1
+	e.button_index = btn
+	e.shift_pressed = shift
+	return e
+
+func _init() -> void:
+	var actions := {
+		"move_up": [_key(KEY_W)], "move_down": [_key(KEY_S)],
+		"move_left": [_key(KEY_A)], "move_right": [_key(KEY_D)],
+		"attack_light": [_mouse(MOUSE_BUTTON_LEFT)],
+		"attack_heavy": [_mouse(MOUSE_BUTTON_LEFT, true)],
+		"attack_ranged": [_mouse(MOUSE_BUTTON_RIGHT)],
+		"special": [_key(KEY_Q)],
+		"dodge": [_key(KEY_SPACE)],
+		"block": [_mouse(MOUSE_BUTTON_RIGHT, true)],
+		"lock_on": [_key(KEY_R)],
+		"use_item": [_key(KEY_F)],
+		"task_menu": [_key(KEY_T)],
+	}
+	for a in actions:
+		ProjectSettings.set_setting("input/" + a, {"deadzone": 0.2, "events": actions[a]})
+
+	var layers := ["world", "player", "enemy", "hitbox", "hurtbox"]
+	for i in layers.size():
+		ProjectSettings.set_setting("layer_names/2d_physics/layer_%d" % (i + 1), layers[i])
+
+	ProjectSettings.set_setting("autoload/GameState", "*res://autoload/game_state.gd")
+	ProjectSettings.set_setting("autoload/Tasks", "*res://autoload/tasks.gd")
+	ProjectSettings.set_setting("autoload/SaveSystem", "*res://autoload/save_system.gd")
+
+	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/test_room.tscn")
+	ProjectSettings.set_setting("display/window/size/viewport_width", 640)
+	ProjectSettings.set_setting("display/window/size/viewport_height", 360)
+	ProjectSettings.set_setting("display/window/size/window_width_override", 1280)
+	ProjectSettings.set_setting("display/window/size/window_height_override", 720)
+	ProjectSettings.set_setting("physics/common/physics_ticks_per_second", 60)
+	ProjectSettings.set_setting("physics/2d/default_gravity", 0.0)
+	print("save: ", ProjectSettings.save())
+	quit()
