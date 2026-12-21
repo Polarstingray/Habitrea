@@ -17,6 +17,8 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 
 func _on_area_entered(area: Area2D) -> void:
-	if active and area is Hurtbox:
+	# Never hit our own body: a hitbox overlapping its owner's hurtbox would
+	# self-damage and trip one-hit-per-swing shutoffs.
+	if active and area is Hurtbox and area.owner != owner:
 		(area as Hurtbox).take_hit(damage, owner)
 		hit.emit(area)

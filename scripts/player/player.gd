@@ -23,6 +23,7 @@ signal stamina_changed(value: float, max_value: float)
 @export var stagger_frames: int = 15       ## hit reaction: control lost
 @export var knockback_speed: float = 200.0
 
+@export var use_mouse_aim: bool = true     ## attacks face the cursor (set false in tests)
 @export var light_cost: float = 3.0
 @export var attack_startup: int = 6    ## placeholder frame data
 @export var attack_active: int = 6
@@ -88,6 +89,10 @@ func _process_roll() -> void:
 		hurtbox.monitorable = true
 
 func _start_attack() -> void:
+	if use_mouse_aim:
+		var aim := get_global_mouse_position() - global_position
+		if aim.length() > 1.0:
+			_facing = aim.normalized()
 	_spend(light_cost)
 	_attack_tick = attack_startup + attack_active + attack_recovery
 	attack_hitbox.position = _facing * 24.0
@@ -118,7 +123,7 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	_roll_tick = 0
 	_attack_tick = 0
 	attack_hitbox.active = false
-	hurtbox.monitorable = true
+	hurtbox.set_deferred("monitorable", true)
 	_stagger_tick = stagger_frames
 	var away := -_facing
 	if source is Node2D:

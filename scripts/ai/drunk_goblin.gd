@@ -11,7 +11,8 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, DEAD }
 @export var chase_speed: float = 60.0
 @export var windup_time: float = 0.5       ## telegraph
 @export var lunge_time: float = 0.25
-@export var lunge_speed: float = 320.0
+@export var lunge_stop_distance: float = 28.0  ## lunge ends this far from the player: in hit range, outside overlap
+@export var max_lunge_distance: float = 100.0
 @export var recover_time: float = 1.0      ## punish window
 @export var stagger_time: float = 0.35
 @export var reward: int = 10               ## "small currency"
@@ -27,6 +28,7 @@ var _timer: float = 0.0
 var _dir: Vector2 = Vector2.DOWN
 var _player: Node2D
 var _spawn_pos: Vector2
+var _lunge_speed: float = 0.0
 
 func _ready() -> void:
 	add_to_group(&"enemies")
@@ -56,6 +58,7 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 			elif to_player.length() <= attack_range:
 				_dir = to_player.normalized()
+				_lunge_speed = clampf(to_player.length() - lunge_stop_distance, 24.0, max_lunge_distance) / lunge_time
 				_set_state(State.WINDUP)
 			else:
 				velocity = to_player.normalized() * chase_speed
@@ -63,10 +66,11 @@ func _physics_process(delta: float) -> void:
 			# Tracks the player until the last moment, then commits.
 			if _timer > windup_time * 0.3:
 				_dir = to_player.normalized()
+				_lunge_speed = clampf(to_player.length() - lunge_stop_distance, 24.0, max_lunge_distance) / lunge_time
 			if _timer <= 0.0:
 				_set_state(State.LUNGE)
 		State.LUNGE:
-			velocity = _dir * lunge_speed
+			velocity = _dir * _lunge_speed
 			if _timer <= 0.0:
 				_set_state(State.RECOVER)
 		State.RECOVER, State.STAGGER:
