@@ -15,6 +15,8 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER }
 @export var max_lunge_distance: float = 100.0
 @export var recover_time: float = 1.0      ## punish window
 @export var stagger_time: float = 0.35
+@export var swings: int = 1                ## hits per lunge (>1 = multi-hit, e.g. Mutated Goblin)
+@export var base_color: Color = Color(0.4, 0.7, 0.3)
 @export var parry_stun_time: float = 1.0  ## opened up after being parried
 
 @onready var hitbox: Hitbox = $Hitbox
@@ -24,6 +26,7 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER }
 var state: State = State.IDLE
 var _dir: Vector2 = Vector2.DOWN
 var _lunge_speed: float = 0.0
+var _swing: int = 0
 
 func _ready() -> void:
 	super._ready()
@@ -35,7 +38,7 @@ func _on_player_dead() -> void:
 	if state != State.IDLE:
 		_set_state(State.IDLE)
 
-func _think(_delta: float, to_player: Vector2) -> void:
+func _think(delta: float, to_player: Vector2) -> void:
 	match state:
 		State.IDLE:
 			if to_player.length() <= sight_range:
@@ -58,6 +61,17 @@ func _think(_delta: float, to_player: Vector2) -> void:
 				_set_state(State.LUNGE)
 		State.LUNGE:
 			velocity = _dir * _lunge_speed
+			if swings > 1:
+				# Flurry: keeps pressing the player, stopping just inside hit range.
+				_dir = to_player.normalized()
+				hitbox.position = _dir * 16.0
+				var gap := to_player.length() - lunge_stop_distance
+				velocity = _dir * minf(max_lunge_distance / lunge_time, maxf(gap, 0.0) / delta)
+			# Multi-hit: re-arm the hitbox at the start of each swing window.
+			var swing := mini(int((lunge_time - _timer) / (lunge_time / swings)), swings - 1)
+			if swing != _swing:
+				_swing = swing
+				hitbox.active = true
 			if _timer <= 0.0:
 				_set_state(State.RECOVER)
 		State.RECOVER, State.STAGGER:
@@ -69,7 +83,7 @@ func _set_state(s: State) -> void:
 	hitbox.active = false
 	tell.visible = false
 	sprite.scale = Vector2.ONE
-	sprite.color = Color(0.4, 0.7, 0.3)
+	sprite.color = base_color
 	match s:
 		State.WINDUP:
 			_timer = windup_time
@@ -78,6 +92,7 @@ func _set_state(s: State) -> void:
 			sprite.color = Color(1.0, 0.9, 0.2)   # yellow = wind-up
 		State.LUNGE:
 			_timer = lunge_time
+			_swing = 0
 			hitbox.position = _dir * 16.0
 			hitbox.active = true
 			sprite.color = Color(1.0, 0.25, 0.2)  # red = damaging
