@@ -1,0 +1,122 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="9"]
+
+[sub_resource type="RectangleShape2D" id="WallSeg"]
+size = Vector2(296, 16)
+
+[sub_resource type="RectangleShape2D" id="WallH"]
+size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="WallV"]
+size = Vector2(16, 360)
+
+[sub_resource type="RectangleShape2D" id="GateShape"]
+size = Vector2(64, 8)
+
+[sub_resource type="RectangleShape2D" id="DoorShape"]
+size = Vector2(48, 12)
+
+[sub_resource type="RectangleShape2D" id="TriggerShape"]
+size = Vector2(240, 20)
+
+[node name="AmbushRoom" type="Node2D"]
+script = ExtResource("3")
+
+[node name="Floor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.17, 0.13, 0.13, 1)
+polygon = PackedVector2Array(-320, -180, 320, -180, 320, 180, -320, 180)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="TopLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-172, -188)
+shape = SubResource("WallSeg")
+
+[node name="TopRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(172, -188)
+shape = SubResource("WallSeg")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, 188)
+shape = SubResource("WallH")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-328, 0)
+shape = SubResource("WallV")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(328, 0)
+shape = SubResource("WallV")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector2(0, -140)
+
+[node name="Door" type="Area2D" parent="."]
+position = Vector2(0, -178)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("6")
+target_scene = "res://scenes/areas/test_room.tscn"
+target_spawn = Vector2(0, 140)
+label_text = "Back"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Door"]
+shape = SubResource("DoorShape")
+
+[node name="Gate" type="StaticBody2D" parent="."]
+position = Vector2(0, -162)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="Gate"]
+color = Color(0.8, 0.15, 0.1, 1)
+polygon = PackedVector2Array(-32, -4, 32, -4, 32, 4, -32, 4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gate"]
+shape = SubResource("GateShape")
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="WestUpper" type="Marker2D" parent="Spawns"]
+position = Vector2(-290, -20)
+
+[node name="EastUpper" type="Marker2D" parent="Spawns"]
+position = Vector2(290, -20)
+
+[node name="WestLower" type="Marker2D" parent="Spawns"]
+position = Vector2(-290, 80)
+
+[node name="EastLower" type="Marker2D" parent="Spawns"]
+position = Vector2(290, 80)
+
+[node name="AmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate")]
+position = Vector2(0, -60)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("7")
+enemy_scenes = Array[PackedScene]([ExtResource("8"), ExtResource("8"), ExtResource("8"), ExtResource("9")])
+spawns = NodePath("../Spawns")
+gate = NodePath("../Gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AmbushTrigger"]
+shape = SubResource("TriggerShape")
+
+[node name="DebugShapes" type="Node2D" parent="."]
+script = ExtResource("5")
+
+[node name="DeathScreen" parent="." instance=ExtResource("4")]
+
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("2")]
+player = NodePath("../Player")

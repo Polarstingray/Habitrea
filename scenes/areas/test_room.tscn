@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/training_dummy.tscn" id="2"]
@@ -10,9 +10,16 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="8"]
 [ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="10"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="11"]
 
 [sub_resource type="RectangleShape2D" id="WallH"]
 size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="WallSeg"]
+size = Vector2(296, 16)
+
+[sub_resource type="RectangleShape2D" id="DoorShape"]
+size = Vector2(48, 16)
 
 [sub_resource type="RectangleShape2D" id="WallV"]
 size = Vector2(16, 360)
@@ -33,9 +40,13 @@ collision_mask = 0
 position = Vector2(0, -188)
 shape = SubResource("WallH")
 
-[node name="Bottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(0, 188)
-shape = SubResource("WallH")
+[node name="BottomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-172, 188)
+shape = SubResource("WallSeg")
+
+[node name="BottomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(172, 188)
+shape = SubResource("WallSeg")
 
 [node name="Left" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-328, 0)
@@ -44,6 +55,18 @@ shape = SubResource("WallV")
 [node name="Right" type="CollisionShape2D" parent="Walls"]
 position = Vector2(328, 0)
 shape = SubResource("WallV")
+
+[node name="AmbushDoor" type="Area2D" parent="."]
+position = Vector2(0, 176)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("11")
+target_scene = "res://scenes/areas/ambush_room.tscn"
+target_spawn = Vector2(0, -140)
+label_text = "Ambush Room"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AmbushDoor"]
+shape = SubResource("DoorShape")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 

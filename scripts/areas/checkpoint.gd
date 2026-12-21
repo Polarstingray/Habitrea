@@ -30,7 +30,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func rest() -> void:
 	_player.rest()
-	GameState.set_checkpoint(id, global_position + Vector2(0, 28))
+	GameState.set_checkpoint(id, global_position + Vector2(0, 28), get_tree().current_scene.scene_file_path)
 	get_tree().call_group(&"enemies", &"reset")
 	SaveSystem.save_game()
 	prompt.text = "Rested"
