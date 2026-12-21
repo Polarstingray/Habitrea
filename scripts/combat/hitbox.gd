@@ -7,6 +7,7 @@ extends Area2D
 signal hit(target: Hurtbox)
 
 @export var damage: float = 3.0
+@export var parryable: bool = true  ## false = a perfect block only counts as a normal block
 var active: bool = false:
 	set(v):
 		active = v
@@ -20,5 +21,5 @@ func _on_area_entered(area: Area2D) -> void:
 	# Never hit our own body: a hitbox overlapping its owner's hurtbox would
 	# self-damage and trip one-hit-per-swing shutoffs.
 	if active and area is Hurtbox and area.owner != owner:
-		(area as Hurtbox).take_hit(damage, owner)
+		(area as Hurtbox).take_hit(damage, owner, parryable)
 		hit.emit(area)

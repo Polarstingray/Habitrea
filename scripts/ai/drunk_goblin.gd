@@ -15,6 +15,7 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, DEAD }
 @export var max_lunge_distance: float = 100.0
 @export var recover_time: float = 1.0      ## punish window
 @export var stagger_time: float = 0.35
+@export var parry_stun_time: float = 1.0  ## opened up after being parried
 @export var reward: int = 10               ## "small currency"
 
 @onready var health: Health = $Health
@@ -101,6 +102,13 @@ func _set_state(s: State) -> void:
 		State.STAGGER:
 			_timer = stagger_time
 			sprite.color = Color.WHITE
+
+## The player parried our attack: cancel it and leave us wide open.
+func on_parried() -> void:
+	if state == State.DEAD:
+		return
+	_set_state(State.STAGGER)
+	_timer = parry_stun_time
 
 func _on_damaged(_hp: float, _max: float) -> void:
 	if state != State.DEAD and state != State.LUNGE:

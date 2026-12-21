@@ -5,6 +5,7 @@ extends CharacterBody2D
 ## ticks (60/sec) so i-frames are frame-accurate.
 
 signal stamina_changed(value: float, max_value: float)
+signal parried(source: Node)
 
 @export var move_speed: float = 5.0 * 32.0  ## 5 units/sec, 1 unit = 32 px
 @export var roll_distance: float = 5.0 * 32.0
@@ -23,6 +24,13 @@ signal stamina_changed(value: float, max_value: float)
 @export var stagger_frames: int = 15       ## hit reaction: control lost
 @export var knockback_speed: float = 200.0
 
+@export var block_cost: float = 1.0        ## spent when the guard is raised
+@export var block_reduction: float = 0.4   ## normal block: 40% less damage
+@export var parry_reduction: float = 1.0   ## perfect block: 80-100% (design doc §5)
+@export var parry_frames: int = 8          ## perfect-block window after raising the guard
+@export var block_move_mult: float = 0.5
+@export var block_pushback: float = 80.0
+
 @export var use_mouse_aim: bool = true     ## attacks face the cursor (set false in tests)
 @export var light_cost: float = 3.0
 @export var attack_startup: int = 6    ## placeholder frame data
@@ -37,6 +45,12 @@ var dead: bool = false
 var _stagger_tick: int = 0
 var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
+var _guard_tick: int = -1      ## physics ticks since guard was raised; -1 = down
+var _hit_kind: StringName = &""  ## set by the damage modifier: parry / block / hit
+var _was_blocking: bool = false
+const GUARD_TINT := Color(0.6, 0.8, 1.0)
+var blocking: bool:
+	get: return _guard_tick >= 0
 var _facing: Vector2 = Vector2.DOWN
 var attacking: bool:
 	get: return _attack_tick > 0
@@ -48,33 +62,71 @@ func _ready() -> void:
 	stamina = max_stamina
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
+	hurtbox.damage_modifier = _modify_damage
 
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	if _stagger_tick > 0:
+		_drop_guard()
 		velocity = _knockback * (float(_stagger_tick) / stagger_frames)
 		_stagger_tick -= 1
 		move_and_slide()
 		_regen(delta)
 		return
 	if rolling:
+		_drop_guard()
 		_process_roll()
 	else:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if dir != Vector2.ZERO:
 			_facing = dir.normalized()
 		if attacking:
+			_drop_guard()
 			velocity = Vector2.ZERO
 			_process_attack()
 		else:
-			velocity = dir * move_speed
+			_update_guard()
+			velocity = dir * move_speed * (block_move_mult if blocking else 1.0)
 			if Input.is_action_just_pressed("dodge") and stamina >= roll_cost:
+				_drop_guard()
 				_start_roll(dir if dir != Vector2.ZERO else _facing)
 			elif Input.is_action_just_pressed("attack_light") and stamina >= light_cost:
+				_drop_guard()
 				_start_attack()
 	move_and_slide()
 	_regen(delta)
+
+func _drop_guard() -> void:
+	if _guard_tick >= 0:
+		_guard_tick = -1
+		sprite.modulate = Color.WHITE
+	_was_blocking = false
+
+## Raise on press (costs stamina, opens the parry window), hold to keep up.
+func _update_guard() -> void:
+	if not Input.is_action_pressed("block"):
+		_guard_tick = -1
+	elif _guard_tick >= 0:
+		_guard_tick += 1
+	elif Input.is_action_just_pressed("block") and stamina >= block_cost:
+		_spend(block_cost)
+		_guard_tick = 0
+		sprite.modulate = GUARD_TINT
+	if _was_blocking and not blocking:
+		sprite.modulate = Color.WHITE
+	_was_blocking = blocking
+
+## Damage multiplier for an incoming hit, decided by the current guard state.
+func _modify_damage(_amount: float, _source: Node, parryable: bool) -> float:
+	if not blocking:
+		_hit_kind = &"hit"
+		return 1.0
+	if parryable and _guard_tick < parry_frames:
+		_hit_kind = &"parry"
+		return 1.0 - parry_reduction
+	_hit_kind = &"block"
+	return 1.0 - block_reduction
 
 func _start_roll(dir: Vector2) -> void:
 	_spend(roll_cost)
@@ -119,6 +171,12 @@ func _regen(delta: float) -> void:
 func _on_hit_taken(_amount: float, source: Node) -> void:
 	if dead:
 		return
+	if _hit_kind == &"parry" or _hit_kind == &"block":
+		_on_guarded(_hit_kind == &"parry", source)
+		_hit_kind = &""
+		return
+	_hit_kind = &""
+	_drop_guard()
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
 	_roll_tick = 0
 	_attack_tick = 0
@@ -132,11 +190,27 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	sprite.modulate = Color(3, 3, 3)
 	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.2)
 
+## A hit absorbed by the guard: no stagger, just feedback and a small push.
+func _on_guarded(perfect: bool, source: Node) -> void:
+	if source is Node2D:
+		var away := (global_position - (source as Node2D).global_position).normalized()
+		velocity = away * block_pushback
+		move_and_slide()
+	if perfect:
+		if source and source.has_method("on_parried"):
+			source.on_parried()
+		parried.emit(source)
+		sprite.modulate = Color(1.5, 2.0, 3.0)
+	else:
+		sprite.modulate = Color(1.2, 1.4, 2.0)
+	create_tween().tween_property(sprite, "modulate", GUARD_TINT, 0.15)
+
 func _on_died() -> void:
 	dead = true
 	velocity = Vector2.ZERO
 	_roll_tick = 0
 	_attack_tick = 0
+	_drop_guard()
 	attack_hitbox.active = false
 	sprite.modulate = Color(1, 1, 1, 0.35)
 
@@ -145,6 +219,7 @@ func respawn(pos: Vector2) -> void:
 	global_position = pos
 	dead = false
 	_stagger_tick = 0
+	_drop_guard()
 	_regen_timer = 0.0
 	hurtbox.monitorable = true
 	sprite.modulate = Color.WHITE

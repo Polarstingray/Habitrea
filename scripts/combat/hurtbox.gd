@@ -7,8 +7,13 @@ extends Area2D
 signal hit_taken(amount: float, source: Node)
 
 @export var health: Health
+## Optional owner hook: func(amount, source, parryable) -> float multiplier
+## applied to incoming damage (used for block/parry).
+var damage_modifier: Callable = Callable()
 
-func take_hit(amount: float, source: Node = null) -> void:
-	if health:
+func take_hit(amount: float, source: Node = null, parryable: bool = true) -> void:
+	if damage_modifier.is_valid():
+		amount *= float(damage_modifier.call(amount, source, parryable))
+	if health and amount > 0.0:
 		health.damage(amount)
 	hit_taken.emit(amount, source)
