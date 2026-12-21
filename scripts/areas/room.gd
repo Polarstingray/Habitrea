@@ -32,6 +32,7 @@ func _on_player_died() -> void:
 	# Respawn at the last checkpoint, or the game's start if none was rested at.
 	var pos := GameState.checkpoint_pos if GameState.has_checkpoint else GameState.start_pos
 	var scene := GameState.checkpoint_scene if GameState.has_checkpoint else GameState.start_scene
+	GameState.reset_world()  # cleared ambushes come back
 	if scene not in ["", scene_file_path]:
 		# That point is in another room: reload there (fresh player, full HP).
 		GameState.pending_spawn = pos

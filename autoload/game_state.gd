@@ -3,6 +3,8 @@ extends Node
 ## See design doc §8 (checkpoints, death penalty).
 
 signal currency_changed(amount: int)
+## Death respawn or checkpoint rest: the world comes back (cleared ambushes re-arm).
+signal world_reset
 
 var currency: int = 0:
 	set(v):
@@ -32,6 +34,26 @@ var lost_pos: Vector2 = Vector2.ZERO
 var lost_scene: String = ""
 var has_lost_currency: bool:
 	get: return lost_currency > 0
+
+## Encounters (ambushes) cleared since the last death or rest, so leaving a
+## room and coming back doesn't re-arm them. Keyed by `encounter_id()`.
+## Session-only: rest wipes it, so the save never needs it.
+var cleared_encounters: Dictionary = {}
+
+func encounter_id(node: Node) -> String:
+	var root := node.owner if node.owner else node
+	return "%s::%s" % [root.scene_file_path, root.get_path_to(node)]
+
+func mark_cleared(node: Node) -> void:
+	cleared_encounters[encounter_id(node)] = true
+
+func is_cleared(node: Node) -> bool:
+	return cleared_encounters.has(encounter_id(node))
+
+## Call on death respawn and on rest.
+func reset_world() -> void:
+	cleared_encounters.clear()
+	world_reset.emit()
 
 func set_checkpoint(id: StringName, pos: Vector2, scene: String = "") -> void:
 	last_checkpoint_id = id
