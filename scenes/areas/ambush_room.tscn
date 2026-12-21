@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="12"]
 
 [sub_resource type="RectangleShape2D" id="EntryWallSeg"]
 size = Vector2(56, 16)
@@ -201,6 +202,9 @@ collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RightZone"]
 shape = SubResource("SideZone")
+
+[node name="ShardPickup" parent="." instance=ExtResource("12")]
+position = Vector2(0, 316)
 
 [node name="MutatedGoblin" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("10")]
 position = Vector2(290, 546)

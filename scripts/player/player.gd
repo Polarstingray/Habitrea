@@ -56,9 +56,17 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var heavy_reach: float = 28.0
 @export var heavy_size: float = 1.4      ## hitbox scale
 @export var heavy_step: float = 90.0     ## px/sec forward drift during active frames
+@export_group("Health Shard")
+@export var shard_heal: float = 10.0     ## HP restored per use (half the starting pool)
+@export var heal_frames: int = 40        ## whole use animation, 0.67s
+@export var heal_apply_frame: int = 24   ## HP comes back here; a hit before it wastes the charge
+@export var heal_move_mult: float = 0.3  ## slow walk while using
 @export_group("")
 
 var stamina: float
+var _heal_tick: int = 0    ## ticks left in the Health Shard use; 0 = not healing
+var healing: bool:
+	get: return _heal_tick > 0
 var _regen_timer: float = 0.0
 var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
@@ -131,6 +139,10 @@ func _physics_process(delta: float) -> void:
 			_drop_guard()
 			velocity = Vector2.ZERO
 			_process_attack()
+		elif healing:
+			_drop_guard()
+			velocity = dir * move_speed * heal_move_mult
+			_process_heal()
 		else:
 			_update_guard()
 			velocity = dir * move_speed * (block_move_mult if blocking else 1.0)
@@ -146,6 +158,10 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"light")
+			elif _wants("use_item") and health.hp < health.max_hp and GameState.use_shard():
+				_drop_guard()
+				_clear_buffer()
+				_heal_tick = heal_frames
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
 	move_and_slide()
@@ -155,7 +171,7 @@ func _physics_process(delta: float) -> void:
 ## action ends (roll / attack recovery) instead of being eaten.
 func _record_buffer() -> void:
 	# Shift+LMB also matches attack_light; heavy comes later so it wins.
-	for action: StringName in [&"dodge", &"attack_light", &"attack_heavy", &"block"]:
+	for action: StringName in [&"dodge", &"attack_light", &"attack_heavy", &"block", &"use_item"]:
 		if Input.is_action_just_pressed(action):
 			_buffered = action
 			_buffer_tick = buffer_frames
@@ -276,6 +292,27 @@ func _process_attack() -> void:
 	if _attack_tick == 0:
 		_end_attack()
 
+## Health Shard use: the charge is already spent. Shrinks slightly while
+## drawing on the shard (shape tell), HP returns at heal_apply_frame.
+func _process_heal() -> void:
+	var elapsed := heal_frames - _heal_tick
+	if elapsed < heal_apply_frame:
+		sprite.scale = Vector2.ONE * (1.0 - 0.15 * float(elapsed) / heal_apply_frame)
+	elif elapsed == heal_apply_frame:
+		sprite.scale = Vector2.ONE
+		var before := health.hp
+		health.heal(shard_heal)
+		DamageNumber.spawn(global_position, "+%d" % roundi(health.hp - before), Color(0.5, 1.0, 0.55), true)
+		sprite.modulate = Color(1.6, 2.4, 1.6)
+		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25)
+	_heal_tick -= 1
+	if _heal_tick == 0:
+		_end_heal()
+
+func _end_heal() -> void:
+	_heal_tick = 0
+	sprite.scale = Vector2.ONE
+
 func _on_attack_landed(_target: Hurtbox) -> void:
 	Feel.impact(&"heavy_hit" if _attack_kind == &"heavy" else &"land_hit")
 
@@ -323,8 +360,10 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	_drop_guard()
 	Feel.impact(&"take_hit")
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
+	# A hit before the shard's heal lands wastes the charge (it was spent on use).
 	_roll_tick = 0
 	_end_attack()
+	_end_heal()
 	hurtbox.set_deferred("monitorable", true)
 	# Heavy enemy attacks can stagger longer / knock back harder (Hitbox exports).
 	var hb = hurtbox.last_hitbox  # untyped: Hitbox exports, null for bolts
@@ -362,6 +401,7 @@ func _on_died() -> void:
 	velocity = Vector2.ZERO
 	_roll_tick = 0
 	_end_attack()
+	_end_heal()
 	_drop_guard()
 	_clear_buffer()
 	lock_on.release()
@@ -372,6 +412,7 @@ func respawn(pos: Vector2) -> void:
 	global_position = pos
 	dead = false
 	_stagger_tick = 0
+	_end_heal()
 	_drop_guard()
 	_regen_timer = 0.0
 	hurtbox.monitorable = true

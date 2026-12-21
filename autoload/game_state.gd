@@ -50,9 +50,37 @@ func mark_cleared(node: Node) -> void:
 func is_cleared(node: Node) -> bool:
 	return cleared_encounters.has(encounter_id(node))
 
+## Health Shards (design doc §8): each shard owned is one heal per
+## checkpoint reset. Charges refill on rest and on death (reset_world).
+signal shards_changed(charges: int, owned: int)
+var shards: int = 0          ## shards owned
+var shard_charges: int = 0   ## heals left until the next rest / death
+
+## Pickups taken (shards, later other items), keyed by `encounter_id()`.
+## Unlike cleared_encounters, this survives death and rest.
+var collected_pickups: Dictionary = {}
+
+func add_shard() -> void:
+	shards += 1
+	shard_charges += 1
+	shards_changed.emit(shard_charges, shards)
+
+## Spend one charge. False if none left.
+func use_shard() -> bool:
+	if shard_charges <= 0:
+		return false
+	shard_charges -= 1
+	shards_changed.emit(shard_charges, shards)
+	return true
+
+func refill_shards() -> void:
+	shard_charges = shards
+	shards_changed.emit(shard_charges, shards)
+
 ## Call on death respawn and on rest.
 func reset_world() -> void:
 	cleared_encounters.clear()
+	refill_shards()
 	world_reset.emit()
 
 func set_checkpoint(id: StringName, pos: Vector2, scene: String = "") -> void:

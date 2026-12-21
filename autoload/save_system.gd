@@ -11,6 +11,8 @@ func save_game() -> void:
 		"checkpoint_pos": [GameState.checkpoint_pos.x, GameState.checkpoint_pos.y],
 		"has_checkpoint": GameState.has_checkpoint,
 		"checkpoint_scene": GameState.checkpoint_scene,
+		"shards": GameState.shards,
+		"collected_pickups": GameState.collected_pickups.keys(),
 		"tasks": Tasks.tasks,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -26,6 +28,11 @@ func load_game() -> bool:
 	GameState.checkpoint_pos = Vector2(cp[0], cp[1])
 	GameState.has_checkpoint = data.get("has_checkpoint", false)
 	GameState.checkpoint_scene = data.get("checkpoint_scene", "")
+	GameState.shards = int(data.get("shards", 0))
+	GameState.collected_pickups.clear()
+	for k in data.get("collected_pickups", []):
+		GameState.collected_pickups[k] = true
+	GameState.refill_shards()  # a load is a rest
 	Tasks.load_from(data.get("tasks", []))
 	return true
 
