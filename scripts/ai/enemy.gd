@@ -1,0 +1,80 @@
+class_name Enemy
+extends CharacterBody2D
+## Shared enemy base (design doc §7). Owns the plumbing every enemy needs:
+## group membership, player lookup, spawn/reset, death (reward, fade out),
+## and the parry hook. Subclasses implement behaviour in `_think()` and may
+## override `_on_death()`, `_on_reset()`, `_on_player_dead()` and `on_parried()`.
+##
+## Scene contract: a `Health` child, a `Hurtbox` child wired to it.
+
+@export var reward: int = 10  ## currency on death ("small currency")
+
+@onready var health: Health = $Health
+@onready var hurtbox: Hurtbox = $Hurtbox
+
+var dead: bool = false
+var _timer: float = 0.0        ## generic state timer, counts down each tick
+var _player: Node2D
+var _spawn_pos: Vector2
+var _spawn_layer: int
+
+func _ready() -> void:
+	add_to_group(&"enemies")
+	_spawn_pos = global_position
+	_spawn_layer = collision_layer
+	health.died.connect(_die)
+
+func _physics_process(delta: float) -> void:
+	_player = get_tree().get_first_node_in_group(&"player")
+	if _player == null or dead:
+		return
+	if _player.dead:
+		_on_player_dead()
+		return
+	_timer -= delta
+	velocity = Vector2.ZERO
+	_think(delta, _player.global_position - global_position)
+	move_and_slide()
+
+## Per-tick behaviour. Set `velocity` here; the base calls move_and_slide().
+## `to_player` is the vector from this enemy to the player.
+func _think(_delta: float, _to_player: Vector2) -> void:
+	pass
+
+## The player died or is respawning: stand down (e.g. return to idle).
+func _on_player_dead() -> void:
+	pass
+
+## The player parried one of our attacks. Default: nothing.
+func on_parried() -> void:
+	pass
+
+## Called at the start of death, before the fade, to cancel attacks/telegraphs.
+func _on_death() -> void:
+	pass
+
+## Called at the end of `reset()` so subclasses can restore their state.
+func _on_reset() -> void:
+	pass
+
+func _die() -> void:
+	dead = true
+	velocity = Vector2.ZERO
+	_on_death()
+	GameState.currency += reward
+	hurtbox.set_deferred("monitorable", false)
+	set_deferred("collision_layer", 0)
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(hide)
+
+## Checkpoint rest / player respawn: enemies come back at their spawn.
+func reset() -> void:
+	dead = false
+	global_position = _spawn_pos
+	modulate.a = 1.0
+	show()
+	collision_layer = _spawn_layer
+	hurtbox.monitorable = true
+	health.reset()
+	_on_reset()

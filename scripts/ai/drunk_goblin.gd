@@ -1,10 +1,10 @@
 class_name DrunkGoblin
-extends CharacterBody2D
+extends "res://scripts/ai/enemy.gd"
 ## Drunk Goblin (design doc §7): teaches basic timing.
 ## IDLE -> AWARE -> WINDUP (0.5s telegraph) -> LUNGE -> RECOVER (punish window).
 ## Every attack has a readable tell and a clean counter-window.
 
-enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, DEAD }
+enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER }
 
 @export var sight_range: float = 160.0
 @export var attack_range: float = 70.0
@@ -16,40 +16,26 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, DEAD }
 @export var recover_time: float = 1.0      ## punish window
 @export var stagger_time: float = 0.35
 @export var parry_stun_time: float = 1.0  ## opened up after being parried
-@export var reward: int = 10               ## "small currency"
 
-@onready var health: Health = $Health
 @onready var hitbox: Hitbox = $Hitbox
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
-@onready var hurtbox: Hurtbox = $Hurtbox
 
 var state: State = State.IDLE
-var _timer: float = 0.0
 var _dir: Vector2 = Vector2.DOWN
-var _player: Node2D
-var _spawn_pos: Vector2
 var _lunge_speed: float = 0.0
 
 func _ready() -> void:
-	add_to_group(&"enemies")
-	_spawn_pos = global_position
+	super._ready()
 	health.changed.connect(_on_damaged)
-	health.died.connect(_on_died)
 	hitbox.hit.connect(func(_t): hitbox.active = false)  # one hit per lunge
 	_set_state(State.IDLE)
 
-func _physics_process(delta: float) -> void:
-	_player = get_tree().get_first_node_in_group(&"player")
-	if _player == null or state == State.DEAD:
-		return
-	if _player.dead:
-		if state != State.IDLE:
-			_set_state(State.IDLE)
-		return
-	var to_player := _player.global_position - global_position
-	_timer -= delta
-	velocity = Vector2.ZERO
+func _on_player_dead() -> void:
+	if state != State.IDLE:
+		_set_state(State.IDLE)
+
+func _think(_delta: float, to_player: Vector2) -> void:
 	match state:
 		State.IDLE:
 			if to_player.length() <= sight_range:
@@ -77,7 +63,6 @@ func _physics_process(delta: float) -> void:
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
-	move_and_slide()
 
 func _set_state(s: State) -> void:
 	state = s
@@ -105,32 +90,16 @@ func _set_state(s: State) -> void:
 
 ## The player parried our attack: cancel it and leave us wide open.
 func on_parried() -> void:
-	if state == State.DEAD:
-		return
 	_set_state(State.STAGGER)
 	_timer = parry_stun_time
 
 func _on_damaged(_hp: float, _max: float) -> void:
-	if state != State.DEAD and state != State.LUNGE:
+	if not dead and state != State.LUNGE:
 		_set_state(State.STAGGER)
 
-func _on_died() -> void:
-	state = State.DEAD
+func _on_death() -> void:
 	hitbox.active = false
 	tell.visible = false
-	GameState.currency += reward
-	hurtbox.set_deferred("monitorable", false)
-	set_deferred("collision_layer", 0)
-	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(hide)
 
-## Checkpoint rest / player respawn: enemies come back at their spawn.
-func reset() -> void:
-	global_position = _spawn_pos
-	modulate.a = 1.0
-	show()
-	collision_layer = 4
-	hurtbox.monitorable = true
-	health.reset()
+func _on_reset() -> void:
 	_set_state(State.IDLE)
