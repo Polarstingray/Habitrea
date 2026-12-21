@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/training_dummy.tscn" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="8"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="9"]
 
 [sub_resource type="RectangleShape2D" id="WallH"]
 size = Vector2(640, 16)
@@ -52,10 +53,13 @@ position = Vector2(120, 0)
 position = Vector2(-180, 0)
 
 [node name="CrossbowGoblin" parent="." instance=ExtResource("8")]
-position = Vector2(200, -100)
+position = Vector2(280, -100)
 
 [node name="Checkpoint" parent="." instance=ExtResource("6")]
 position = Vector2(0, -110)
+
+[node name="DebugShapes" type="Node2D" parent="."]
+script = ExtResource("9")
 
 [node name="DeathScreen" parent="." instance=ExtResource("7")]
 

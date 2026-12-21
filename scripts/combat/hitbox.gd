@@ -14,6 +14,7 @@ var active: bool = false:
 		set_deferred("monitoring", v)
 
 func _ready() -> void:
+	add_to_group(&"hitboxes")  # debug overlay
 	monitoring = false
 	area_entered.connect(_on_area_entered)
 
