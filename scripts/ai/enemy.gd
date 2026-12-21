@@ -24,6 +24,7 @@ func _ready() -> void:
 	_spawn_pos = global_position
 	_spawn_layer = collision_layer
 	health.died.connect(_die)
+	hurtbox.hit_taken.connect(_flash_hit)
 	_dev_label = Label.new()
 	_dev_label.add_theme_font_size_override("font_size", 8)
 	_dev_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.6))
@@ -34,6 +35,15 @@ func _ready() -> void:
 	_dev_label.visible = DevMode.enabled
 	add_child(_dev_label)
 	DevMode.toggled.connect(func(on: bool): _dev_label.visible = on)
+
+## Hit flash on every landed hit. Uses the Sprite's modulate, which the
+## subclasses leave alone (they tell attacks with `sprite.color`/`scale`).
+func _flash_hit(amount: float, _source: Node) -> void:
+	var s := get_node_or_null("Sprite") as CanvasItem
+	if s == null or amount <= 0.0:
+		return
+	s.modulate = Color(3, 3, 3)
+	s.create_tween().tween_property(s, "modulate", Color.WHITE, 0.12)
 
 ## Text for the dev-mode label above the enemy. Override to add state info.
 func _debug_text() -> String:

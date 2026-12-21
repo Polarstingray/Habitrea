@@ -74,6 +74,9 @@ var _buffered: StringName = &""   ## single-slot buffer, latest press wins
 var _buffer_tick: int = 0
 var _was_blocking: bool = false
 const GUARD_TINT := Color(0.6, 0.8, 1.0)
+const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
+const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
+const DamageNumber := preload("res://scripts/combat/damage_number.gd")
 var blocking: bool:
 	get: return _guard_tick >= 0
 var _facing: Vector2 = Vector2.DOWN
@@ -183,7 +186,9 @@ func _update_guard() -> void:
 func _modify_damage(_amount: float, _source: Node, parryable: bool) -> float:
 	if not blocking:
 		_hit_kind = &"hit"
+		hurtbox.number_color = HIT_NUMBER
 		return 1.0
+	hurtbox.number_color = BLOCK_NUMBER
 	if parryable and _guard_tick < parry_frames:
 		_hit_kind = &"parry"
 		return 1.0 - parry_reduction
@@ -334,6 +339,7 @@ func _on_guarded(perfect: bool, source: Node) -> void:
 		if source and source.has_method("on_parried"):
 			source.on_parried()
 		parried.emit(source)
+		DamageNumber.spawn(global_position, "PARRY", Color(0.6, 0.9, 1.0), true)
 		sprite.modulate = Color(1.5, 2.0, 3.0)
 	else:
 		sprite.modulate = Color(1.2, 1.4, 2.0)

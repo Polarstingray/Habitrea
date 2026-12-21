@@ -5,6 +5,7 @@ extends Node
 
 var hitstop_enabled: bool = true
 var shake_scale: float = 1.0  ## 0 = no shake
+var damage_numbers_enabled: bool = true
 
 ## Placeholder presets, tune by playtest. [hitstop sec, shake px, shake sec]
 const PRESETS := {
