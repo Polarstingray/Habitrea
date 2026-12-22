@@ -35,19 +35,19 @@ change, where, and how to know it's done. Tick the boxes as you go.
 
 Values live in `scripts/player/player.gd` exports and `autoload/feel.gd` `PRESETS`.
 
-- [ ] **A1 Roll shorter and cheaper** (M2, M6 rated 3/5): *"Roll feels a little
+- [x] **A1 Roll shorter and cheaper** (M2, M6 rated 3/5): *"Roll feels a little
   too long. The roll should be less far and take a little less stamina."*
   `roll_distance` 160 → **128**, `roll_cost` 5 → **4**. Keep `iframes` 11 and
   check that `roll_frames` 36 still feels right at the shorter distance.
-- [ ] **A2 Faster stamina regen start** (M4, M7 4/5): *"3 seconds feels a little
+- [x] **A2 Faster stamina regen start** (M4, M7 4/5): *"3 seconds feels a little
   long, maybe 2–2.5."* `regen_delay` 3.0 → **2.25**.
-- [ ] **A3 Heavy attack less dominant** (C2): *"Maybe a little too strong, reduce
+- [x] **A3 Heavy attack less dominant** (C2): *"Maybe a little too strong, reduce
   damage, increase stamina use or time to attack."* `heavy_damage` 7 → **6**,
   `heavy_startup` 20 → **24** ticks. Leave the cost at 5, since stamina already
   feels tight (M7).
-- [ ] **A4 Smaller parry window** (C5): *"Parry might be a bit too easy, maybe make
+- [x] **A4 Smaller parry window** (C5): *"Parry might be a bit too easy, maybe make
   the window a little smaller."* `parry_frames` 8 → **6**.
-- [ ] **A5 Slightly less hitstop** (C14: hits, blocks and parries 5/5, hitstop
+- [x] **A5 Slightly less hitstop** (C14: hits, blocks and parries 5/5, hitstop
   4/5 *"a tiny bit too much"*). Scale every hitstop duration in `Feel.PRESETS`
   by about **0.8**. Don't touch the shake values.
 
@@ -56,14 +56,14 @@ Done when: the values have changed and the existing combat behaviour still works
 
 ## B. Enemy tuning
 
-- [ ] **B1 Mutated Goblin slower** (E4, rated 3/5): *"Flurry is a bit too strong,
+- [x] **B1 Mutated Goblin slower** (E4, rated 3/5): *"Flurry is a bit too strong,
   very fast… slowing down the goblins and speeding up the orcs would be good."*
   In `scenes/enemies/mutated_goblin.tscn` (it uses `drunk_goblin.gd` with
   `swings = 3`): `chase_speed` 85 → **70**, `windup_time` 0.3 → **0.4**, and spread
   the 3 swings out by raising `lunge_time` (currently the default 0.25, so the
   3 hits land within 0.25 s) to about **0.5**. The player should be able to see
   the separate hits.
-- [ ] **B2 Mutated Orc stronger and less cheesable** (E table 3/5 *"a little
+- [x] **B2 Mutated Orc stronger and less cheesable** (E table 3/5 *"a little
   weak"*; K15: *"orcs are easy to cheese, including the king, if you keep baiting
   their steam charge or slam attacks and dodging them"*). In
   `scripts/ai/mutated_orc.gd`:
@@ -79,7 +79,7 @@ Done when: the values have changed and the existing combat behaviour still works
   - The Fallen Orc King extends this script, so check that his phase 2 and 3
     still behave (he has his own scene overrides: chase 55 etc.). Bump his
     chase speed in proportion.
-- [ ] **B3 Friendly fire is intended** (E8): *"Enemies should harm each other
+- [x] **B3 Friendly fire is intended** (E8): *"Enemies should harm each other
   unless specified otherwise."* Today it happens by accident through the
   collision layers. Make it a deliberate rule: add an exported
   `hurts_enemies: bool = true` on `scripts/combat/hitbox.gd` (or the enemy
@@ -93,7 +93,7 @@ enemies should have a better pathing system. They currently get stuck on walls
 way too easily."* Today enemies steer straight at the player
 (`scripts/ai/enemy.gd`). There is no navigation.
 
-- [ ] **C1 Navigation for all enemies.** Add Godot navigation:
+- [x] **C1 Navigation for all enemies.** Add Godot navigation:
   - one `NavigationRegion2D` per room, baked from the floor rects minus the
     walls (generate it from the room's floor/wall nodes in
     `scripts/areas/room.gd` at `_ready`, or bake it in the scenes, whichever is
@@ -105,14 +105,14 @@ way too easily."* Today enemies steer straight at the player
 
   Keep LOS noticing as it is (E7): navigation only changes how aware enemies
   move. Respect the hitstop `delta == 0` rule.
-- [ ] **C2 Crossbow Goblin repositions for a clear shot**: *"often takes shots
+- [x] **C2 Crossbow Goblin repositions for a clear shot**: *"often takes shots
   behind walls that it can't hit, it should navigate to a spot in which it can
   hit."* In `scripts/ai/crossbow_goblin.gd`: before CHARGE, raycast from goblin
   to player on the world layer. If it's blocked, don't shoot; navigate to a
   point that has LOS and is within the 90–220 px band (sample a few candidate
   points around the player, pick the nearest reachable one with LOS). Cancel
   aim if LOS is lost during CHARGE or AIM.
-- [ ] **C3 Crossbow Goblin stops shooting when close** (bug): *"There were
+- [x] **C3 Crossbow Goblin stops shooting when close** (bug): *"There were
   occasions when the crossbow goblins would just stop trying to shoot you
   despite being very close."* Probably the `min_distance` 90 back-away state:
   when it's cornered and can't back off, it never shoots. Reproduce (put the
@@ -127,12 +127,12 @@ player within N seconds), and crossbows never fire into a wall.
 
 ## D. Rooms, doors and persistence
 
-- [ ] **D1 Stamina carries through doors** (R14): *"Stamina should not refill
+- [x] **D1 Stamina carries through doors** (R14): *"Stamina should not refill
   through doors."* Mirror `pending_hp`: `scripts/areas/door.gd` stores
   `GameState.pending_stamina` (plus a flag) and the player applies it on spawn.
   Fog gates (`scripts/areas/fog_gate.gd`) carry HP the same way, so carry
   stamina there too. Rest and respawn still refill it.
-- [ ] **D2 Living enemies keep their state across doors**: *"I don't like how
+- [x] **D2 Living enemies keep their state across doors**: *"I don't like how
   enemies teleport back to their spawning locations when travelling through
   doors. The dead ones stay dead but the alive ones automatically teleport to
   where they originally spawn."* When you leave a room, save each living
@@ -142,7 +142,7 @@ player within N seconds), and crossbows never fire into a wall.
   record on `reset_world()` (rest or death), so resting still puts everyone
   back at spawn. Decide what happens to enemies that were mid-attack: put them
   back in AWARE or idle. Ambush spawns that are still alive are covered by E1.
-- [ ] **D3 Ambush gate lever** (R8–R12): *"If I beat an ambush I shouldn't have to
+- [x] **D3 Ambush gate lever** (R8–R12): *"If I beat an ambush I shouldn't have to
   do it every single time. Instead, the goblin should pull some kind of lever
   to shut the gate, but when you pull it after killing them the first time,
   you effectively break the lever so it stays open. Then ambushes still happen
@@ -159,7 +159,7 @@ player within N seconds), and crossbows never fire into a wall.
   - Without a broken lever, behaviour stays as it is now (clear → gates open
     until the next rest or death).
   - Update the ASCII exporter legend if you add a symbol (suggest `/`).
-- [ ] **D4 Boss arena stays enterable after the win; fix the no-clip hole** (K12–K14
+- [x] **D4 Boss arena stays enterable after the win; fix the no-clip hole** (K12–K14
   bug): *"After killing the king you can no-clip through the wall back into the
   arena, but there is no arena, so you're just no-clipping through what should
   be walls outside of the ambush room. When you kill a boss you should still be
@@ -176,7 +176,7 @@ player within N seconds), and crossbows never fire into a wall.
   the boss → enter the arena from the antechamber → it's empty → leave by the
   BackDoor → you're back in the antechamber, and the player can never leave
   the floor rects.
-- [ ] **D5 Confirm R6** (not tested in the playtest): the Goblin Large Corridor's
+- [x] **D5 Confirm R6** (not tested in the playtest): the Goblin Large Corridor's
   west and south door placeholders do nothing, and the secret door acts as a
   wall. A quick headless check is enough.
 
@@ -186,24 +186,24 @@ Files: `scripts/areas/boss_encounter.gd`, `scripts/ai/fallen_orc_king.gd`,
 `scenes/areas/orc_king_arena.tscn`. K15 ratings: HP 5/5, damage 5/5, fog 4/5,
 phase 1 3/5.
 
-- [ ] **E1 Shorter phase 1** (K5): *"3 orcs back to back is too long. I'm thinking
+- [x] **E1 Shorter phase 1** (K5): *"3 orcs back to back is too long. I'm thinking
   2 at the same time and then straight to phase 2. I killed the 3 orcs but most
   of the time I needed both of my health shards."* Set `add_count` 3 → **2**
   and `max_adds_alive` 1 → **2**, so both spawn together, one from each pen.
   When both are dead, `king.rise()` runs as now. Check the intro, the
   boss-bar timing and the reset after death still work.
-- [ ] **E2 Third Health Shard before the first boss** (K15 difficulty: *"maybe 3
+- [x] **E2 Third Health Shard before the first boss** (K15 difficulty: *"maybe 3
   shards will be introduced before the first boss"*). Place one more
   `shard_pickup` on the route to the boss, off the main line so it rewards
   exploring (e.g. the Goblin Large Corridor NW room, or the Ambush Room's
   second room). Give it a unique id, check that it persists like the other
   two, and note where it is in STATUS.md.
-- [ ] **E3 Anti-cheese carries over.** After B2, play the king through phase 2
+- [x] **E3 Anti-cheese carries over.** After B2, play the king through phase 2
   in a headless sim (like the earlier `test_king_fight.gd`: drive a player
   that only rolls away from steam and slam tells). Confirm the stampede→slam
   follow-up and the shorter recovers stop a pure bait-and-roll loop from being
   free.
-- [ ] **E4 Lock on from anywhere in a boss arena** (developer request after
+- [x] **E4 Lock on from anywhere in a boss arena** (developer request after
   the playtest): *"you should be able to lock on from a further range in the
   boss arena. Probably the entire arena should be lockonable."* Today
   `scripts/player/lock_on.gd` uses `lock_range` 220 and `break_range` 300
@@ -216,7 +216,7 @@ phase 1 3/5.
   ranges go back to normal when the player leaves the arena. Test: from the
   far corner of the arena, R locks onto the king in phase 2, and the lock
   holds across the whole arena.
-- [ ] **E5 Leave alone:** no intro skip for now (K3, *"no intro skip is fine for
+- [x] **E5 Leave alone:** no intro skip for now (K3, *"no intro skip is fine for
   now"*); keep his HP and damage. Fog (4/5) needs no change. Optional idea if
   there's time: make pools slowly drift toward the player.
 
@@ -236,7 +236,7 @@ must also track the time to be able to automatically fail you for tasks not
 completed by their deadlines. I can also see the task menu being cluttered very
 quickly, there should be a way to filter for certain tasks."*
 
-- [ ] **F1 Schedule data model.** For REGULAR tasks, add a `schedule` field:
+- [x] **F1 Schedule data model.** For REGULAR tasks, add a `schedule` field:
   - `{type: "daily", every_n: int, start: "YYYY-MM-DD"}`
   - `{type: "weekly", weekdays: [0..6]}`
   - `{type: "monthly", days: [1..31]}`. A day past the month's end (e.g. 31 in
@@ -245,7 +245,7 @@ quickly, there should be a way to filter for certain tasks."*
   A task is **due** on a date when its schedule matches. Track
   `last_completed` and `last_failed` dates per task. Load and save it all,
   with old saves migrating to `daily, every_n 1`.
-- [ ] **F2 Time tracking and auto-fail.** Use the system clock
+- [x] **F2 Time tracking and auto-fail.** Use the system clock
   (`Time.get_datetime_dict_from_system()`). Store `last_check_date` in the
   save. On launch, and once a minute while running (plus at midnight
   rollover), for every due date between `last_check_date` and yesterday on
@@ -255,18 +255,18 @@ quickly, there should be a way to filter for certain tasks."*
   backwards (if the date is earlier than `last_check_date`, do nothing).
   Decide whether Habits auto-fail. Suggestion: no, Habits are manual +/−,
   and TODOs never auto-fail.
-- [ ] **F3 Schedule editor UI with week and month calendar views.** In the task
+- [x] **F3 Schedule editor UI with week and month calendar views.** In the task
   add/edit form, pick Daily (a spin box for n), Weekly (7 day toggles shown as
   a week strip), or Monthly (a 31-cell month grid to toggle days). Also add a
   calendar view tab in the menu: a week view and a month view showing which
   tasks are due on each day and which were done or missed. Keyboard and
   mouse should both work, and it should fit the existing menu style. The
   game stays paused while the menu is open (L8).
-- [ ] **F4 Filters.** Add a filter bar: by kind (Todo/Regular/Habit), by
+- [x] **F4 Filters.** Add a filter bar: by kind (Todo/Regular/Habit), by
   status (due today / overdue / done / all), and by rank, plus a text search
   on the title. Default view: **due today + overdue + undone TODOs**. Remember
   the last filter in the save.
-- [ ] **F5 Tests.** Headless tests for schedule matching (every-n-days,
+- [x] **F5 Tests.** Headless tests for schedule matching (every-n-days,
   weekday sets, month-end clamping), auto-fail over a multi-day gap (fake the
   date by injecting a `today()` function in `tasks.gd`), no double-fail on
   relaunch the same day, and save/load round-trip.
@@ -285,11 +285,11 @@ quickly, there should be a way to filter for certain tasks."*
 
 ## Wrap-up
 
-- [ ] Regenerate `levels/*.txt` with `tools/export_ascii_maps.gd` if any scene
+- [x] Regenerate `levels/*.txt` with `tools/export_ascii_maps.gd` if any scene
   changed.
-- [ ] Update `STATUS.md`: what changed, new values, new systems (navigation,
+- [x] Update `STATUS.md`: what changed, new values, new systems (navigation,
   levers, schedules), and the remaining "Left to do". Also fix its stale boss
   bullet, which still says the boss isn't built.
-- [ ] Final summary for the developer: what was done per section, test results,
+- [x] Final summary for the developer: what was done per section, test results,
   anything skipped or changed from this plan and why, and what to playtest next
   (B2 orc feel, D3 levers, E1 phase 1 length, E4 arena lock-on, F task scheduling).
