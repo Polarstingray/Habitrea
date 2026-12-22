@@ -7,14 +7,14 @@ var hitstop_enabled: bool = true
 var shake_scale: float = 1.0  ## 0 = no shake
 var damage_numbers_enabled: bool = true
 
-## Placeholder presets, tune by playtest. [hitstop sec, shake px, shake sec]
+## Placeholder presets, tune by playtest. Hitstop scaled x0.8 after playtest 1. [hitstop sec, shake px, shake sec]
 const PRESETS := {
-	&"land_hit": [0.05, 2.0, 0.12],   ## player's attack connects
-	&"heavy_hit": [0.09, 4.0, 0.18],  ## player's heavy attack connects
-	&"take_hit": [0.09, 5.0, 0.25],   ## player hit unguarded
-	&"block":    [0.04, 1.5, 0.10],
-	&"parry":    [0.14, 3.5, 0.20],
-	&"death":    [0.20, 7.0, 0.40],
+	&"land_hit": [0.04, 2.0, 0.12],   ## player's attack connects
+	&"heavy_hit": [0.072, 4.0, 0.18],  ## player's heavy attack connects
+	&"take_hit": [0.072, 5.0, 0.25],   ## player hit unguarded
+	&"block":    [0.032, 1.5, 0.10],
+	&"parry":    [0.112, 3.5, 0.20],
+	&"death":    [0.16, 7.0, 0.40],
 }
 
 var _stop_until: int = 0      ## msec, real time

@@ -8,13 +8,13 @@ signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
 
 @export var move_speed: float = 5.0 * 32.0  ## 5 units/sec, 1 unit = 32 px
-@export var roll_distance: float = 5.0 * 32.0
+@export var roll_distance: float = 4.0 * 32.0
 @export var roll_frames: int = 36           ## whole roll duration
 @export var iframes: int = 11               ## invulnerable frames at roll start
-@export var roll_cost: float = 5.0
+@export var roll_cost: float = 4.0
 @export var max_stamina: float = 20.0
 @export var stamina_regen: float = 2.0      ## per sec
-@export var regen_delay: float = 3.0        ## sec after use
+@export var regen_delay: float = 2.25        ## sec after use
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -28,7 +28,7 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var block_cost: float = 1.0        ## spent when the guard is raised
 @export var block_reduction: float = 0.4   ## normal block: 40% less damage
 @export var parry_reduction: float = 1.0   ## perfect block: 80-100% (design doc §5)
-@export var parry_frames: int = 8          ## perfect-block window after raising the guard
+@export var parry_frames: int = 6          ## perfect-block window after raising the guard
 @export var block_move_mult: float = 0.5
 @export var block_pushback: float = 80.0
 
@@ -53,10 +53,10 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var debug_damage: float = 100.0
 @export_group("Heavy attack")
 @export var heavy_cost: float = 5.0
-@export var heavy_damage: float = 7.0
-@export var heavy_startup: int = 20      ## 0.33s wind-up: the player's own tell
+@export var heavy_damage: float = 6.0
+@export var heavy_startup: int = 24      ## 0.4s wind-up: the player's own tell
 @export var heavy_active: int = 6
-@export var heavy_recovery: int = 26     ## total 52 ticks = 0.87s: high risk
+@export var heavy_recovery: int = 26     ## total 56 ticks = 0.93s: high risk
 @export var heavy_reach: float = 28.0
 @export var heavy_size: float = 1.4      ## hitbox scale
 @export var heavy_step: float = 90.0     ## px/sec forward drift during active frames
