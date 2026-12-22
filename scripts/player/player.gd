@@ -8,8 +8,10 @@ signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
 
 @export var move_speed: float = 5.0 * 32.0  ## 5 units/sec, 1 unit = 32 px
-@export var roll_distance: float = 4.0 * 32.0
-@export var roll_frames: int = 36           ## whole roll duration
+## Roll speed = roll_distance * 60 / roll_frames = 192 px/s, only 1.2x walking
+## speed: the roll's real advantage is its i-frames, not ground covered.
+@export var roll_distance: float = 2.4 * 32.0
+@export var roll_frames: int = 24           ## whole roll duration (0.4 s)
 @export var iframes: int = 11               ## invulnerable frames at roll start
 @export var roll_cost: float = 4.0
 @export var max_stamina: float = 20.0

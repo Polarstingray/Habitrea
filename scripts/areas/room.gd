@@ -5,6 +5,9 @@ extends Node2D
 ## (every Polygon2D child named "...Floor") minus world-layer static colliders
 ## (walls, throne; disabled shapes such as open gates are skipped), shrunk by
 ## `nav_agent_radius`. Enemies path on it when they can't see the player.
+## Bigger bodies (orcs, the king) get their own navmesh shrunk by their
+## radius (`big_nav_radii`) on a separate map, so their paths keep clear of
+## corners instead of clipping them; `nav_map_for(radius)` picks the map.
 
 const MARKER_SCENE := preload("res://scenes/areas/lost_currency_marker.tscn")
 
@@ -14,7 +17,9 @@ var _marker: Node
 var _start_pos: Vector2
 
 @export var nav_agent_radius: float = 12.0  ## about a goblin's body radius
+@export var big_nav_radii: Array[float] = [16.0, 21.0]  ## orc (15), king (20)
 var nav_region: NavigationRegion2D
+var _nav_maps: Array = []  ## [radius, map RID], smallest radius first
 
 func _ready() -> void:
 	_build_navigation()
@@ -67,10 +72,27 @@ func _spawn_marker() -> void:
 ## Synchronous bake; the server map picks it up a couple of physics frames
 ## later (until then enemies just steer straight, as before).
 func _build_navigation() -> void:
+	nav_region = _bake_region(nav_agent_radius)
+	if nav_region == null:
+		return
+	nav_region.name = "Navigation"
+	add_child(nav_region)
+	_nav_maps.append([nav_agent_radius, get_world_2d().navigation_map])
+	for r in big_nav_radii:
+		var map := NavigationServer2D.map_create()
+		NavigationServer2D.map_set_cell_size(map, NavigationServer2D.map_get_cell_size(get_world_2d().navigation_map))
+		NavigationServer2D.map_set_active(map, true)
+		var region := _bake_region(r)
+		region.name = "Navigation%d" % int(r)
+		region.set_navigation_map(map)
+		add_child(region)
+		_nav_maps.append([r, map])
+
+func _bake_region(radius: float) -> NavigationRegion2D:
 	var poly := NavigationPolygon.new()
 	poly.parsed_geometry_type = NavigationPolygon.PARSED_GEOMETRY_STATIC_COLLIDERS
 	poly.parsed_collision_mask = 1
-	poly.agent_radius = nav_agent_radius
+	poly.agent_radius = radius
 	for n in get_children():
 		if n is Polygon2D and String(n.name).ends_with("Floor"):
 			var pts := PackedVector2Array()
@@ -78,11 +100,26 @@ func _build_navigation() -> void:
 				pts.append(to_local((n as Polygon2D).to_global(v)))
 			poly.add_outline(pts)
 	if poly.get_outline_count() == 0:
-		return
+		return null
 	var source := NavigationMeshSourceGeometryData2D.new()
 	NavigationServer2D.parse_source_geometry_data(poly, source, self)
 	NavigationServer2D.bake_from_source_geometry_data(poly, source)
-	nav_region = NavigationRegion2D.new()
-	nav_region.name = "Navigation"
-	nav_region.navigation_polygon = poly
-	add_child(nav_region)
+	var region := NavigationRegion2D.new()
+	region.navigation_polygon = poly
+	return region
+
+## The navigation map baked for the smallest radius that fits `radius`
+## (the biggest one if none does). Invalid RID if the room has no navmesh.
+func nav_map_for(radius: float) -> RID:
+	if _nav_maps.is_empty():
+		return RID()
+	for entry in _nav_maps:
+		if entry[0] >= radius:
+			return entry[1]
+	return _nav_maps[-1][1]
+
+func _exit_tree() -> void:
+	for entry in _nav_maps:
+		if entry[1] != get_world_2d().navigation_map:
+			NavigationServer2D.free_rid(entry[1])
+	_nav_maps.clear()

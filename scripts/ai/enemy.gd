@@ -35,6 +35,15 @@ var _dev_label: Label
 var nav_agent: NavigationAgent2D
 var _repath: float = 0.0
 var _body_radius: float = 10.0
+var _nav_map_set: bool = false
+## Stuck recovery: chasing but barely moving (caught on a corner or another
+## enemy) forces navmesh pathing for a moment even if the straight line
+## looked clear.
+var _last_pos: Vector2
+var _stuck_t: float = 0.0
+var _force_nav_t: float = 0.0
+@export var stuck_check_time: float = 0.3  ## moving <25% of the intended distance this long = stuck
+@export var force_nav_time: float = 1.0
 
 func _ready() -> void:
 	add_to_group(&"enemies")
@@ -177,9 +186,12 @@ func move_toward_point(target: Vector2, speed: float) -> Vector2:
 	var to := target - global_position
 	if to.length() < 1.0:
 		return Vector2.ZERO
-	if _clear_path_to(target):
+	var dt := get_physics_process_delta_time()
+	_use_room_nav_map()
+	_check_stuck(speed, dt)
+	if _force_nav_t <= 0.0 and _clear_path_to(target):
 		return to.normalized() * speed
-	_repath -= get_physics_process_delta_time()
+	_repath -= dt
 	if _repath <= 0.0 or nav_agent.target_position.distance_to(target) > 32.0:
 		_repath = 0.25
 		nav_agent.target_position = target
@@ -187,6 +199,33 @@ func move_toward_point(target: Vector2, speed: float) -> Vector2:
 	if nav_agent.is_navigation_finished() or next.distance_to(global_position) < 0.5:
 		return to.normalized() * speed  # no navmesh yet (first frames) or no path
 	return (next - global_position).normalized() * speed
+
+## Rooms bake their navmesh after their children are ready, so pick this
+## body's map (sized to its radius) on first use.
+func _use_room_nav_map() -> void:
+	if _nav_map_set:
+		return
+	_nav_map_set = true
+	var room := get_tree().current_scene
+	if room and room.has_method(&"nav_map_for"):
+		var map: RID = room.nav_map_for(_body_radius)
+		if map.is_valid():
+			nav_agent.set_navigation_map(map)
+
+func _check_stuck(speed: float, dt: float) -> void:
+	_force_nav_t = maxf(_force_nav_t - dt, 0.0)
+	var moved := global_position.distance_to(_last_pos)
+	_last_pos = global_position
+	if moved > speed * dt * 4.0:
+		_stuck_t = 0.0  # first call after a pause (or a knockback): no data
+	elif moved < speed * dt * 0.25:
+		_stuck_t += dt
+		if _stuck_t >= stuck_check_time:
+			_stuck_t = 0.0
+			_force_nav_t = force_nav_time
+			_repath = 0.0
+	else:
+		_stuck_t = 0.0
 
 ## True if this enemy's body could slide straight to `target` without
 ## touching a wall (a thin ray would let it clip corners and stick).

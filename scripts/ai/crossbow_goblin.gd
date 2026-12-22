@@ -26,6 +26,9 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 @export var stuck_time: float = 0.5        ## backing off this long without gaining ~4 px: shoot anyway
 @export var reposition_rings: Array[float] = [120.0, 170.0, 210.0]
 @export var reposition_samples: int = 12   ## candidate points per ring
+## REPOSITION wants a lane this wide (each side of the centre line) clear
+## of walls, so a small step by the player doesn't break the shot at once.
+@export var shot_margin: float = 14.0
 
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
@@ -93,8 +96,9 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.REPOSITION:
 			if dist > sight_range * 1.5:
 				_set_state(State.IDLE)
-			elif has_line_of_sight() and dist <= shoot_range:
-				_set_state(State.AWARE)  # clear shot from here
+			elif dist <= shoot_range and (_wide_clear(global_position, _player.global_position) \
+					or (_has_spot and global_position.distance_to(_spot) < 8.0 and has_line_of_sight())):
+				_set_state(State.AWARE)  # comfortable shot from here (or got to the spot)
 			else:
 				_spot_t -= delta
 				if _spot_t <= 0.0:
@@ -131,7 +135,6 @@ func _start_charge(to_player: Vector2) -> void:
 ## Nearest reachable point in the firing band that can see the player.
 func _pick_spot() -> bool:
 	var map := get_world_2d().navigation_map
-	var space := get_world_2d().direct_space_state
 	var target := _player.global_position
 	var candidates: Array[Vector2] = []
 	for r in reposition_rings:
@@ -139,8 +142,7 @@ func _pick_spot() -> bool:
 			var p := target + Vector2.from_angle(TAU * i / reposition_samples) * r
 			if NavigationServer2D.map_get_closest_point(map, p).distance_to(p) > 2.0:
 				continue  # off the navmesh (inside or too close to a wall)
-			var q := PhysicsRayQueryParameters2D.create(p, target, 1)
-			if space.intersect_ray(q).is_empty():
+			if _wide_clear(p, target):
 				candidates.append(p)
 	candidates.sort_custom(func(a, b): return a.distance_squared_to(global_position) < b.distance_squared_to(global_position))
 	for p in candidates.slice(0, 5):
@@ -149,6 +151,19 @@ func _pick_spot() -> bool:
 			_spot = p
 			return true
 	return false
+
+## True if the line from `from` to `to`, and lines from `shot_margin` to
+## each side of `from` converging on `to`, all miss the walls: the shooter
+## stands well clear of the corner, while a player hugging a wall still counts.
+func _wide_clear(from: Vector2, to: Vector2) -> bool:
+	var space := get_world_2d().direct_space_state
+	var side := (to - from).orthogonal().normalized() * shot_margin
+	for off in [Vector2.ZERO, side, -side]:
+		var q := PhysicsRayQueryParameters2D.create(from + off, to, 1)
+		q.exclude = [get_rid()]
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
 
 func _set_state(s: State) -> void:
 	state = s
