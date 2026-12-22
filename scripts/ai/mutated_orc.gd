@@ -92,6 +92,8 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.AWARE:
 			if dist > sight_range * 1.5:
 				_set_state(State.IDLE)
+			elif not has_line_of_sight():
+				velocity = chase_velocity(chase_speed)  # no attacking into walls
 			elif dist < heavy_range:
 				# Heavy and combo are both valid this close: alternate after two repeats.
 				if _allowed(&"heavy"):
@@ -105,7 +107,7 @@ func _think(delta: float, to_player: Vector2) -> void:
 				_dir = dir
 				_set_state(State.STEAM)
 			else:
-				velocity = dir * chase_speed
+				velocity = chase_velocity(chase_speed)
 		State.HEAVY_WINDUP:
 			if _timer > heavy_windup * 0.3:
 				_dir = dir  # tracks, then commits to the slam direction

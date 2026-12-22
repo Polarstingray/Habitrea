@@ -4,8 +4,12 @@ extends "res://scripts/ai/enemy.gd"
 ## IDLE -> AWARE (keeps its distance) -> CHARGE (0.4s) -> AIM (1s, line tracks
 ## the player, locks for the last moments) -> fires one bolt -> RECOVER
 ## (punish window). Counter: block/roll the bolt, then close in and punish.
+## Never shoots without line of sight (playtest 1, C2): with a wall in the way
+## it REPOSITIONs to a spot 120-210 px from the player that can see them, and
+## a lost line during CHARGE/AIM cancels the shot. Cornered (backing away gets
+## it nowhere for `stuck_time`), it shoots anyway (C3).
 
-enum State { IDLE, AWARE, CHARGE, AIM, RECOVER, STAGGER }
+enum State { IDLE, AWARE, CHARGE, AIM, RECOVER, STAGGER, REPOSITION }
 
 const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 
@@ -19,6 +23,9 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 @export var recover_time: float = 1.2      ## punish window
 @export var stagger_time: float = 0.35
 @export var aim_line_length: float = 240.0
+@export var stuck_time: float = 0.5        ## backing off this long without gaining ~4 px: shoot anyway
+@export var reposition_rings: Array[float] = [120.0, 170.0, 210.0]
+@export var reposition_samples: int = 12   ## candidate points per ring
 
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
@@ -26,6 +33,12 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 
 var state: State = State.IDLE
 var _aim_dir: Vector2 = Vector2.DOWN
+var _backing: bool = false
+var _back_t: float = 0.0
+var _back_from: float = 0.0       ## distance to the player when this back-off window began
+var _spot: Vector2                ## REPOSITION target
+var _has_spot: bool = false
+var _spot_t: float = 0.0          ## re-pick the spot when this runs out
 
 func _ready() -> void:
 	super._ready()
@@ -39,8 +52,10 @@ func _on_player_dead() -> void:
 	if state != State.IDLE:
 		_set_state(State.IDLE)
 
-func _think(_delta: float, to_player: Vector2) -> void:
+func _think(delta: float, to_player: Vector2) -> void:
 	var dist := to_player.length()
+	if state != State.AWARE:
+		_backing = false
 	match state:
 		State.IDLE:
 			if _can_notice(dist, sight_range):
@@ -48,19 +63,50 @@ func _think(_delta: float, to_player: Vector2) -> void:
 		State.AWARE:
 			if dist > sight_range * 1.5:
 				_set_state(State.IDLE)
+			elif not has_line_of_sight():
+				_backing = false
+				_set_state(State.REPOSITION)
 			elif dist < min_distance:
 				velocity = -to_player.normalized() * move_speed  # keep its distance
+				if not _backing:
+					_backing = true
+					_back_t = 0.0
+					_back_from = dist
+				_back_t += delta
+				if _back_t >= stuck_time:
+					if dist - _back_from < 4.0:
+						_start_charge(to_player)  # cornered or chased: shoot anyway
+					else:
+						_back_t = 0.0
+						_back_from = dist
 			elif dist <= shoot_range:
-				_aim_dir = to_player.normalized()
-				_set_state(State.CHARGE)
+				_start_charge(to_player)
 			else:
-				velocity = to_player.normalized() * move_speed
+				_backing = false
+				velocity = chase_velocity(move_speed)
+		State.REPOSITION:
+			if dist > sight_range * 1.5:
+				_set_state(State.IDLE)
+			elif has_line_of_sight() and dist <= shoot_range:
+				_set_state(State.AWARE)  # clear shot from here
+			else:
+				_spot_t -= delta
+				if _spot_t <= 0.0:
+					_spot_t = 0.5
+					_has_spot = _pick_spot()
+				velocity = move_toward_point(_spot, move_speed) if _has_spot else chase_velocity(move_speed)
 		State.CHARGE:
+			if not has_line_of_sight():
+				_set_state(State.AWARE)  # lost the shot: no bolts into walls
+				return
 			_aim_dir = to_player.normalized()
 			_update_aim_line()
 			if _timer <= 0.0:
 				_set_state(State.AIM)
 		State.AIM:
+			if not has_line_of_sight():
+				_set_state(State.AWARE)
+				return
 			if _timer > aim_lock_time:
 				_aim_dir = to_player.normalized()  # tracks, then commits
 			_update_aim_line()
@@ -70,6 +116,33 @@ func _think(_delta: float, to_player: Vector2) -> void:
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
+
+func _start_charge(to_player: Vector2) -> void:
+	_backing = false
+	_aim_dir = to_player.normalized()
+	_set_state(State.CHARGE)
+
+## Nearest reachable point in the firing band that can see the player.
+func _pick_spot() -> bool:
+	var map := get_world_2d().navigation_map
+	var space := get_world_2d().direct_space_state
+	var target := _player.global_position
+	var candidates: Array[Vector2] = []
+	for r in reposition_rings:
+		for i in reposition_samples:
+			var p := target + Vector2.from_angle(TAU * i / reposition_samples) * r
+			if NavigationServer2D.map_get_closest_point(map, p).distance_to(p) > 2.0:
+				continue  # off the navmesh (inside or too close to a wall)
+			var q := PhysicsRayQueryParameters2D.create(p, target, 1)
+			if space.intersect_ray(q).is_empty():
+				candidates.append(p)
+	candidates.sort_custom(func(a, b): return a.distance_squared_to(global_position) < b.distance_squared_to(global_position))
+	for p in candidates.slice(0, 5):
+		var path := NavigationServer2D.map_get_path(map, global_position, p, true)
+		if not path.is_empty() and path[path.size() - 1].distance_to(p) < 4.0:
+			_spot = p
+			return true
+	return false
 
 func _set_state(s: State) -> void:
 	state = s
@@ -94,6 +167,9 @@ func _set_state(s: State) -> void:
 		State.STAGGER:
 			_timer = stagger_time
 			sprite.color = Color.WHITE
+		State.REPOSITION:
+			_spot_t = 0.0
+			_has_spot = false
 
 ## The aim line is the readable telegraph: thin while tracking, thick and
 ## red once locked (shape change, not only colour).

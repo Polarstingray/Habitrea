@@ -1,6 +1,10 @@
 extends Node2D
 ## Area controller: death -> death screen -> respawn at last checkpoint,
 ## and the lost-currency marker (design doc §8).
+## Also bakes the room's navigation mesh at load (playtest 1, C1): the floor
+## (every Polygon2D child named "...Floor") minus world-layer static colliders
+## (walls, throne; disabled shapes such as open gates are skipped), shrunk by
+## `nav_agent_radius`. Enemies path on it when they can't see the player.
 
 const MARKER_SCENE := preload("res://scenes/areas/lost_currency_marker.tscn")
 
@@ -9,7 +13,11 @@ const MARKER_SCENE := preload("res://scenes/areas/lost_currency_marker.tscn")
 var _marker: Node
 var _start_pos: Vector2
 
+@export var nav_agent_radius: float = 12.0  ## about a goblin's body radius
+var nav_region: NavigationRegion2D
+
 func _ready() -> void:
+	_build_navigation()
 	_start_pos = player.global_position
 	if not GameState.has_start:  # first room loaded = where the game starts
 		GameState.has_start = true
@@ -51,3 +59,26 @@ func _spawn_marker() -> void:
 		_marker = MARKER_SCENE.instantiate()
 		_marker.position = GameState.lost_pos
 		add_child(_marker)
+
+## Synchronous bake; the server map picks it up a couple of physics frames
+## later (until then enemies just steer straight, as before).
+func _build_navigation() -> void:
+	var poly := NavigationPolygon.new()
+	poly.parsed_geometry_type = NavigationPolygon.PARSED_GEOMETRY_STATIC_COLLIDERS
+	poly.parsed_collision_mask = 1
+	poly.agent_radius = nav_agent_radius
+	for n in get_children():
+		if n is Polygon2D and String(n.name).ends_with("Floor"):
+			var pts := PackedVector2Array()
+			for v in (n as Polygon2D).polygon:
+				pts.append(to_local((n as Polygon2D).to_global(v)))
+			poly.add_outline(pts)
+	if poly.get_outline_count() == 0:
+		return
+	var source := NavigationMeshSourceGeometryData2D.new()
+	NavigationServer2D.parse_source_geometry_data(poly, source, self)
+	NavigationServer2D.bake_from_source_geometry_data(poly, source)
+	nav_region = NavigationRegion2D.new()
+	nav_region.name = "Navigation"
+	nav_region.navigation_polygon = poly
+	add_child(nav_region)

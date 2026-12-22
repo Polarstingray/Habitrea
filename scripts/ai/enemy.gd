@@ -30,6 +30,11 @@ var _player: Node2D
 var _spawn_pos: Vector2
 var _spawn_layer: int
 var _dev_label: Label
+## Navigation (playtest 1, C1): used to chase when there's no clear straight
+## line to the target. The room bakes the navmesh (scripts/areas/room.gd).
+var nav_agent: NavigationAgent2D
+var _repath: float = 0.0
+var _body_radius: float = 10.0
 
 func _ready() -> void:
 	add_to_group(&"enemies")
@@ -47,6 +52,7 @@ func _ready() -> void:
 	_dev_label.visible = DevMode.enabled
 	add_child(_dev_label)
 	DevMode.toggled.connect(func(on: bool): _dev_label.visible = on)
+	_setup_nav_agent()
 	for line in aggro_lines:
 		if line:
 			line.body_entered.connect(_on_aggro_line_entered)
@@ -122,6 +128,52 @@ func has_line_of_sight() -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, _player.global_position, 1)
 	query.exclude = [get_rid()]
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+func _setup_nav_agent() -> void:
+	var body := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if body and body.shape is CircleShape2D:
+		_body_radius = (body.shape as CircleShape2D).radius
+	nav_agent = NavigationAgent2D.new()
+	nav_agent.radius = _body_radius
+	nav_agent.path_desired_distance = 8.0
+	nav_agent.target_desired_distance = 8.0
+	nav_agent.avoidance_enabled = false
+	add_child(nav_agent)
+
+## Chase velocity toward the player: straight at them when the body can
+## travel there unobstructed, otherwise along the navmesh around walls.
+func chase_velocity(speed: float) -> Vector2:
+	return move_toward_point(_player.global_position, speed)
+
+## Velocity toward `target`, pathing around walls when needed.
+func move_toward_point(target: Vector2, speed: float) -> Vector2:
+	var to := target - global_position
+	if to.length() < 1.0:
+		return Vector2.ZERO
+	if _clear_path_to(target):
+		return to.normalized() * speed
+	_repath -= get_physics_process_delta_time()
+	if _repath <= 0.0 or nav_agent.target_position.distance_to(target) > 32.0:
+		_repath = 0.25
+		nav_agent.target_position = target
+	var next := nav_agent.get_next_path_position()
+	if nav_agent.is_navigation_finished() or next.distance_to(global_position) < 0.5:
+		return to.normalized() * speed  # no navmesh yet (first frames) or no path
+	return (next - global_position).normalized() * speed
+
+## True if this enemy's body could slide straight to `target` without
+## touching a wall (a thin ray would let it clip corners and stick).
+func _clear_path_to(target: Vector2) -> bool:
+	var circle := CircleShape2D.new()
+	circle.radius = _body_radius
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = circle
+	q.transform = Transform2D(0.0, global_position)
+	q.motion = target - global_position
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var r := get_world_2d().direct_space_state.cast_motion(q)
+	return r.size() == 2 and r[0] >= 1.0
 
 ## Per-tick behaviour. Set `velocity` here; the base calls move_and_slide().
 ## `to_player` is the vector from this enemy to the player.

@@ -53,12 +53,12 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.AWARE:
 			if to_player.length() > sight_range * 1.5:
 				_set_state(State.IDLE)
-			elif to_player.length() <= attack_range:
+			elif to_player.length() <= attack_range and has_line_of_sight():
 				_dir = to_player.normalized()
 				_lunge_speed = clampf(to_player.length() - lunge_stop_distance, 24.0, max_lunge_distance) / lunge_time
 				_set_state(State.WINDUP)
 			else:
-				velocity = to_player.normalized() * chase_speed
+				velocity = chase_velocity(chase_speed)
 		State.WINDUP:
 			# Tracks the player until the last moment, then commits.
 			if _timer > windup_time * 0.3:
