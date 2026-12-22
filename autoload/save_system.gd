@@ -16,6 +16,8 @@ func save_game() -> void:
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
 		"tasks": Tasks.tasks,
+		"task_last_check": Tasks.last_check_date,
+		"task_filter": Tasks.filter,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
@@ -41,7 +43,7 @@ func load_game() -> bool:
 	for k in data.get("broken_levers", []):
 		GameState.broken_levers[k] = true
 	GameState.refill_shards()  # a load is a rest
-	Tasks.load_from(data.get("tasks", []))
+	_load_tasks(data)
 	return true
 
 ## Load only the task list (used at startup until full loading exists).
@@ -49,8 +51,11 @@ func load_tasks() -> bool:
 	var data = _read()
 	if data == null:
 		return false
-	Tasks.load_from(data.get("tasks", []))
+	_load_tasks(data)
 	return true
+
+func _load_tasks(data: Dictionary) -> void:
+	Tasks.load_from(data.get("tasks", []), str(data.get("task_last_check", "")), data.get("task_filter", null))
 
 func _read():
 	if not FileAccess.file_exists(SAVE_PATH):
