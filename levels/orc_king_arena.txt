@@ -39,7 +39,7 @@ Legend
   .  Floor
   #  Wall
   ^  Throne (solid)
-  F  Fog gate: solid until you press E to walk through
+  F  Fog gate (E to walk through) / fog seal (solid until the boss dies)
   D  Door
   ~  Boss intro line: crossing it starts the fight
   a  Boss add spawn (phase 1 orcs come from here)
@@ -47,6 +47,6 @@ Legend
   K  The Fallen Orc King (boss)
 
 Notes
-  - Fog gate at col 40, row 6 (boss fallen_orc_king) -> nowhere yet (no arena, stays solid)
+  - Fog seal at col 40, row 6: solid until boss fallen_orc_king is defeated
   - Door at col 40, row 1 -> ambush_room ("Antechamber")
   - Boss fallen_orc_king: phase 1 sends 3 x mutated_orc, 1 at a time; then the boss fights

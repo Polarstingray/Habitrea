@@ -74,6 +74,12 @@ func _ready() -> void:
 	hitbox.hit.connect(func(_t): hitbox.active = false)  # one hit per swing/lunge/charge
 	_set_state(State.IDLE)
 
+func _is_aware() -> bool:
+	return state != State.IDLE
+
+func _restore_aware() -> void:
+	_set_state(State.AWARE)
+
 func _debug_text() -> String:
 	return "%s [%s]" % [name, State.keys()[state]]
 

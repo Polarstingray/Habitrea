@@ -18,6 +18,7 @@ const ACTORS := {
 	"training_dummy": ["T", "Training Dummy"],
 	"checkpoint": ["C", "Checkpoint (Fragment of Light)"],
 	"shard_pickup": ["H", "Health Shard pickup"],
+	"ambush_lever": ["/", "Ambush lever (goblins pull it to shut the gates; break it after a clear)"],
 	"lost_currency_marker": ["L", "Lost currency"],
 	"player": ["P", "Player start"],
 }

@@ -30,6 +30,10 @@ func _ready() -> void:
 		player.health.hp = minf(GameState.pending_hp, player.health.max_hp)
 		player.health.changed.emit(player.health.hp, player.health.max_hp)
 		GameState.has_pending_hp = false
+	if GameState.has_pending_stamina:
+		player.stamina = minf(GameState.pending_stamina, player.max_stamina)
+		player.stamina_changed.emit(player.stamina, player.max_stamina)
+		GameState.has_pending_stamina = false
 	player.health.died.connect(_on_player_died)
 	_spawn_marker()
 

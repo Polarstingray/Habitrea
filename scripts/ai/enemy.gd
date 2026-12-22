@@ -59,11 +59,38 @@ func _ready() -> void:
 	# Killed since the last death / rest: stay dead when the room reloads.
 	if _persists() and GameState.killed_enemies.has(GameState.encounter_id(self)):
 		_set_dead_quiet.call_deferred()
+	elif _persists() and GameState.enemy_states.has(GameState.encounter_id(self)):
+		_restore_state.call_deferred(GameState.enemy_states[GameState.encounter_id(self)])
 
 ## Placed enemies only: ambush spawns have no owner (and the ambush itself
 ## remembers being cleared).
 func _persists() -> bool:
 	return owner != null
+
+## The player is leaving the room (GameState.travel): remember where we
+## are, our HP and whether we'd noticed them.
+func remember_state() -> void:
+	if dead or not _persists():
+		return
+	GameState.enemy_states[GameState.encounter_id(self)] = {
+		"pos": global_position, "hp": health.hp, "aware": _is_aware()}
+
+## Back in the room: pick up where we were. Mid-attack enemies come back
+## simply aware (no half-finished swing); unaware ones idle.
+func _restore_state(d: Dictionary) -> void:
+	global_position = d.pos
+	health.hp = minf(d.hp, health.max_hp)
+	if d.aware:
+		_lines_crossed = true
+		_restore_aware()
+
+## Subclasses: true once they've noticed the player.
+func _is_aware() -> bool:
+	return false
+
+## Subclasses: go straight to their aware/chasing state.
+func _restore_aware() -> void:
+	pass
 
 func _on_aggro_line_entered(body: Node2D) -> void:
 	if body.is_in_group(&"player"):

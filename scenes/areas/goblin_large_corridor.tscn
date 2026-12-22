@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="mutated"]
 [ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="shard"]
 [ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="ambush"]
+[ext_resource type="PackedScene" path="res://scenes/areas/ambush_lever.tscn" id="lever"]
 
 [sub_resource type="RectangleShape2D" id="W_Top"]
 size = Vector2(504, 16)
@@ -267,7 +268,10 @@ label_text = "unimplemented"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WestDoor"]
 shape = SubResource("WestDoorShape")
 
-[node name="SouthAmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate")]
+[node name="SouthGateLever" parent="." instance=ExtResource("lever")]
+position = Vector2(166, 426)
+
+[node name="SouthAmbushTrigger" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate", "lever")]
 position = Vector2(308, 448)
 collision_layer = 0
 collision_mask = 2
@@ -275,6 +279,7 @@ script = ExtResource("ambush")
 enemy_scenes = Array[PackedScene]([ExtResource("drunk"), ExtResource("drunk"), ExtResource("drunk"), ExtResource("crossbow"), ExtResource("drunk")])
 spawns = NodePath("../SouthAmbushSpawns")
 gate = NodePath("../SouthGate")
+lever = NodePath("../SouthGateLever")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SouthAmbushTrigger"]
 shape = SubResource("SouthTriggerShape")

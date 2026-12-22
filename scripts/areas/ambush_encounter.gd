@@ -7,6 +7,9 @@ extends Area2D
 ## and reopen when every goblin is dead.
 ## Clearing is remembered (`GameState.cleared_encounters`) until the player
 ## dies or rests; then the ambush re-arms. Layer: none. Mask: player.
+## Optional `lever` (scripts/areas/ambush_lever.gd): the goblins pull it to
+## shut the gates; once cleared the player can break it for good, and from
+## then on the ambush still spawns but the gates stay open.
 
 signal started
 signal finished
@@ -15,6 +18,7 @@ signal finished
 @export var spawns: Node           ## parent of Marker2D spawn points
 @export var gate: StaticBody2D       ## shut while the fight runs
 @export var exit_gate: StaticBody2D  ## optional second gate, same behavior
+@export var lever: Area2D            ## optional ambush_lever.gd
 @export var spawn_delay: float = 0.4
 @export var alert_range: float = 600.0
 
@@ -29,6 +33,8 @@ func _ready() -> void:
 	GameState.world_reset.connect(_rearm)
 	_triggered = GameState.is_cleared(self)  # already beaten: stay quiet
 	_set_gates(false)
+	if lever:
+		lever.set_breakable(_triggered)
 
 ## Death or rest while this room is loaded: remove the gang (dead or alive,
 ## so `enemies.reset` can't revive them in place) and arm the trigger again.
@@ -42,6 +48,8 @@ func _rearm() -> void:
 	_all_spawned = false
 	_triggered = false
 	_set_gates(false)
+	if lever:
+		lever.rearm()
 
 func _on_body_entered(body: Node2D) -> void:
 	if _triggered or not body.is_in_group(&"player") or body.dead:
@@ -52,7 +60,8 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _run() -> void:
 	var run_id := _run_id
-	_set_gates(true)
+	if not _lever_broken():
+		_shut_gates_after_pull(run_id)
 	var points := spawns.get_children().filter(func(n): return n is Marker2D)
 	for i in enemy_scenes.size():
 		var e: Node2D = enemy_scenes[i].instantiate()
@@ -71,6 +80,16 @@ func _run() -> void:
 	_all_spawned = true
 	_check_done()
 
+func _lever_broken() -> bool:
+	return lever != null and lever.broken
+
+## The lever tell plays, then the gates slam (unless the fight already ended).
+func _shut_gates_after_pull(run_id: int) -> void:
+	if lever:
+		await lever.pull()
+	if run_id == _run_id and is_inside_tree() and not (_all_spawned and _alive <= 0):
+		_set_gates(true)
+
 func _on_enemy_died() -> void:
 	_alive -= 1
 	_check_done()
@@ -79,6 +98,8 @@ func _check_done() -> void:
 	if _all_spawned and _alive <= 0:
 		_set_gates(false)
 		GameState.mark_cleared(self)
+		if lever:
+			lever.set_breakable(true)
 		finished.emit()
 
 func _set_gates(closed: bool) -> void:

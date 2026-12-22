@@ -26,6 +26,8 @@ var pending_spawn: Vector2 = Vector2.ZERO
 var has_pending_spawn: bool = false
 var pending_hp: float = 0.0   ## carried through a door so rooms don't heal you
 var has_pending_hp: bool = false
+var pending_stamina: float = 0.0  ## carried too (playtest 1, R14): doors don't refill it
+var has_pending_stamina: bool = false
 
 ## Death penalty: one reclaim chance. A new death replaces (permanently
 ## loses) any unreclaimed drop, even if the new drop is 0.
@@ -43,6 +45,17 @@ var cleared_encounters: Dictionary = {}
 ## Placed enemies killed since the last death or rest, keyed by
 ## `encounter_id()`, so leaving a room and coming back keeps them dead.
 var killed_enemies: Dictionary = {}
+
+## Placed enemies still alive when the player last left their room, keyed
+## by `encounter_id()`: {pos: Vector2, hp: float, aware: bool}. They come
+## back where they were instead of at spawn. Death or rest wipes it, so the
+## world resets to spawn positions; session-only, never saved.
+var enemy_states: Dictionary = {}
+
+## Ambush levers the player broke (playtest 1, R8-R12), keyed by
+## `encounter_id()` of the lever. Survives death and rest; saved. A broken
+## lever's ambush still spawns its goblins, but its gates stay open.
+var broken_levers: Dictionary = {}
 
 func encounter_id(node: Node) -> String:
 	var root := node.owner if node.owner else node
@@ -89,8 +102,25 @@ func refill_shards() -> void:
 func reset_world() -> void:
 	cleared_encounters.clear()
 	killed_enemies.clear()
+	enemy_states.clear()
 	refill_shards()
 	world_reset.emit()
+
+## Leave the current room for `scene`, appearing at `spawn`. Carries the
+## player's HP and stamina, and remembers where the room's living enemies
+## are (doors and fog gates use this).
+func travel(player: Node, scene: String, spawn: Vector2) -> void:
+	pending_spawn = spawn
+	has_pending_spawn = true
+	var hp := player.get_node_or_null("Health")
+	if hp:
+		pending_hp = hp.hp
+		has_pending_hp = true
+	if "stamina" in player:
+		pending_stamina = player.stamina
+		has_pending_stamina = true
+	player.get_tree().call_group(&"enemies", &"remember_state")
+	player.get_tree().change_scene_to_file.call_deferred(scene)
 
 func set_checkpoint(id: StringName, pos: Vector2, scene: String = "") -> void:
 	last_checkpoint_id = id

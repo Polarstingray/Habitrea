@@ -45,6 +45,12 @@ func _ready() -> void:
 	health.changed.connect(_on_damaged)
 	_set_state(State.IDLE)
 
+func _is_aware() -> bool:
+	return state != State.IDLE
+
+func _restore_aware() -> void:
+	_set_state(State.AWARE)
+
 func _debug_text() -> String:
 	return "%s [%s]" % [name, State.keys()[state]]
 

@@ -2,6 +2,7 @@ extends Area2D
 ## Doorway to another room. Walk into it to load `target_scene`, appearing at
 ## `target_spawn`. Layer: none. Mask: player. An empty `target_scene` is a
 ## placeholder: drawn, but does nothing (keep a wall behind it).
+## HP and stamina carry over (`GameState.travel`).
 
 @export_file("*.tscn") var target_scene: String
 @export var target_spawn: Vector2
@@ -43,10 +44,4 @@ func _on_body_entered(body: Node2D) -> void:
 	if _used or target_scene == "" or not body.is_in_group(&"player") or body.dead:
 		return
 	_used = true
-	GameState.pending_spawn = target_spawn
-	GameState.has_pending_spawn = true
-	var hp := body.get_node_or_null("Health")
-	if hp:
-		GameState.pending_hp = hp.hp
-		GameState.has_pending_hp = true
-	get_tree().change_scene_to_file.call_deferred(target_scene)
+	GameState.travel(body, target_scene, target_spawn)

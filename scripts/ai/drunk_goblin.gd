@@ -38,6 +38,12 @@ func _ready() -> void:
 		_since_hit = 0.0)
 	_set_state(State.IDLE)
 
+func _is_aware() -> bool:
+	return state != State.IDLE
+
+func _restore_aware() -> void:
+	_set_state(State.AWARE)
+
 func _debug_text() -> String:
 	return "%s [%s]" % [name, State.keys()[state]]
 
