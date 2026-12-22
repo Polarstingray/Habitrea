@@ -28,6 +28,14 @@ func _ready() -> void:
 		GameState.has_start = true
 		GameState.start_pos = _start_pos
 		GameState.start_scene = scene_file_path
+	if GameState.launch_spawn_pending:  # launched with a save: start at its checkpoint
+		GameState.launch_spawn_pending = false
+		if GameState.checkpoint_scene not in ["", scene_file_path]:
+			GameState.pending_spawn = GameState.checkpoint_pos
+			GameState.has_pending_spawn = true
+			get_tree().change_scene_to_file.call_deferred(GameState.checkpoint_scene)
+			return
+		player.global_position = GameState.checkpoint_pos
 	if GameState.has_pending_spawn:  # arrived through a door
 		player.global_position = GameState.pending_spawn
 		GameState.has_pending_spawn = false

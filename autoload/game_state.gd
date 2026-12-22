@@ -16,6 +16,10 @@ var has_checkpoint: bool = false
 var checkpoint_pos: Vector2 = Vector2.ZERO
 var checkpoint_scene: String = ""  ## scene file the checkpoint lives in
 
+## Set when a save with a checkpoint was loaded at launch: the first room
+## sends the player to that checkpoint instead of the main scene's spawn.
+var launch_spawn_pending: bool = false
+
 ## Where the game began; the respawn point until a checkpoint is rested at.
 var has_start: bool = false
 var start_pos: Vector2 = Vector2.ZERO
@@ -133,7 +137,9 @@ func drop_currency(pos: Vector2, scene: String = "") -> void:
 	lost_pos = pos
 	lost_scene = scene
 	currency = 0
+	SaveSystem.save_game()  # quitting after a death can't bring the souls back
 
 func reclaim_currency() -> void:
 	currency += lost_currency
 	lost_currency = 0
+	SaveSystem.save_game()

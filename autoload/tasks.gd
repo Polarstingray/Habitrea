@@ -47,8 +47,8 @@ var filter: Dictionary = default_filter()
 var today_fn: Callable = func() -> String: return Time.get_date_string_from_system()
 
 func _ready() -> void:
-	# Real-life tasks must survive restarts even though the rest of the save
-	# isn't loaded at startup yet. Deferred so every autoload exists first.
+	# SaveSystem loads the save (tasks included) in its own _ready; check for
+	# missed days once every autoload exists, so penalties hit the saved currency.
 	_startup.call_deferred()
 	var timer := Timer.new()
 	timer.wait_time = 60.0  # also catches the midnight rollover
@@ -58,7 +58,6 @@ func _ready() -> void:
 	timer.start()
 
 func _startup() -> void:
-	SaveSystem.load_tasks()
 	check_missed()
 
 static func default_filter() -> Dictionary:

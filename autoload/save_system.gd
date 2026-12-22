@@ -1,6 +1,9 @@
 extends Node
 ## Single-slot save, written on checkpoint rest (design doc §11).
-## Stub: persists currency, checkpoint, tasks. Also written on every task change. Extend with stats/world state.
+## Persists currency, checkpoint, shards, pickups, bosses, levers, the
+## lost-currency drop and tasks. Also written on every task change, on death,
+## on reclaiming the drop and on quit. Loaded in full at startup (`_ready`),
+## before the first room: the player then starts at their checkpoint.
 
 const SAVE_PATH := "user://save.json"
 
@@ -15,12 +18,25 @@ func save_game() -> void:
 		"collected_pickups": GameState.collected_pickups.keys(),
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
+		"lost_currency": GameState.lost_currency,
+		"lost_pos": [GameState.lost_pos.x, GameState.lost_pos.y],
+		"lost_scene": GameState.lost_scene,
 		"tasks": Tasks.tasks,
 		"task_last_check": Tasks.last_check_date,
 		"task_filter": Tasks.filter,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
+
+## Autoloads are ready before the main scene: load now so the first room
+## (and the task check that follows) sees the saved state.
+func _ready() -> void:
+	if load_game():
+		GameState.launch_spawn_pending = GameState.has_checkpoint
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()  # currency picked up since the last rest
 
 func load_game() -> bool:
 	var data = _read()
@@ -42,15 +58,11 @@ func load_game() -> bool:
 	GameState.broken_levers.clear()
 	for k in data.get("broken_levers", []):
 		GameState.broken_levers[k] = true
+	GameState.lost_currency = int(data.get("lost_currency", 0))
+	var lp: Array = data.get("lost_pos", [0, 0])
+	GameState.lost_pos = Vector2(lp[0], lp[1])
+	GameState.lost_scene = str(data.get("lost_scene", ""))
 	GameState.refill_shards()  # a load is a rest
-	_load_tasks(data)
-	return true
-
-## Load only the task list (used at startup until full loading exists).
-func load_tasks() -> bool:
-	var data = _read()
-	if data == null:
-		return false
 	_load_tasks(data)
 	return true
 
