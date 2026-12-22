@@ -47,6 +47,10 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var light_active: int = 4
 @export var light_recovery: int = 14     ## total 24 ticks = 0.4s
 @export var light_reach: float = 24.0    ## hitbox offset from the body
+@export_group("Debug smite")
+## TESTING ONLY, remove before release: Q does a light swing that deals
+## debug_damage and costs no stamina.
+@export var debug_damage: float = 100.0
 @export_group("Heavy attack")
 @export var heavy_cost: float = 5.0
 @export var heavy_damage: float = 7.0
@@ -154,6 +158,10 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"heavy")
+			elif _wants("debug_smite"):  # TESTING ONLY
+				_drop_guard()
+				_clear_buffer()
+				_start_attack(&"debug")
 			elif _wants("attack_light") and stamina >= light_cost:
 				_drop_guard()
 				_clear_buffer()
@@ -171,7 +179,7 @@ func _physics_process(delta: float) -> void:
 ## action ends (roll / attack recovery) instead of being eaten.
 func _record_buffer() -> void:
 	# Shift+LMB also matches attack_light; heavy comes later so it wins.
-	for action: StringName in [&"dodge", &"attack_light", &"attack_heavy", &"block", &"use_item"]:
+	for action: StringName in [&"dodge", &"attack_light", &"attack_heavy", &"block", &"use_item", &"debug_smite"]:
 		if Input.is_action_just_pressed(action):
 			_buffered = action
 			_buffer_tick = buffer_frames
@@ -259,9 +267,11 @@ func _start_attack(kind: StringName) -> void:
 			_facing = aim.normalized()
 	_attack_kind = kind
 	var heavy := kind == &"heavy"
-	_spend(heavy_cost if heavy else light_cost)
+	var debug := kind == &"debug"  # TESTING ONLY: light swing, free, debug_damage
+	if not debug:
+		_spend(heavy_cost if heavy else light_cost)
 	_attack_tick = _attack_total()
-	attack_hitbox.damage = heavy_damage if heavy else light_damage
+	attack_hitbox.damage = debug_damage if debug else (heavy_damage if heavy else light_damage)
 	attack_hitbox.position = _facing * (heavy_reach if heavy else light_reach)
 	attack_hitbox.scale = Vector2.ONE * (heavy_size if heavy else 1.0)
 
