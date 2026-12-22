@@ -14,6 +14,7 @@ const ACTORS := {
 	"crossbow_goblin": ["c", "Crossbow Goblin"],
 	"mutated_goblin": ["M", "Mutated Goblin"],
 	"mutated_orc": ["O", "Mutated Orc"],
+	"fallen_orc_king": ["K", "The Fallen Orc King (boss)"],
 	"training_dummy": ["T", "Training Dummy"],
 	"checkpoint": ["C", "Checkpoint (Fragment of Light)"],
 	"shard_pickup": ["H", "Health Shard pickup"],
@@ -108,10 +109,16 @@ func _export(room: Node, name: String) -> void:
 			var body_script: String = body.get_script().resource_path if body.get_script() else ""
 			if body_script.ends_with("fog_gate.gd"):
 				_fill_rect(_rect_of(n), "F")
-				_used["F"] = "Fog gate: solid until you press E to walk through"
+				_used["F"] = "Fog gate (E to walk through) / fog seal (solid until the boss dies)"
 				var dest: String = body.target_scene.get_file().get_basename()
-				_notes.append("Fog gate at %s (boss %s) -> %s" % [_cell_str(_xform(body).origin),
-					body.boss_id, dest if dest != "" else "nowhere yet (no arena, stays solid)"])
+				if not body.passable:
+					_notes.append("Fog seal at %s: solid until boss %s is defeated" % [_cell_str(_xform(body).origin), body.boss_id])
+				else:
+					_notes.append("Fog gate at %s (boss %s) -> %s" % [_cell_str(_xform(body).origin),
+						body.boss_id, dest if dest != "" else "nowhere yet (no arena, stays solid)"])
+			elif "Throne" in String(body.name):
+				_fill_rect(_rect_of(n), "^")
+				_used["^"] = "Throne (solid)"
 			elif "Secret" in String(body.name):
 				_fill_rect(_rect_of(n), "$")
 				_used["$"] = "Secret door: looks like wall (unimplemented, solid)"
@@ -143,6 +150,19 @@ func _export(room: Node, name: String) -> void:
 						i += 1
 				_used["s"] = "Ambush spawn point"
 			_notes.append("Ambush spawns, in order: " + ", ".join(kinds))
+		elif script_path.ends_with("boss_encounter.gd"):
+			if n.intro_line:
+				for c in n.intro_line.get_children():
+					if c is CollisionShape2D and c.shape is RectangleShape2D:
+						_fill_rect(_rect_of(c), "~", ".")
+				_used["~"] = "Boss intro line: crossing it starts the fight"
+			if n.add_spawns:
+				for m in n.add_spawns.get_children():
+					if m is Marker2D:
+						_put(_xform(m).origin, "a")
+				_used["a"] = "Boss add spawn (phase 1 orcs come from here)"
+			_notes.append("Boss %s: phase 1 sends %d x %s, %d at a time; then the boss fights" % [
+				n.boss_id, n.add_count, n.add_scene.resource_path.get_file().get_basename() if n.add_scene else "?", n.max_adds_alive])
 		elif script_path.ends_with("door.gd"):
 			for c in n.get_children():
 				if c is CollisionShape2D and c.shape is RectangleShape2D:

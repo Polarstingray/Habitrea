@@ -4,6 +4,8 @@ extends StaticBody2D
 ## through it and `target_scene` loads (HP carried, like a door). Once
 ## `boss_id` is in `GameState.defeated_bosses` the fog is gone for good.
 ## An empty `target_scene` is a placeholder: the fog stays solid and says so.
+## `passable = false` makes it a seal (e.g. behind you in a boss arena): no
+## prompt, just a wall, until something calls `dissipate()`.
 ## Layer: world (blocks like a wall). The child "Reach" Area2D (mask: player)
 ## is where the prompt shows.
 
@@ -13,6 +15,7 @@ extends StaticBody2D
 @export var label_text: String = ""      ## shown in dev mode (F3), like doors
 @export var walk_through_time: float = 0.6
 @export var walk_dir: Vector2 = Vector2.DOWN  ## which way the player crosses
+@export var passable: bool = true  ## false: a seal, no prompt
 
 @onready var shape: CollisionShape2D = $CollisionShape2D
 @onready var reach: Area2D = $Reach
@@ -60,8 +63,16 @@ func _draw() -> void:
 		var y := sin(phase) * h.y * 0.6
 		draw_circle(Vector2(x, y), 4.0 + 2.0 * sin(phase * 1.3), Color(1, 1, 1, 0.22))
 
+## Boss beaten: the mist thins out and the way opens.
+func dissipate(time: float = 1.0) -> void:
+	shape.set_deferred("disabled", true)
+	prompt.visible = false
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, time)
+	tw.tween_callback(queue_free)
+
 func _on_body_entered(body: Node2D) -> void:
-	if body.is_in_group(&"player"):
+	if passable and body.is_in_group(&"player"):
 		_player = body
 		prompt.text = "E: Enter the fog" if target_scene != "" else "The fog holds (no arena yet)"
 		prompt.visible = true

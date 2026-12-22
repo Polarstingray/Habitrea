@@ -94,7 +94,7 @@ Legend
   C  Checkpoint (Fragment of Light)
 
 Notes
-  - Fog gate at col 42, row 74 (boss fallen_orc_king) -> nowhere yet (no arena, stays solid)
+  - Fog gate at col 42, row 74 (boss fallen_orc_king) -> orc_king_arena
   - Door at col 42, row 1 -> test_room ("Back")
   - s at col 31, row 15 (WestAlcove): ambush spawn
   - s at col 53, row 15 (EastAlcove): ambush spawn
