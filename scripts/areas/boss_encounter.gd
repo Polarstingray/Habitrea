@@ -3,8 +3,10 @@ extends Node
 ## `intro_line` starts the intro: the player freezes, the camera pans to
 ## `intro_focus`, the boss name shows, the camera comes back and the boss bar
 ## appears. Phase 1: the king sends `add_count` orcs from the `add_spawns`
-## markers, at most `max_adds_alive` at a time. When the last one dies he
-## rise()s (phases 2 and 3 live in the king's script). His death: the boss
+## markers, at most `max_adds_alive` at a time (2 and 2: both at once, one
+## per pen). When the last one dies he rise()s (phases 2 and 3 live in the
+## king's script). While the player is inside `arena_rect`, lock-on reaches
+## `arena_lock_range` (the whole arena) instead of its usual 220/300 px. His death: the boss
 ## is marked defeated (saved), the seal fog dissipates, fog pools clear.
 ## Already defeated on load: the king is removed and nothing starts.
 ## Dying needs nothing here: the room reloads the checkpoint's scene, so the
@@ -21,9 +23,12 @@ signal defeated
 @export var intro_focus: Node2D         ## where the camera pans (the throne)
 @export var add_scene: PackedScene
 @export var add_spawns: Node            ## Marker2D children, used in turn
-@export var add_count: int = 3
-@export var max_adds_alive: int = 1
-@export var add_delay: float = 0.8      ## between sends / after a death
+@export var add_count: int = 2
+@export var max_adds_alive: int = 2
+@export var add_delay: float = 0.8      ## after a send that fills the cap / after a death
+@export var add_stagger: float = 0.25   ## between sends of the same wave
+@export var arena_rect: Rect2 = Rect2(-240, 8, 480, 384)  ## room coordinates
+@export var arena_lock_range: float = 650.0  ## >= the arena's diagonal
 @export var victory_text: String = "KING FELLED"
 
 const UI := preload("res://scripts/ui/boss_ui.gd")
@@ -39,12 +44,22 @@ func _ready() -> void:
 	if GameState.defeated_bosses.has(boss_id):
 		if is_instance_valid(king):
 			king.queue_free()
+		set_physics_process(false)
 		return
 	ui = UI.new()
 	add_child(ui)
 	intro_line.body_entered.connect(_on_intro_line)
 	king.health.died.connect(_on_king_died)
 	king.phase_changed.connect(func(p: int): phase = p)
+
+## Arena-wide lock-on while the player stands in the arena.
+func _physics_process(_delta: float) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Node2D
+	if player == null or player.get("lock_on") == null:
+		return
+	var room := get_parent() as Node2D
+	var inside := arena_rect.has_point(room.to_local(player.global_position))
+	player.lock_on.range_override = arena_lock_range if inside else 0.0
 
 func _on_intro_line(body: Node2D) -> void:
 	if phase != 0 or not body.is_in_group(&"player") or body.dead:
@@ -92,7 +107,8 @@ func _send_adds() -> void:
 		e.health.died.connect(_on_add_died)
 		_adds_sent += 1
 		_alive += 1
-		await get_tree().create_timer(add_delay).timeout
+		var more := _adds_sent < add_count and _alive < max_adds_alive
+		await get_tree().create_timer(add_stagger if more else add_delay).timeout
 	_sending = false
 
 func _on_add_died() -> void:

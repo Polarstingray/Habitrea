@@ -13,6 +13,9 @@ signal target_changed(target: Node2D)
 
 @export var lock_range: float = 220.0   ## px from the player to acquire
 @export var break_range: float = 300.0  ## px from the player to lose the lock
+## Set by a room (e.g. a boss arena) to widen both ranges while the player is
+## there; 0 = the normal ranges.
+var range_override: float = 0.0
 @export var reticle_size: float = 16.0  ## half-width of the bracket box
 @export var reticle_color: Color = Color(1.0, 0.95, 0.6)
 
@@ -45,7 +48,7 @@ func _physics_process(_delta: float) -> void:
 	if target and not _targetable(target):
 		# Auto-switch on kill (or the target vanished, e.g. a room change).
 		_set_target(_nearest(_candidates()))
-	elif target and player.global_position.distance_to(target.global_position) > break_range:
+	elif target and player.global_position.distance_to(target.global_position) > maxf(break_range, range_override):
 		release()
 
 func _process(delta: float) -> void:
@@ -75,7 +78,7 @@ func _set_target(t: Node2D) -> void:
 func _candidates() -> Array:
 	return get_tree().get_nodes_in_group(&"enemies").filter(func(e):
 		return _targetable(e) \
-			and player.global_position.distance_to(e.global_position) <= lock_range)
+			and player.global_position.distance_to(e.global_position) <= maxf(lock_range, range_override))
 
 func _targetable(e: Node) -> bool:
 	if not is_instance_valid(e) or not e.is_inside_tree() or not (e is Node2D):

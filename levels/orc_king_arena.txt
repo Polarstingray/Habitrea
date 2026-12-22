@@ -49,4 +49,4 @@ Legend
 Notes
   - Fog seal at col 40, row 6: solid until boss fallen_orc_king is defeated
   - Door at col 40, row 1 -> ambush_room ("Antechamber")
-  - Boss fallen_orc_king: phase 1 sends 3 x mutated_orc, 1 at a time; then the boss fights
+  - Boss fallen_orc_king: phase 1 sends 2 x mutated_orc, 2 at a time; then the boss fights

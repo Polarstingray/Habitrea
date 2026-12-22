@@ -2,7 +2,7 @@ extends "res://scripts/ai/mutated_orc.gd"
 ## The Fallen Orc King (design doc §7): a stronger Mutated Orc with the same
 ## three moves (close heavy, lunge combo, stampede), driven by phases:
 ##  1  Sits on his throne: no AI, can't be hit or locked onto. The arena's
-##     BossEncounter sends his 3 Mutated Orcs; when they're dead it calls rise().
+##     BossEncounter sends his 2 Mutated Orcs together; when they're dead it calls rise().
 ##  2  rise(): stands, steps off the throne, fights. 100%..30% HP.
 ##  3  Below `phase3_threshold` HP: purple and black haze pours off him,
 ##     stampedes come more often, punish windows get a little longer, and he
