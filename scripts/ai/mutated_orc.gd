@@ -6,7 +6,10 @@ extends "res://scripts/ai/enemy.gd"
 ##  - middle -> LUNGE COMBO: crouch ("!"), then 3 re-aimed lunges. Not
 ##              parryable: roll out of it. 1s punish after the last lunge.
 ##  - far    -> STAMPEDE: snorts steam (puffs + "!!"), then charges straight
-##              until a wall or time runs out. Not parryable: dodge it. Punish after.
+##              until a wall or time runs out. Not parryable: dodge it. Punish after,
+##              unless it ends in slam range: then a quick follow-up slam.
+## Anti-bait (playtest 1): no move runs a third time in a row while another
+## move is valid at that range (a third stampede becomes chasing in).
 ## Heavy enemy: hits never stagger it (only a parried slam does), so the
 ## punish windows are the way in. No class_name, so headless runs can load it.
 ## The design doc lists a 3s wind-up; these wind-ups are shorter starting points.
@@ -14,7 +17,7 @@ extends "res://scripts/ai/enemy.gd"
 enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, STEAM, STAMPEDE, RECOVER, STAGGER }
 
 @export var sight_range: float = 260.0
-@export var chase_speed: float = 45.0
+@export var chase_speed: float = 60.0
 @export var heavy_range: float = 56.0      ## nearer than this: close heavy
 @export var combo_range: float = 130.0     ## nearer than this: lunge combo
 @export var stampede_min: float = 150.0    ## at least this far: stampede (if off cooldown)
@@ -23,22 +26,22 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var parry_stun_time: float = 1.5
 
 @export_group("Close heavy")
-@export var heavy_windup: float = 1.0
+@export var heavy_windup: float = 0.8
 @export var slam_time: float = 0.15
 @export var slam_damage: float = 7.0
 @export var slam_stagger_frames: int = 30  ## 0.5s
 @export var slam_knockback: float = 260.0
-@export var heavy_recover: float = 1.0
+@export var heavy_recover: float = 0.75
 
 @export_group("Lunge combo")
-@export var combo_windup: float = 0.8
+@export var combo_windup: float = 0.65
 @export var combo_lunges: int = 3
 @export var lunge_time: float = 0.2
 @export var combo_gap: float = 0.3         ## re-aim pause between lunges
 @export var lunge_damage: float = 4.0
 @export var lunge_stop_distance: float = 30.0
 @export var max_lunge_distance: float = 110.0
-@export var combo_recover: float = 1.0
+@export var combo_recover: float = 0.8
 
 @export_group("Stampede")
 @export var steam_time: float = 1.5        ## snorting-steam tell
@@ -47,7 +50,10 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var stampede_max_time: float = 1.2
 @export var stampede_damage: float = 6.0
 @export var stampede_knockback: float = 320.0
-@export var stampede_recover: float = 1.2
+@export var stampede_recover: float = 0.9
+## Anti-bait: a stampede that ends with the player in slam range goes
+## straight into a quick slam (this wind-up) instead of the punish window.
+@export var followup_windup: float = 0.45
 @export_group("")
 
 @onready var hitbox: Hitbox = $Hitbox
@@ -60,6 +66,8 @@ var _lunge_speed: float = 0.0
 var _lunges_left: int = 0
 var _cooldown: float = 0.0
 var _puff_timer: float = 0.0
+var _last_move: StringName = &""  ## heavy / combo / stampede
+var _repeats: int = 0             ## how many times in a row _last_move ran
 
 func _ready() -> void:
 	super._ready()
@@ -85,12 +93,15 @@ func _think(delta: float, to_player: Vector2) -> void:
 			if dist > sight_range * 1.5:
 				_set_state(State.IDLE)
 			elif dist < heavy_range:
-				_dir = dir
-				_set_state(State.HEAVY_WINDUP)
+				# Heavy and combo are both valid this close: alternate after two repeats.
+				if _allowed(&"heavy"):
+					_start_heavy(dir)
+				else:
+					_start_combo(dir, dist)
 			elif dist < combo_range:
-				_aim(dir, dist)
-				_set_state(State.COMBO_WINDUP)
-			elif dist >= stampede_min and _cooldown <= 0.0:
+				_start_combo(dir, dist)  # the only move at this range
+			elif dist >= stampede_min and _cooldown <= 0.0 and _allowed(&"stampede"):
+				_note_move(&"stampede")
 				_dir = dir
 				_set_state(State.STEAM)
 			else:
@@ -134,10 +145,34 @@ func _think(delta: float, to_player: Vector2) -> void:
 			# Ends on hitting a wall (after the first few ticks) or when time runs out.
 			var ran := stampede_max_time - _timer
 			if _timer <= 0.0 or (ran > 0.1 and get_slide_collision_count() > 0):
-				_set_state(State.RECOVER, stampede_recover)
+				if dist < heavy_range:
+					_start_heavy(dir, followup_windup)  # dodged up close: no free punish
+				else:
+					_set_state(State.RECOVER, stampede_recover)
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
+
+func _start_heavy(dir: Vector2, windup: float = 0.0) -> void:
+	_note_move(&"heavy")
+	_dir = dir
+	_set_state(State.HEAVY_WINDUP, windup)
+
+func _start_combo(dir: Vector2, dist: float) -> void:
+	_note_move(&"combo")
+	_aim(dir, dist)
+	_set_state(State.COMBO_WINDUP)
+
+## False if `move` already ran twice in a row.
+func _allowed(move: StringName) -> bool:
+	return not (_last_move == move and _repeats >= 2)
+
+func _note_move(move: StringName) -> void:
+	if move == _last_move:
+		_repeats += 1
+	else:
+		_last_move = move
+		_repeats = 1
 
 ## Point the next lunge at the player, stopping just inside hit range.
 func _aim(dir: Vector2, dist: float) -> void:
@@ -152,7 +187,7 @@ func _set_state(s: State, time: float = 0.0) -> void:
 	sprite.color = base_color
 	match s:
 		State.HEAVY_WINDUP:
-			_timer = heavy_windup
+			_timer = time if time > 0.0 else heavy_windup
 			_show_tell("!")
 			sprite.scale = Vector2(0.8, 1.4)       # club raised overhead
 			sprite.color = Color(1.0, 0.9, 0.2)    # yellow = wind-up
@@ -235,4 +270,6 @@ func _on_death() -> void:
 
 func _on_reset() -> void:
 	_cooldown = 0.0
+	_last_move = &""
+	_repeats = 0
 	_set_state(State.IDLE)

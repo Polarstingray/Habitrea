@@ -27,11 +27,15 @@ var state: State = State.IDLE
 var _dir: Vector2 = Vector2.DOWN
 var _lunge_speed: float = 0.0
 var _swing: int = 0
+var _since_hit: float = 99.0  ## sec since our last landed hit (flurry spacing)
+var _rearm: bool = false      ## a new swing window started; arm when spacing allows
 
 func _ready() -> void:
 	super._ready()
 	health.changed.connect(_on_damaged)
-	hitbox.hit.connect(func(_t): hitbox.active = false)  # one hit per lunge
+	hitbox.hit.connect(func(_t):  # one hit per lunge / per flurry swing
+		hitbox.active = false
+		_since_hit = 0.0)
 	_set_state(State.IDLE)
 
 func _debug_text() -> String:
@@ -70,10 +74,17 @@ func _think(delta: float, to_player: Vector2) -> void:
 				hitbox.position = _dir * 16.0
 				var gap := to_player.length() - lunge_stop_distance
 				velocity = _dir * minf(max_lunge_distance / lunge_time, maxf(gap, 0.0) / maxf(delta, 0.001))
-			# Multi-hit: re-arm the hitbox at the start of each swing window.
-			var swing := mini(int((lunge_time - _timer) / (lunge_time / swings)), swings - 1)
+			# Multi-hit: re-arm the hitbox at the start of each swing window, but
+			# never sooner than one window after the last hit, so every hit of a
+			# flurry reads as its own swing (playtest 1: "very fast").
+			var window := lunge_time / swings
+			var swing := mini(int((lunge_time - _timer) / window), swings - 1)
+			_since_hit += delta
 			if swing != _swing:
 				_swing = swing
+				_rearm = true
+			if _rearm and _since_hit >= window:
+				_rearm = false
 				hitbox.active = true
 			if _timer <= 0.0:
 				_set_state(State.RECOVER)
@@ -96,6 +107,8 @@ func _set_state(s: State) -> void:
 		State.LUNGE:
 			_timer = lunge_time
 			_swing = 0
+			_rearm = false
+			_since_hit = 99.0
 			hitbox.position = _dir * 16.0
 			hitbox.active = true
 			sprite.color = Color(1.0, 0.25, 0.2)  # red = damaging
