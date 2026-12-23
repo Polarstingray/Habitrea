@@ -1,6 +1,7 @@
 extends Area2D
 ## "Fragment of Light" (design doc §8). Rest: full heal, enemies respawn,
-## game saves, respawn point set. Stand close and press interact (E).
+## game saves, respawn point set, then the Fragment menu opens (level up).
+## Stand close and press interact (E).
 
 signal rested
 
@@ -26,6 +27,7 @@ func _on_body_exited(body: Node2D) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _player and not _player.dead and event.is_action_pressed(&"interact"):
+		get_viewport().set_input_as_handled()
 		rest()
 
 func rest() -> void:
@@ -36,3 +38,4 @@ func rest() -> void:
 	SaveSystem.save_game()
 	prompt.text = "Rested"
 	rested.emit()
+	FragmentMenu.open(self)

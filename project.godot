@@ -27,6 +27,7 @@ DevMode="*res://autoload/dev_mode.gd"
 TaskMenu="*res://autoload/task_menu.gd"
 Feel="*res://autoload/feel.gd"
 InventoryMenu="*res://autoload/inventory_menu.gd"
+FragmentMenu="*res://autoload/fragment_menu.gd"
 
 [display]
 

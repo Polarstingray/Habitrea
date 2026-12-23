@@ -94,6 +94,7 @@ var _space_hold: int = -1       ## ticks Space has been held; -1 = up
 var _sprint_locked: bool = false  ## ran dry: no sprint until Space is pressed again
 var sprinting: bool = false
 var _sprint_ticks: int = 0      ## ticks this hold actually sprinted (playtest 3)
+var _drop_frame: int = -1       ## physics frame of the last drop_input()
 const GUARD_TINT := Color(0.6, 0.8, 1.0)
 const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
 const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
@@ -295,7 +296,7 @@ func _enemy_push() -> Vector2:
 func _record_buffer() -> void:
 	# Shift+LMB also matches attack_light; heavy comes later so it wins.
 	# Dodge isn't here: Space rolls on a short release (_track_space).
-	if InventoryMenu.is_open:
+	if InventoryMenu.is_open or _input_dropped():
 		return
 	for action: StringName in [&"attack_light", &"attack_heavy", &"block", &"use_shard", &"use_hotbar", &"switch_weapon", &"debug_smite"]:
 		if Input.is_action_just_pressed(action):
@@ -308,6 +309,8 @@ func _record_buffer() -> void:
 ## sprint_hold_frames ticks, so holding Space while standing, attacking,
 ## staggered or frozen in hitstop no longer eats the roll.
 func _track_space() -> void:
+	if _input_dropped():
+		return
 	if Input.is_action_just_pressed("dodge"):
 		_space_hold = 0
 		_sprint_ticks = 0
@@ -321,6 +324,19 @@ func _track_space() -> void:
 		_space_hold = -1
 	if _space_hold < sprint_hold_frames:
 		sprinting = false
+
+## Forget buffered presses and a held Space, and ignore presses made up to now.
+## Pausing menus call this on closing: a quick click or Space on their last
+## button would otherwise still count as just pressed.
+func drop_input() -> void:
+	_clear_buffer()
+	_space_hold = -1
+	_sprint_ticks = 0
+	sprinting = false
+	_drop_frame = Engine.get_physics_frames()
+
+func _input_dropped() -> bool:
+	return _drop_frame >= 0 and Engine.get_physics_frames() <= _drop_frame + 1
 
 func _wants(action: StringName) -> bool:
 	return _buffered == action and _buffer_tick > 0

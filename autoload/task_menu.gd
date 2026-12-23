@@ -95,7 +95,7 @@ func toggle() -> void:
 func open() -> void:
 	# Pausing mid-death would stall the death screen's tweens but not its timer.
 	var player := get_tree().get_first_node_in_group(&"player")
-	if player and player.get("dead"):
+	if FragmentMenu.is_open or (player and player.get("dead")):
 		return
 	is_open = true
 	_root.visible = true

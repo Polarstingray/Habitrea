@@ -2,6 +2,22 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 2, Fragment menu and level-up screen (headless-verified, untested by hand)
+
+**Built**
+- `autoload/fragment_menu.gd` (`FragmentMenu`): E at a Fragment rests as before (heal, respawn the world, save), then opens a menu with Level Up, Travel and Leave. Travel is disabled until Task 3.
+- Level Up: + / - stage points on the six attributes. It shows the level, the currency left, the cost of the next level, the staged total, each stat now and after, and the damage of the weapon in hand. You can't stage more than you can afford. Confirm pays, applies the points and saves. Cancel or Esc discards them.
+- The game is paused while the menu is open. It works with the mouse, or with arrows / Tab and Enter / Space. Esc goes back a page, then closes.
+- The task menu and inventory can't open over it, and an open inventory closes first. If the room changes under it, it closes and unpauses.
+- Closing drops buffered input (`player.drop_input()`), so the click or Space that closes the menu doesn't attack or roll.
+- HUD: "Lv 3   Currency: 28". The name "Currency" is unchanged.
+- Dev mode: "+1000 currency" on the Level Up page. Turn on F3 before resting; it doesn't toggle while the menu is open.
+- `tools/setup_project.gd` now lists the `Stats` and `FragmentMenu` autoloads.
+
+**Verified headless:** `tools/test_fragment_menu.gd`, `tools/test_stats.gd`, `tools/test_level1.gd`, `tools/build_level1.py`.
+
+**Untested by hand:** how the menu looks, mouse clicks, and moving between buttons with the arrows.
+
 ## 2026-12-23: Task 1, stats and leveling core (headless-verified, untested by hand)
 
 **Built**

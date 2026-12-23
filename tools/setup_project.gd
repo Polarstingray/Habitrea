@@ -46,6 +46,7 @@ func _init() -> void:
 		ProjectSettings.set_setting("layer_names/2d_physics/layer_%d" % (i + 1), layers[i])
 
 	ProjectSettings.set_setting("autoload/GameState", "*res://autoload/game_state.gd")
+	ProjectSettings.set_setting("autoload/Stats", "*res://autoload/stats.gd")
 	ProjectSettings.set_setting("autoload/Tasks", "*res://autoload/tasks.gd")
 	ProjectSettings.set_setting("autoload/Items", "*res://autoload/items.gd")
 	ProjectSettings.set_setting("autoload/Inventory", "*res://autoload/inventory.gd")
@@ -54,6 +55,7 @@ func _init() -> void:
 	ProjectSettings.set_setting("autoload/TaskMenu", "*res://autoload/task_menu.gd")
 	ProjectSettings.set_setting("autoload/Feel", "*res://autoload/feel.gd")
 	ProjectSettings.set_setting("autoload/InventoryMenu", "*res://autoload/inventory_menu.gd")
+	ProjectSettings.set_setting("autoload/FragmentMenu", "*res://autoload/fragment_menu.gd")
 
 	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/castle_courtyard.tscn")
 	ProjectSettings.set_setting("display/window/size/viewport_width", 640)

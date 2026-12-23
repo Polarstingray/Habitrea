@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Minimal HUD: HP + stamina bars and currency (top left; the stamina bar
+## Minimal HUD: HP + stamina bars, player level and currency (top left; the stamina bar
 ## turns green while a Stamina Draught's boost runs), and the Dark Souls
 ## style quick slots (bottom left): weapon in hand (X switches), shard
 ## slot (F, charges left / owned), selected hotbar item (G uses, C cycles;
@@ -23,15 +23,19 @@ var _hotbar_dots: Label
 func _ready() -> void:
 	player.health.changed.connect(func(hp, m): hp_bar.max_value = m; hp_bar.value = hp)
 	player.stamina_changed.connect(func(v, m): stamina_bar.max_value = m; stamina_bar.value = v)
-	GameState.currency_changed.connect(func(c): currency_label.text = "Currency: %d" % c)
+	GameState.currency_changed.connect(_refresh_currency.unbind(1))
+	Stats.changed.connect(_refresh_currency)
 	hp_bar.max_value = player.health.max_hp; hp_bar.value = player.health.max_hp
 	stamina_bar.max_value = player.max_stamina; stamina_bar.value = player.max_stamina
-	currency_label.text = "Currency: %d" % GameState.currency
+	_refresh_currency()
 	player.boost_changed.connect(func(on: bool):
 		stamina_bar.modulate = Color(0.6, 1.6, 0.8) if on else Color.WHITE)
 	_build_quick_slots()
 	Inventory.changed.connect(_refresh_slots)
 	_refresh_slots()
+
+func _refresh_currency() -> void:
+	currency_label.text = "Lv %d   Currency: %d" % [Stats.level, GameState.currency]
 
 func _build_quick_slots() -> void:
 	var row := HBoxContainer.new()

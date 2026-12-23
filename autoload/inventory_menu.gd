@@ -90,7 +90,7 @@ func toggle() -> void:
 
 func open() -> void:
 	var player := get_tree().get_first_node_in_group(&"player")
-	if player == null or player.get("dead"):
+	if FragmentMenu.is_open or player == null or player.get("dead"):
 		return
 	is_open = true
 	_root.visible = true
