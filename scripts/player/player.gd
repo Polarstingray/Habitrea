@@ -20,7 +20,7 @@ signal boost_changed(active: bool)  ## Stamina Draught boost started / ran out
 @export var roll_frames: int = 24           ## whole roll duration (0.4 s)
 @export var iframes: int = 11               ## invulnerable frames at roll start
 @export var roll_cost: float = 4.0
-@export var max_stamina: float = 20.0
+var max_stamina: float = 20.0              ## from Stats (Stamina), see _apply_stats
 @export var stamina_regen: float = 2.0      ## per sec
 @export var regen_delay: float = 2.25        ## sec after use
 
@@ -36,7 +36,8 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var block_cost: float = 1.0        ## spent when the guard is raised
 @export var block_reduction: float = 0.4   ## normal block: 40% less damage
 @export var parry_reduction: float = 1.0   ## perfect block: 80-100% (design doc §5)
-@export var parry_frames: int = 5          ## perfect-block window after raising the guard (playtest 2: was 6)
+var parry_frames: int:                     ## perfect-block window after raising the guard; grows with Discipline
+	get: return Stats.parry_frames()
 @export var block_move_mult: float = 0.6  ## ~58 px/s at walk 96
 @export var block_pushback: float = 80.0
 @export var crit_multiplier: float = 2.0  ## riposte: first hit on an enemy you just parried
@@ -109,6 +110,8 @@ var rolling: bool:
 func _ready() -> void:
 	add_to_group(&"player")
 	stamina = max_stamina
+	_apply_stats()
+	Stats.changed.connect(_apply_stats)
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	hurtbox.damage_modifier = _modify_damage
@@ -128,6 +131,15 @@ func _ready() -> void:
 	lock_on.name = "LockOn"
 	lock_on.player = self
 	add_child(lock_on)
+
+## Max HP and stamina follow Stats live, keeping the same share of each bar.
+func _apply_stats() -> void:
+	health.set_max_hp(Stats.max_hp())
+	var new_max := Stats.max_stamina()
+	if not is_equal_approx(new_max, max_stamina):
+		stamina *= new_max / max_stamina
+		max_stamina = new_max
+		stamina_changed.emit(stamina, max_stamina)
 
 func _physics_process(delta: float) -> void:
 	# Hitstop: physics still ticks with delta == 0. Skip it so tick-counted
@@ -257,11 +269,11 @@ func _build_dev_readout() -> void:
 func _process(_delta: float) -> void:
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
 			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
-			_space_hold, _sprint_ticks, _buffered, _buffer_tick]
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -398,7 +410,7 @@ func _start_attack(kind: StringName) -> void:
 	if not debug:
 		_spend(weapon.heavy_cost if heavy else weapon.light_cost)
 	_attack_tick = _attack_total()
-	attack_hitbox.damage = debug_damage if debug else (weapon.heavy_damage if heavy else weapon.light_damage)
+	attack_hitbox.damage = debug_damage if debug else Stats.weapon_damage(weapon, heavy)
 	# Hitbox = the slash you see (playtest 2: swings that looked like hits
 	# missed, the old hitbox was a 20 px circle under a 52 px arc).
 	attack_hitbox.position = Vector2.ZERO

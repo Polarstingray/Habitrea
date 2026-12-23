@@ -7,7 +7,8 @@ extends CanvasLayer
 ##    switches outside the menu), accessory, shard slot (F), 5 hotbar slots
 ##    (C cycles, G uses). Click a slot, then click what goes in it (the
 ##    first cell, "none", empties it).
-##  - Middle, the bag: tabs Weapons / Armor / Accessory / Items / Key Items.
+##  - Middle, the bag: tabs Weapons / Armor / Accessory / Items / Key Items,
+##    plus Stats (level, attributes, derived values; read-only).
 ##    Click an item to select it; a gold corner means it's equipped.
 ##  - Right, details of the hovered (or selected) item: stats, flavor text,
 ##    and the selected item's actions (equip, hotbar, discard).
@@ -17,9 +18,10 @@ const FONT_SIZE := 9
 const ItemIcon := preload("res://scripts/ui/item_icon.gd")
 const ItemDef := preload("res://scripts/items/item_def.gd")
 const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
-const TAB_NAMES := ["Weapons", "Armor", "Accessory", "Items", "Key Items"]
+const TAB_NAMES := ["Weapons", "Armor", "Accessory", "Items", "Key Items", "Stats"]
 const TAB_CATEGORIES := [ItemDef.Category.WEAPON, ItemDef.Category.ARMOR, ItemDef.Category.ACCESSORY,
 		ItemDef.Category.CONSUMABLE, ItemDef.Category.KEY]
+const STATS_TAB := 5  ## after the item tabs; has no category
 const GOLD := Color(1.0, 0.82, 0.35)
 const DIM := Color(1, 1, 1, 0.5)
 const CELL := 36
@@ -52,13 +54,16 @@ var _d_stats: Label
 var _d_desc: Label
 var _d_actions: VBoxContainer
 var _discard_dialog: ConfirmationDialog
-var _dev_btn: Button
+var _dev_box: HBoxContainer
+var _stats_label: Label
 
 func _ready() -> void:
 	layer = 40  # under the task menu (50): T over an open inventory still works
+	add_to_group(&"menus")  # Stats timers wait while it's open
 	_build()
 	_root.visible = false
 	Inventory.changed.connect(func(): if is_open: _refresh())
+	Stats.changed.connect(func(): if is_open: _refresh())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("inventory") and not event.is_echo():
@@ -91,7 +96,7 @@ func open() -> void:
 	_root.visible = true
 	_picking = {}
 	_hover_on = false
-	_dev_btn.visible = DevMode.enabled
+	_dev_box.visible = DevMode.enabled
 	_refresh()
 
 func close() -> void:
@@ -143,10 +148,11 @@ func _build() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
-	_dev_btn = _button("DEV: give all items")
-	_dev_btn.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
-	_dev_btn.pressed.connect(_dev_give_all)
-	header.add_child(_dev_btn)
+	_dev_box = HBoxContainer.new()
+	header.add_child(_dev_box)
+	_dev_button("DEV: give all items", _dev_give_all)
+	_dev_button("+1000 currency", func(): GameState.currency += 1000)
+	_dev_button("+1 to every attribute", _dev_level_all)
 	var hint := Label.new()
 	hint.text = "  I / Esc to close"
 	hint.modulate = DIM
@@ -251,6 +257,8 @@ func _build_bag() -> Control:
 	_grid_note = Label.new()
 	_grid_note.modulate = DIM
 	inner.add_child(_grid_note)
+	_stats_label = Label.new()
+	inner.add_child(_stats_label)
 	return box
 
 func _build_details() -> Control:
@@ -383,6 +391,8 @@ func _on_cell(id: StringName) -> void:
 ## Ids the bag shows right now (picking: only what fits the slot).
 func _bag_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
+	if _tab == STATS_TAB:
+		return ids
 	for id in Inventory.owned_in(TAB_CATEGORIES[_tab]):
 		if _picking.get("kind", "") != "hotbar" or Items.get_def(id).slot == ConsumableDef.Slot.HOTBAR:
 			ids.append(id)
@@ -460,8 +470,29 @@ func _refresh_bag() -> void:
 		b.pressed.connect(_on_cell.bind(id))
 		b.mouse_entered.connect(_hover_item.bind(id))
 		_grid.add_child(b)
-	_grid_note.visible = ids.is_empty()
+	_stats_label.visible = _tab == STATS_TAB
+	if _tab == STATS_TAB:
+		_stats_label.text = _stats_text()
+	_grid_note.visible = ids.is_empty() and _tab != STATS_TAB
 	_grid_note.text = "Nothing here yet." if not picking else "You have nothing that fits."
+
+func _stats_text() -> String:
+	var lines := PackedStringArray()
+	lines.append("Level %d      next level: %d currency" % [Stats.level, Stats.level_up_cost()])
+	lines.append("")
+	for a: StringName in Stats.ATTRIBUTES:
+		var bought: int = Stats.attributes[a]
+		var diff := Stats.attribute(a) - bought  # active buffs and penalties
+		var mod := " (%+.1f)" % diff if not is_zero_approx(diff) else ""
+		lines.append("%s %d%s:  %s" % [Stats.ATTRIBUTES[a], bought, mod, Stats.effect_text(a)])
+	lines.append("")
+	lines.append("Damage, light / heavy")
+	for i in Inventory.WEAPON_SLOTS:
+		var id := Inventory.weapon_slots[i]
+		var def := Items.get_def(id if id != &"" else Inventory.FISTS)
+		lines.append("%d  %s:  %.1f / %.1f" % [i + 1, def.display_name,
+			Stats.weapon_damage(def, false), Stats.weapon_damage(def, true)])
+	return "\n".join(lines)
 
 func _refresh_details() -> void:
 	var id := _hovered if _hover_on else _selected
@@ -530,6 +561,19 @@ func _ask_discard(id: StringName) -> void:
 func _on_discard_confirmed() -> void:
 	Inventory.discard(_discard_id)
 	_discard_id = &""
+
+func _dev_button(text: String, call: Callable) -> void:
+	var b := _button(text)
+	b.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	b.pressed.connect(call)
+	_dev_box.add_child(b)
+
+## TESTING ONLY (dev mode): six levels, one in each attribute.
+func _dev_level_all() -> void:
+	var staged := {}
+	for a in Stats.ATTRIBUTES:
+		staged[a] = 1
+	Stats.level_up(staged)
 
 ## TESTING ONLY (dev mode): one of every weapon, three of every consumable.
 func _dev_give_all() -> void:

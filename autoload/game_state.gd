@@ -132,6 +132,7 @@ func reset_progress() -> void:
 	pending_checkpoint = &""
 	pending_boost_item = &""
 	Inventory.reset()
+	Stats.reset()
 
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
 ## player's HP and stamina, and remembers where the room's living enemies

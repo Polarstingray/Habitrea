@@ -1,6 +1,6 @@
 extends Node
 ## Single-slot save, written on checkpoint rest (design doc §11).
-## Persists currency, checkpoint, inventory (items, equipment, hotbar), pickups, bosses, levers, the
+## Persists currency, checkpoint, inventory (items, equipment, hotbar), stats, pickups, bosses, levers, the
 ## lost-currency drop and tasks. Also written on every task change, on death,
 ## on reclaiming the drop and on quit. Loaded in full at startup (`_ready`),
 ## before the first room: the player then starts at their checkpoint.
@@ -18,6 +18,7 @@ func save_game() -> void:
 		"has_checkpoint": GameState.has_checkpoint,
 		"checkpoint_scene": GameState.checkpoint_scene,
 		"inventory": Inventory.to_save(),
+		"stats": Stats.to_save(),
 		"collected_pickups": GameState.collected_pickups.keys(),
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
@@ -65,6 +66,7 @@ func load_game() -> bool:
 	GameState.checkpoint_pos = Vector2(cp[0], cp[1])
 	GameState.has_checkpoint = data.get("has_checkpoint", false)
 	GameState.checkpoint_scene = data.get("checkpoint_scene", "")
+	Stats.load_save(data.get("stats"))  # before Inventory: equipment may add modifiers
 	# Old saves had only shard / draught counts; load_save migrates them.
 	Inventory.load_save(data.get("inventory"), int(data.get("shards", 0)), int(data.get("stamina_draughts", 0)))
 	GameState.collected_pickups.clear()

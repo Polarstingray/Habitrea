@@ -25,15 +25,19 @@ extends "res://scripts/items/item_def.gd"
 @export_group("")
 ## False for bows: no guard (and no parry) while it's the weapon in hand.
 @export var can_block: bool = true
+## How much of the Strength bonus this weapon gets: damage = base * (1 + str_scaling * bonus).
+@export var str_scaling: float = 0.5
 
 func _init() -> void:
 	category = Category.WEAPON
 
+## Damage is shown after Strength scaling.
 func stat_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
-	lines.append("Light   %s dmg   %s stam   %.2fs" % [_n(light_damage), _n(light_cost), (light_startup + light_active + light_recovery) / 60.0])
-	lines.append("Heavy   %s dmg   %s stam   %.2fs" % [_n(heavy_damage), _n(heavy_cost), (heavy_startup + heavy_active + heavy_recovery) / 60.0])
+	lines.append("Light   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, false)), _n(light_cost), (light_startup + light_active + light_recovery) / 60.0])
+	lines.append("Heavy   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, true)), _n(heavy_cost), (heavy_startup + heavy_active + heavy_recovery) / 60.0])
 	lines.append("Reach   %d / %d px" % [roundi(light_reach + 10.0), roundi(heavy_reach + 10.0 * heavy_size)])
+	lines.append("Strength scaling %d%%" % roundi(str_scaling * 100.0))
 	if not can_block:
 		lines.append("Can't block")
 	return lines

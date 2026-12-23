@@ -23,6 +23,14 @@ func heal(amount: float) -> void:
 	hp = min(hp + amount, max_hp)
 	changed.emit(hp, max_hp)
 
+## New maximum, keeping the same share of HP (full stays full).
+func set_max_hp(value: float) -> void:
+	if is_equal_approx(value, max_hp):
+		return
+	hp *= value / max_hp
+	max_hp = value
+	changed.emit(hp, max_hp)
+
 func reset() -> void:
 	hp = max_hp
 	changed.emit(hp, max_hp)
