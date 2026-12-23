@@ -5,7 +5,8 @@ extends CanvasLayer
 ##    the save), the filtered tasks with Done / Fail / Edit / Delete, and a
 ##    form to add or edit one. Regular tasks get a schedule row: Daily (every
 ##    n days), Weekly (a 7-day strip) or Monthly (a 31-day grid).
-##  - Game: game-progress options (reset save; tasks are kept).
+##  - Game: game-progress options (reset save; tasks are kept), and dev-mode
+##    shortcuts for task buffs and penalties.
 ##  - Calendar: a week or month view of which regular tasks are due each day
 ##    and which were done (+) or missed (x); "o" is still to do.
 ## A toast (shown even with the menu closed) reports automatic fails.
@@ -27,6 +28,7 @@ var _list_tab: Button
 var _cal_tab: Button
 var _game_tab: Button
 var _game_page: VBoxContainer
+var _dev_box: HBoxContainer
 var _reset_dialog: ConfirmationDialog
 var _list: VBoxContainer
 var _empty: Label
@@ -45,7 +47,7 @@ var _f_text: LineEdit
 var _title_edit: LineEdit
 var _kind_opt: OptionButton
 var _rank_opt: OptionButton
-var _cat_edit: LineEdit
+var _cat_opt: OptionButton  ## item 0 = no category, then Tasks.CATEGORIES in order
 var _add_btn: Button
 var _cancel_btn: Button
 var _editing = null  ## the task being edited, or null
@@ -72,8 +74,9 @@ func _ready() -> void:
 	_build()
 	_root.visible = false
 	Tasks.changed.connect(_refresh)
-	Tasks.task_completed.connect(func(t): _flash("+%d  %s" % [Tasks.REWARD[t.rank], t.title], DONE_COLOR))
-	Tasks.task_failed.connect(func(t): _flash("-%d  %s" % [Tasks.PENALTY[t.rank], t.title], MISS_COLOR))
+	Tasks.task_completed.connect(_on_completed)
+	Tasks.task_failed.connect(func(t): _flash("-%d  %s   %s for %s" % [Tasks.PENALTY[t.rank], t.title,
+		Tasks.penalty_text(t), Stats.time_text(Tasks.penalty_seconds(t))], MISS_COLOR))
 	Tasks.missed_summary.connect(_on_missed)
 	_refresh()
 
@@ -100,6 +103,7 @@ func open() -> void:
 	is_open = true
 	_root.visible = true
 	get_tree().paused = true
+	_dev_box.visible = DevMode.enabled
 	Tasks.check_missed()
 	_sync_filter_widgets()
 	_refresh()
@@ -263,12 +267,12 @@ func _build_list_page() -> void:
 	_rank_opt = _make_option(Tasks.RANK_NAMES, Tasks.Rank.EASY)
 	form.add_child(_rank_opt)
 
-	_cat_edit = LineEdit.new()
-	_cat_edit.placeholder_text = "Category"
-	_cat_edit.custom_minimum_size.x = 64
-	_cat_edit.max_length = 20
-	_cat_edit.text_submitted.connect(func(_t): _on_submit())
-	form.add_child(_cat_edit)
+	var cats := ["No category"]
+	for c in Tasks.CATEGORIES.values():
+		cats.append("%s (%s)" % [c.name, Stats.ATTRIBUTES[c.attribute]])
+	_cat_opt = _make_option(cats, 0)
+	_cat_opt.tooltip_text = "Completing the task raises this attribute for a while, failing lowers it.\nNo category: completing gives currency only, failing lowers every attribute a little."
+	form.add_child(_cat_opt)
 
 	_add_btn = Button.new()
 	_add_btn.text = "Add"
@@ -389,13 +393,21 @@ func _toggle_button(text: String, group: ButtonGroup, pressed: bool) -> Button:
 
 func _build_game_page() -> void:
 	var info := Label.new()
-	info.text = "Reset game progress: currency, checkpoint, Fragments found, Health Shards, items,\npickups, beaten bosses, broken levers and the lost-currency drop. Your tasks are kept."
+	info.text = "Reset game progress: currency, levels, buffs and penalties, checkpoint, Fragments found, Health Shards, items,\npickups, beaten bosses, broken levers and the lost-currency drop. Your tasks are kept."
 	_game_page.add_child(info)
 	var btn := Button.new()
 	btn.text = "Reset game progress"
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	btn.add_theme_color_override("font_color", MISS_COLOR)
 	_game_page.add_child(btn)
+	_dev_box = HBoxContainer.new()
+	_dev_box.visible = false
+	_game_page.add_child(_dev_box)
+	_dev_button("DEV: all task buffs", Tasks.dev_apply_effects.bind(true))
+	_dev_button("DEV: all task penalties", Tasks.dev_apply_effects.bind(false))
+	_dev_button("DEV: all timers to 10 s", func():
+		for e in Stats.timed_effects():
+			Stats.extend_modifiers(e.source, 0.0, 10.0))
 	_reset_dialog = ConfirmationDialog.new()
 	_reset_dialog.title = "Reset game progress?"
 	_reset_dialog.dialog_text = "All game progress is lost and the game restarts\nfrom the beginning. Your tasks are kept."
@@ -404,6 +416,12 @@ func _build_game_page() -> void:
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
 	add_child(_reset_dialog)
 	btn.pressed.connect(func(): _reset_dialog.popup_centered())
+
+func _dev_button(text: String, call: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(call)
+	_dev_box.add_child(b)
 
 func _on_reset_confirmed() -> void:
 	close()
@@ -478,7 +496,7 @@ func _on_submit() -> void:
 		if schedule.is_empty():
 			_flash("Pick at least one day for the schedule.", Color(1, 0.8, 0.4))
 			return
-	var cat := StringName(_cat_edit.text.strip_edges())
+	var cat: StringName = ([&""] + Tasks.CATEGORIES.keys())[_cat_opt.selected]
 	if _editing != null:
 		Tasks.update_task(_editing, text, kind, _rank_opt.get_selected_id(), cat, schedule)
 		_flash("Saved  " + text, Color(0.8, 0.9, 1.0))
@@ -494,7 +512,7 @@ func _begin_edit(t: Dictionary) -> void:
 	_title_edit.text = t.title
 	_kind_opt.select(t.kind)
 	_rank_opt.select(t.rank)
-	_cat_edit.text = String(t.category)
+	_cat_opt.select(Tasks.CATEGORIES.keys().find(t.category) + 1)
 	_set_form_schedule(t.get("schedule", {}))
 	_add_btn.text = "Save"
 	_cancel_btn.visible = true
@@ -508,7 +526,7 @@ func _end_edit() -> void:
 	_add_btn.text = "Add"
 	_cancel_btn.visible = false
 	_title_edit.clear()
-	_cat_edit.clear()
+	_cat_opt.select(0)
 	_set_form_schedule({})
 	_update_sched_visibility()
 
@@ -531,7 +549,7 @@ func _refresh() -> void:
 			child.queue_free()
 	var shown := Tasks.filtered()
 	_empty.visible = shown.is_empty()
-	_empty.text = "No tasks yet. Add one below: finishing it earns currency." if Tasks.tasks.is_empty() \
+	_empty.text = "No tasks yet. Add one below: finishing it earns currency, and a buff if it has a category." if Tasks.tasks.is_empty() \
 		else "Nothing matches this filter (%d task(s) hidden)." % Tasks.tasks.size()
 	for t in shown:
 		_list.add_child(_make_row(t))
@@ -562,17 +580,37 @@ func _make_row(t: Dictionary) -> Control:
 	row.add_child(name_label)
 
 	var meta := Label.new()
-	var cat := String(t.category)
+	var cat: String = Tasks.CATEGORIES[t.category].name if t.category != &"" else ""
+	if t.has("old_category"):
+		cat = "was \"%s\"" % t.old_category
 	var kind_text: String = Tasks.schedule_text(t) if t.kind == Tasks.Kind.REGULAR else Tasks.KIND_NAMES[t.kind]
 	meta.text = "%s · %s%s" % [kind_text, Tasks.RANK_NAMES[t.rank], (" · " + cat) if not cat.is_empty() else ""]
 	meta.modulate = Color(1, 1, 1, 0.6)
-	meta.custom_minimum_size.x = 110
+	meta.custom_minimum_size.x = 150
+	meta.tooltip_text = meta.text
+	if t.has("old_category"):
+		meta.tooltip_text += "\nCategories are now a fixed list. Edit the task to pick one."
+	meta.mouse_filter = Control.MOUSE_FILTER_PASS
 	meta.clip_text = true
 	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(meta)
 
+	if t.streak > 0:
+		var streak := Label.new()
+		streak.text = "x%d" % t.streak
+		streak.tooltip_text = "Done %d due day%s in a row. Next time: +%d%% currency and buff time." % [
+			t.streak, "" if t.streak == 1 else "s", roundi(Tasks.streak_bonus(t.streak + 1) * 100.0)]
+		streak.mouse_filter = Control.MOUSE_FILTER_PASS
+		streak.add_theme_color_override("font_color", DONE_COLOR)
+		row.add_child(streak)
+
 	var stakes := Label.new()
-	stakes.text = "+%d / -%d" % [Tasks.REWARD[t.rank], Tasks.PENALTY[t.rank]]
+	var next := Tasks.next_streak(t)
+	stakes.text = "+%d / -%d" % [Tasks.reward(t, next), Tasks.PENALTY[t.rank]]
+	stakes.tooltip_text = "Done: %s\nFail: %s for %s" % [
+		"%s for %s" % [Tasks.buff_text(t), Stats.time_text(Tasks.buff_seconds(t, next))] if t.category != &"" else "currency only",
+		Tasks.penalty_text(t), Stats.time_text(Tasks.penalty_seconds(t))]
+	stakes.mouse_filter = Control.MOUSE_FILTER_PASS
 	stakes.custom_minimum_size.x = 48
 	stakes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stakes.modulate = Color(1, 0.9, 0.5, 0.8)
@@ -752,8 +790,14 @@ func _build_month() -> void:
 
 # --- Feedback ------------------------------------------------------------------
 
+func _on_completed(t: Dictionary) -> void:
+	var text := "+%d  %s" % [Tasks.reward(t, t.streak), t.title]
+	if t.category != &"":
+		text += "   %s for %s" % [Tasks.buff_text(t), Stats.time_text(Tasks.buff_seconds(t, t.streak))]
+	_flash(text, DONE_COLOR)
+
 func _on_missed(count: int, penalty: int) -> void:
-	var text := "Missed %d task%s: -%d" % [count, "" if count == 1 else "s", penalty]
+	var text := "Missed %d task%s: -%d currency, stats lowered for a while" % [count, "" if count == 1 else "s", penalty]
 	_flash(text, MISS_COLOR)
 	_toast.text = text
 	if _toast_tween:

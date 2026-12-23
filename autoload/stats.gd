@@ -55,6 +55,10 @@ const COST_GROWTH := 1.15
 
 const PERMANENT := -1.0  ## a modifier's `time_left` when it never runs out
 const ITEM_SOURCE := "item:"  ## source of a used item's buff: this + the item id
+const PENALTY_SOURCE := "task_fail:"  ## source of a failed task's penalty (tasks.gd): this + the category
+## Task penalties alone never take max HP below this share of what the bought
+## points give. Items may (Shard of Sacrifice); a penalty then takes nothing more.
+const PENALTY_HP_FLOOR := 0.8
 
 var level: int = START
 var attributes: Dictionary = {}  ## StringName -> int, bought points only (no modifiers)
@@ -79,20 +83,27 @@ func reset() -> void:
 # `staged` = extra attribute points to preview ({attribute: points}).
 
 ## Attribute level with modifiers. Can drop below 1 under a penalty.
-func attribute(attr: StringName, staged: Dictionary = {}, with_modifiers: bool = true) -> float:
+func attribute(attr: StringName, staged: Dictionary = {}, with_modifiers: bool = true, with_penalties: bool = true) -> float:
 	var v := float(attributes[attr] + int(staged.get(attr, 0)))
-	return _modified(attr, v) if with_modifiers else v
+	return _modified(attr, v, with_penalties) if with_modifiers else v
 
 ## A DERIVED stat's value. `with_modifiers` false = what the bought points alone give.
 func derived(stat: StringName, staged: Dictionary = {}, with_modifiers: bool = true) -> float:
+	var v := _derived(stat, staged, with_modifiers, true)
+	if stat == &"max_hp" and with_modifiers and modifiers.any(is_penalty):
+		var lowest := ceilf(_derived(stat, staged, false, false) * PENALTY_HP_FLOOR - 0.0001)
+		v = maxf(v, minf(_derived(stat, staged, true, false), lowest))
+	return v
+
+func _derived(stat: StringName, staged: Dictionary, with_modifiers: bool, with_penalties: bool) -> float:
 	var row: Dictionary = DERIVED[stat]
 	var v: float = row.base
 	if row.has("attribute"):
-		var points := attribute(row.attribute, staged, with_modifiers) - START
+		var points := attribute(row.attribute, staged, with_modifiers, with_penalties) - START
 		var full: float = minf(points, row.soft_cap - START)
 		v += full * row.per_point + (points - full) * row.per_point_after
 	if with_modifiers:
-		v = _modified(stat, v)
+		v = _modified(stat, v, with_penalties)
 	v = clampf(v, row.min, row.max)
 	return floorf(v + 0.0001) if row.whole else v
 
@@ -120,10 +131,13 @@ func effect_text(attr: StringName, staged: Dictionary = {}) -> String:
 			return DERIVED[stat].text % derived(stat, staged)
 	return "No effect yet"
 
-func _modified(stat: StringName, v: float) -> float:
+func is_penalty(effect: Dictionary) -> bool:  # a modifier or a timed_effects() entry
+	return effect.source.begins_with(PENALTY_SOURCE)
+
+func _modified(stat: StringName, v: float, with_penalties: bool = true) -> float:
 	var mult := 1.0
 	for m in modifiers:
-		if m.stat == stat:
+		if m.stat == stat and (with_penalties or not is_penalty(m)):
 			v += m.add
 			mult *= m.mult
 	return v * mult
@@ -220,12 +234,15 @@ func clear_item_buffs() -> void:
 		changed.emit()
 
 ## Add `seconds` to `source`'s timed modifiers, up to `max_left` in total.
-## False if it has none running (add_modifier starts one).
-func extend_modifiers(source: String, seconds: float, max_left: float = INF) -> bool:
+## A `label` replaces the shown name. False if it has none running
+## (add_modifier starts one).
+func extend_modifiers(source: String, seconds: float, max_left: float = INF, label: String = "") -> bool:
 	var found := false
 	for m in modifiers:
 		if m.source == source and m.time_left != PERMANENT:
 			m.time_left = minf(m.time_left + seconds, max_left)
+			if label != "":
+				m.label = label
 			found = true
 	if found:
 		changed.emit()

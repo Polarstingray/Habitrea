@@ -22,6 +22,7 @@ var _hotbar_name: Label
 var _hotbar_dots: Label
 var _effects_box: VBoxContainer
 var _stamina_color: Color  ## the bar's own tint, from hud.tscn
+const PENALTY_COLOR := Color(1, 0.55, 0.55)
 const BOOSTED_STAMINA := Color(0.6, 1.6, 0.8)
 var _effect_labels: Dictionary = {}  ## Stats source -> Label
 
@@ -67,6 +68,8 @@ func _refresh_effects() -> void:
 		label.add_theme_font_size_override("font_size", 8)
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 3)
+		if Stats.is_penalty(e):
+			label.add_theme_color_override("font_color", PENALTY_COLOR)
 		row.add_child(label)
 		_effect_labels[e.source] = label
 	_process(0.0)

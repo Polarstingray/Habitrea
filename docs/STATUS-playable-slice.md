@@ -2,6 +2,67 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 8, tasks change stats (headless-verified, untested by hand)
+
+**Built**
+- Task categories are now a fixed list, one per attribute (`CATEGORIES` in `autoload/tasks.gd`). Completing a task raises its attribute for a while, failing lowers it.
+
+| Category | Attribute | Completing | Failing |
+|---|---|---|---|
+| Fitness | Vitality | +2 (+4 max HP) | -2 (-4 max HP) |
+| Strength training | Strength | +3 (+12% sword damage at Strength 1) | -2 (-8%) |
+| Cardio | Endurance | +4 (+6 equip load) | -2 (-3) |
+| Chores | Stamina | +3 (+4.5 max stamina) | -2 (-3) |
+| Habits | Discipline | +4 (+1 parry frame) | -2 (-1 frame at Discipline 1) |
+| Study | Intelligence | +4, **no effect in the game yet** | -2, no effect yet |
+| None | all six | currency only | -1 each |
+
+| Rank | Buff | Penalty |
+|---|---|---|
+| Trivial / Easy / Medium / Hard / Demon | 5 / 10 / 20 / 40 / 60 min | 20 / 16 / 10 / 6 / 2 min |
+
+- The same category again adds time, never strength, up to 3 hours. Buffs and penalties have separate timers and can run together. Timers stop in menus, while paused and while the game is closed, and the time left is saved.
+- Penalties never take max HP below 80% of what the player's levels give. Shard of Sacrifice still can, as that is its price; a penalty then takes nothing more.
+- Death, rest and travel don't end task effects. Reset progress does; tasks and streaks are kept.
+- **Streaks**, for regular tasks: due days completed in a row. Each day after the first adds 5% currency and buff time, up to 30%. A streak breaks when a due day is failed by hand or ends uncompleted. Days the task isn't due, and today while still open, don't break it. Changing the task's kind ends it; changing its name, rank, category or schedule doesn't.
+- **Old saves:** a category matching a new name is kept, in any upper or lower case. Any other becomes none; the task stays, and its row shows the old text (`was "Garden"`) until you edit the task. Streaks start from the completions since the last miss.
+- Shown in the HUD (penalties in red) and the inventory's Stats tab, named after the latest task: "Morning run (Vitality +2)  9:58". The task list shows the streak and, as tooltips, what completing or failing does.
+- Dev mode, T menu, Game tab: all task buffs, all task penalties, all timers to 10 s. Turn on F3 before opening the menu.
+
+**Good to know**
+- Each missed day gives a penalty, so a week away with several daily tasks can start you near the 3-hour cap.
+- An Endurance penalty can push heavy armor into the next load tier: Castle Guard with one Arming Sword (97%) becomes overloaded.
+- `tools/balance_sim.py` doesn't model task buffs, penalties or streaks.
+
+**Verified headless:** `tools/test_task_buffs.gd` (new, 72 checks), all seven older `tools/test_*.gd`, `tools/build_level1.py`, `tools/balance_sim.py`.
+
+**Untested by hand:** how the HUD rows, category list and tooltips look, a real midnight rollover, loading your real save, and whether the strengths and times feel right.
+
+### Hand playtest checklist, Tasks 1 to 8
+
+Copy your save file before the first launch: this version rewrites it.
+
+1. **Stats:** level Vitality and Stamina. The bars grow and keep their fill; Strength raises the damage numbers.
+2. **Fragment menu:** rest, stage points, cancel, confirm. Try mouse and keyboard. Closing it doesn't attack or roll.
+3. **Travel:** find two Fragments and travel both ways, then the Flooded Vault. Check that you appear in a sensible place.
+4. **Armor:** compare rolls when light, normal, heavy and overloaded. Check the slots with the mouse.
+5. **Consumables:** use each shard and coin. Watch the HUD timers, the golden slash and loot on the floor.
+6. **Weapons:** Estoc stab and riposte; Crossbow light, held shot and reload; Hunting Bow through dev mode.
+7. **Balance:** the king at level 8 without armor, and at 10 to 12 in the Rusted set. Is the lunge (9) fair? Are the two orcs the hardest phase?
+8. **Tasks:** check your old tasks and categories. Complete two in one category (time adds up), fail one, open menus (timers stop), quit and relaunch (time kept). Then dev mode's 10 s button to see them end.
+
+### Choices made by default (please confirm or change)
+
+| Choice | Default | Where |
+|---|---|---|
+| Shards shipped | All three: Discipline, Sacrifice, Light | `data/items/`, `Items.DEFS` |
+| Category mapping | The table above; Study does nothing until Intelligence does | `CATEGORIES` in `autoload/tasks.gd` |
+| Crossbow and Estoc | Ramparts north-west tower; library reading hall | Task 6 entry below |
+| Armor and necklace spots | East and west grounds, both wings, undercroft, upper floor | Task 4 entry below |
+| Fragment names | Courtyard Crossroads, Gatehouse Hall, Royal Antechamber, Flooded Vault | `r.checkpoint(...)` in `tools/build_level1.py` |
+| Buff and penalty strength, streak bonus | The numbers above | constants at the top of `autoload/tasks.gd` |
+| King's lunge | 9 (8 is the softer option) | Task 7 entry below |
+
 ## 2026-12-23: Task 7, economy and difficulty pass (headless-verified, untested by hand)
 
 **Built:** `tools/balance_sim.py` reads the real game numbers and prints currency and level per route, hits to kill, hits survived and each target. `--ref REV` does the same for an older revision. Reasoning and full tables: `docs/balance.md`.
