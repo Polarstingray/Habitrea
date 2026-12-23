@@ -29,7 +29,7 @@ signal defeated
 @export var max_adds_alive: int = 2
 @export var add_delay: float = 0.8      ## after a send that fills the cap / after a death
 @export var add_stagger: float = 0.25   ## between sends of the same wave
-@export var arena_rect: Rect2 = Rect2(-240, 8, 480, 384)  ## room coordinates
+@export var arena_rect: Rect2 = Rect2(-240, -392, 480, 384)  ## room coordinates
 @export var arena_lock_range: float = 650.0  ## >= the arena's diagonal
 @export var victory_text: String = "KING FELLED"
 
@@ -81,7 +81,7 @@ func _intro(player: Node2D) -> void:
 	cam.global_position = pcam.get_screen_center_position()
 	cam.make_current()
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(cam, "global_position", intro_focus.global_position + Vector2(0, -24), 1.0)
+	tw.tween_property(cam, "global_position", intro_focus.global_position + Vector2(0, 24), 1.0)  # just in front of the throne (the arena is south of it)
 	await tw.finished
 	king.gesture()
 	await ui.banner(boss_name, Color(0.95, 0.85, 0.6), 1.0)

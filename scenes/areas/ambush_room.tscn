@@ -281,7 +281,7 @@ id = &"fragment_2"
 [node name="BossFogGate" parent="." instance=ExtResource("14")]
 position = Vector2(0, 1000)
 target_scene = "res://scenes/areas/orc_king_arena.tscn"
-target_spawn = Vector2(0, 32)
+target_spawn = Vector2(0, -32)
 boss_id = &"fallen_orc_king"
 label_text = "Fallen Orc King"
 

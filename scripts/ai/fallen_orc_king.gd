@@ -23,7 +23,7 @@ signal phase_changed(phase: int)
 @export var fog_recover: float = 0.8
 @export var fog_pools: int = 3             ## one on the player, the rest near them
 @export var fog_spread: float = 90.0
-@export var arena_rect: Rect2 = Rect2(-224, 24, 448, 352)  ## pools stay inside
+@export var arena_rect: Rect2 = Rect2(-224, -376, 448, 352)  ## pools stay inside
 @export_group("")
 
 const FOG := preload("res://scripts/areas/abyssal_fog.gd")
@@ -57,7 +57,7 @@ func rise() -> void:
 	var tw := create_tween()
 	tw.tween_property(sprite, "scale", Vector2(1.3, 1.3), 0.45)
 	tw.tween_property(sprite, "scale", Vector2.ONE, 0.15)
-	tw.tween_property(self, "global_position", global_position + Vector2(0, -48), 0.6)
+	tw.tween_property(self, "global_position", global_position + Vector2(0, 48), 0.6)  # step off the throne, south toward the door
 	await tw.finished
 	knows_player = true
 	sight_range = 4000.0
