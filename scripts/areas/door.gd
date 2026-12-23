@@ -36,8 +36,7 @@ func _build_indicator() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		# Sit on the room side of the doorway, away from the wall.
 		label.position = Vector2(-60, -size.y / 2 - 14 if position.y > 0 else size.y / 2 + 2)
-		label.visible = DevMode.enabled
-		DevMode.toggled.connect(func(on: bool): label.visible = on)
+		DevMode.register(label)
 		add_child(label)
 
 func _on_body_entered(body: Node2D) -> void:

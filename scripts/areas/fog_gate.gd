@@ -49,8 +49,7 @@ func _ready() -> void:
 		label.size = Vector2(120, 12)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.position = Vector2(-60, -walk_dir.y * (_size.y / 2 + 14) - 6)
-		label.visible = DevMode.enabled
-		DevMode.toggled.connect(func(on: bool): label.visible = on)
+		DevMode.register(label)
 		add_child(label)
 
 ## Boss beaten: no mist and no blocking. Walking into the gap loads the

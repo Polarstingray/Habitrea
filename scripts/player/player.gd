@@ -48,7 +48,8 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var light_startup: int = 6       ## 0.10s
 @export var light_active: int = 4
 @export var light_recovery: int = 14     ## total 24 ticks = 0.4s
-@export var light_reach: float = 24.0    ## hitbox offset from the body
+@export var light_reach: float = 24.0    ## slash radius minus 10 px
+@export var light_arc_deg: float = 55.0  ## half-angle of the slash (hitbox = drawn arc)
 @export_group("Debug smite")
 ## TESTING ONLY, remove before release: Q does a light swing that deals
 ## debug_damage and costs no stamina.
@@ -60,7 +61,8 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var heavy_active: int = 6
 @export var heavy_recovery: int = 26     ## total 56 ticks = 0.93s: high risk
 @export var heavy_reach: float = 28.0
-@export var heavy_size: float = 1.4      ## hitbox scale
+@export var heavy_size: float = 1.4      ## arc radius scale (outer edge = reach + 10 * size)
+@export var heavy_arc_deg: float = 75.0  ## half-angle of the heavy slash
 @export var heavy_step: float = 90.0     ## px/sec forward drift during active frames
 @export_group("Health Shard")
 @export var shard_heal: float = 10.0     ## HP restored per use (half the starting pool)
@@ -83,6 +85,10 @@ var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
 var _attack_kind: StringName = &""  ## &"light" / &"heavy" while attacking
 var _swing: Line2D                  ## arc drawn during active frames
+var _attack_shape: CollisionShape2D ## AttackHitbox's shape: a wedge matching the drawn arc
+const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
+var _move_keys: Dictionary = {}     ## action -> physical keycodes bound to it
+var _dev_readout: Label             ## F3: live player state (stuck-input hunting)
 var _guard_tick: int = -1      ## physics ticks since guard was raised; -1 = down
 var _hit_kind: StringName = &""  ## set by the damage modifier: parry / block / hit
 var _buffered: StringName = &""   ## single-slot buffer, latest press wins
@@ -107,11 +113,15 @@ func _ready() -> void:
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	hurtbox.damage_modifier = _modify_damage
 	attack_hitbox.hit.connect(_on_attack_landed)
+	_attack_shape = attack_hitbox.get_node("CollisionShape2D")
+	_attack_shape.shape = ConvexPolygonShape2D.new()  # own shape (the scene shares the body circle)
 	_swing = Line2D.new()
 	_swing.width = 2.0
 	_swing.default_color = Color(1, 1, 1, 0.85)
 	_swing.visible = false
 	add_child(_swing)
+	_cache_move_keys()
+	_build_dev_readout()
 	lock_on = preload("res://scripts/player/lock_on.gd").new()
 	lock_on.name = "LockOn"
 	lock_on.player = self
@@ -122,6 +132,7 @@ func _physics_process(delta: float) -> void:
 	# roll / attack / stagger / buffer frames freeze too, instead of running out.
 	if dead:
 		return
+	_unstick_move_actions()
 	if delta == 0.0:
 		_record_buffer()  # but don't eat presses made during the freeze
 		return
@@ -176,6 +187,49 @@ func _physics_process(delta: float) -> void:
 		_buffer_tick -= 1
 	move_and_slide()
 	_regen(delta)
+
+## Playtest 2: once, after a room change, `move_down` stayed pressed with the
+## key up (a missed release), so the player kept running down. Release any
+## move action whose keys aren't physically held.
+func _cache_move_keys() -> void:
+	for a in MOVE_ACTIONS:
+		var keys: Array[Key] = []
+		for e in InputMap.action_get_events(a):
+			if e is InputEventKey:
+				keys.append(e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode)
+		_move_keys[a] = keys
+
+func _unstick_move_actions() -> void:
+	for a: StringName in MOVE_ACTIONS:
+		var keys: Array = _move_keys.get(a, [])
+		if keys.is_empty() or not Input.is_action_pressed(a):
+			continue
+		var held := false
+		for k in keys:
+			if Input.is_physical_key_pressed(k):
+				held = true
+				break
+		if not held:
+			Input.action_release(a)
+
+func _build_dev_readout() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 99
+	add_child(layer)
+	_dev_readout = Label.new()
+	_dev_readout.add_theme_font_size_override("font_size", 8)
+	_dev_readout.add_theme_color_override("font_color", Color(1.0, 0.75, 0.5))
+	_dev_readout.position = Vector2(4, 296)
+	layer.add_child(_dev_readout)
+	DevMode.register(_dev_readout)
+
+func _process(_delta: float) -> void:
+	if _dev_readout.visible:
+		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		_dev_readout.text = "in %s  vel %s  stam %.1f\nstagger %d roll %d atk %d heal %d  ts %.1f  phys %s" % [
+			dir.snappedf(0.01), velocity.snappedf(1.0), stamina,
+			_stagger_tick, _roll_tick, _attack_tick, _heal_tick,
+			Engine.time_scale, is_physics_processing()]
 
 ## Remember the latest action press so it fires the moment the current
 ## action ends (roll / attack recovery) instead of being eaten.
@@ -274,8 +328,24 @@ func _start_attack(kind: StringName) -> void:
 		_spend(heavy_cost if heavy else light_cost)
 	_attack_tick = _attack_total()
 	attack_hitbox.damage = debug_damage if debug else (heavy_damage if heavy else light_damage)
-	attack_hitbox.position = _facing * (heavy_reach if heavy else light_reach)
-	attack_hitbox.scale = Vector2.ONE * (heavy_size if heavy else 1.0)
+	# Hitbox = the slash you see (playtest 2: swings that looked like hits
+	# missed, the old hitbox was a 20 px circle under a 52 px arc).
+	attack_hitbox.position = Vector2.ZERO
+	attack_hitbox.scale = Vector2.ONE
+	attack_hitbox.rotation = _facing.angle()
+	var wedge := PackedVector2Array([Vector2.ZERO])
+	wedge.append_array(_arc_points(heavy))
+	(_attack_shape.shape as ConvexPolygonShape2D).points = wedge
+
+## Outer edge of the slash, around +x (rotate by the facing angle). Shared by
+## the hitbox wedge and the drawn arc so they always match.
+func _arc_points(heavy: bool) -> PackedVector2Array:
+	var r := (heavy_reach + 10.0 * heavy_size) if heavy else (light_reach + 10.0)
+	var half := deg_to_rad(heavy_arc_deg if heavy else light_arc_deg)
+	var pts := PackedVector2Array()
+	for i in 9:
+		pts.append(Vector2.from_angle(-half + 2.0 * half * i / 8.0) * r)
+	return pts
 
 func _attack_frames() -> Vector3i:  ## startup, active, recovery
 	if _attack_kind == &"heavy":
@@ -340,13 +410,9 @@ func _end_attack() -> void:
 func _show_swing(on: bool) -> void:
 	if on and not _swing.visible:
 		var heavy := _attack_kind == &"heavy"
-		var r := (heavy_reach if heavy else light_reach) + 8.0
-		var half := deg_to_rad(75.0 if heavy else 55.0)
-		var base := _facing.angle()
 		_swing.width = 4.0 if heavy else 2.0
-		_swing.clear_points()
-		for i in 9:
-			_swing.add_point(Vector2.from_angle(base - half + 2.0 * half * i / 8.0) * r)
+		_swing.points = _arc_points(heavy)
+		_swing.rotation = _facing.angle()
 	_swing.visible = on
 
 func _spend(amount: float) -> void:

@@ -6,7 +6,10 @@ extends Node2D
 func _ready() -> void:
 	z_index = 100
 	z_as_relative = false
-	DevMode.toggled.connect(func(_on): queue_redraw())
+	DevMode.toggled.connect(_on_dev_toggled)
+
+func _on_dev_toggled(_on: bool) -> void:
+	queue_redraw()
 
 func _process(_delta: float) -> void:
 	if DevMode.enabled:

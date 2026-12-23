@@ -58,9 +58,8 @@ func _ready() -> void:
 	_dev_label.position = Vector2(-60, -52)
 	_dev_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dev_label.z_index = 50
-	_dev_label.visible = DevMode.enabled
 	add_child(_dev_label)
-	DevMode.toggled.connect(func(on: bool): _dev_label.visible = on)
+	DevMode.register(_dev_label)
 	_setup_nav_agent()
 	for line in aggro_lines:
 		if line:
