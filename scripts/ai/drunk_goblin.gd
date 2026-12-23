@@ -11,7 +11,7 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, GO_LEVER, PULLING }
 
 @export var sight_range: float = 160.0
 @export var attack_range: float = 70.0
-@export var chase_speed: float = 60.0
+@export var chase_speed: float = 84.0  ## playtest 3: 60 -> 84, with walk 68 -> 96
 @export var windup_time: float = 0.5       ## telegraph
 @export var lunge_time: float = 0.25
 @export var lunge_stop_distance: float = 28.0  ## lunge ends this far from the player: in hit range, outside overlap
@@ -21,7 +21,7 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, GO_LEVER, PULLING }
 @export var swings: int = 1                ## hits per lunge (>1 = multi-hit, e.g. Mutated Goblin)
 @export var base_color: Color = Color(0.4, 0.7, 0.3)
 @export var parry_stun_time: float = 1.0  ## opened up after being parried
-@export var lever_run_mult: float = 1.2   ## speed toward the ambush lever, x chase_speed
+@export var lever_run_mult: float = 0.85  ## speed toward the ambush lever, x chase_speed (~72 px/s, the old 1.2 x 60)
 @export var lever_reach: float = 14.0     ## pulls once this close to the lever
 
 @onready var hitbox: Hitbox = $Hitbox

@@ -8,7 +8,7 @@ signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
 signal draught_changed(active: bool)  ## Stamina Draught boost started / ran out
 
-@export var move_speed: float = 68.0  ## walk, 1 unit = 32 px. Playtest 3: 128 -> 68, beats 55-60 mobs, not the 70+ ones
+@export var move_speed: float = 96.0  ## walk: 3 units/s, 1 unit = 32 px. Playtest 3: 128 -> 68 -> 96; beats goblins (84), not mutated goblins (100)
 ## Sprint (playtest 2): hold Space while moving. A tap (released before
 ## sprint_hold_frames) rolls instead, on release.
 @export var sprint_speed: float = 5.0 * 32.0  ## the old walk speed
@@ -37,7 +37,7 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var block_reduction: float = 0.4   ## normal block: 40% less damage
 @export var parry_reduction: float = 1.0   ## perfect block: 80-100% (design doc §5)
 @export var parry_frames: int = 5          ## perfect-block window after raising the guard (playtest 2: was 6)
-@export var block_move_mult: float = 0.75  ## ~51 px/s at walk 68
+@export var block_move_mult: float = 0.6  ## ~58 px/s at walk 96
 @export var block_pushback: float = 80.0
 @export var crit_multiplier: float = 2.0  ## riposte: first hit on an enemy you just parried
 
@@ -75,7 +75,7 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var shard_heal: float = 10.0     ## HP restored per use (half the starting pool)
 @export var heal_frames: int = 40        ## whole use animation, 0.67s
 @export var heal_apply_frame: int = 24   ## HP comes back here; a hit before it wastes the charge
-@export var heal_move_mult: float = 0.55  ## slow walk while using (~37 px/s)
+@export var heal_move_mult: float = 0.4  ## slow walk while using (~38 px/s)
 @export_group("Stamina Draught")
 @export var draught_frames: int = 30        ## drink animation, 0.5s
 @export var draught_apply_frame: int = 18   ## boost starts here; a hit before it wastes the draught
