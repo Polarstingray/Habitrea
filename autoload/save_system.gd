@@ -5,7 +5,10 @@ extends Node
 ## on reclaiming the drop and on quit. Loaded in full at startup (`_ready`),
 ## before the first room: the player then starts at their checkpoint.
 
-const SAVE_PATH := "user://save.json"
+const DEFAULT_SAVE_PATH := "user://save.json"
+## HABITREA_SAVE (env) overrides the save file: headless tests use it so they
+## never touch the real save.
+var SAVE_PATH: String = OS.get_environment("HABITREA_SAVE") if OS.has_environment("HABITREA_SAVE") else DEFAULT_SAVE_PATH
 
 func save_game() -> void:
 	var data := {
@@ -37,6 +40,19 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()  # currency picked up since the last rest
+
+## Wipe game progress (tasks are kept), save, and restart from the start room.
+func reset_progress() -> void:
+	GameState.reset_progress()
+	save_game()
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	var start: String = GameState.start_scene
+	if start == "":
+		start = ProjectSettings.get_setting("application/run/main_scene", "")
+	GameState.has_pending_spawn = GameState.has_start
+	GameState.pending_spawn = GameState.start_pos
+	get_tree().change_scene_to_file.call_deferred(start)
 
 func load_game() -> bool:
 	var data = _read()

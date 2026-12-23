@@ -5,6 +5,7 @@ extends CanvasLayer
 ##    the save), the filtered tasks with Done / Fail / Edit / Delete, and a
 ##    form to add or edit one. Regular tasks get a schedule row: Daily (every
 ##    n days), Weekly (a 7-day strip) or Monthly (a 31-day grid).
+##  - Game: game-progress options (reset save; tasks are kept).
 ##  - Calendar: a week or month view of which regular tasks are due each day
 ##    and which were done (+) or missed (x); "o" is still to do.
 ## A toast (shown even with the menu closed) reports automatic fails.
@@ -24,6 +25,9 @@ var _list_page: VBoxContainer
 var _cal_page: VBoxContainer
 var _list_tab: Button
 var _cal_tab: Button
+var _game_tab: Button
+var _game_page: VBoxContainer
+var _reset_dialog: ConfirmationDialog
 var _list: VBoxContainer
 var _empty: Label
 var _feedback: Label
@@ -163,11 +167,14 @@ func _build() -> void:
 	header.add_child(title)
 	var tabs := ButtonGroup.new()
 	_list_tab = _toggle_button("List", tabs, true)
-	_list_tab.pressed.connect(_show_page.bind(false))
+	_list_tab.pressed.connect(_show_page.bind(0))
 	header.add_child(_list_tab)
 	_cal_tab = _toggle_button("Calendar", tabs, false)
-	_cal_tab.pressed.connect(_show_page.bind(true))
+	_cal_tab.pressed.connect(_show_page.bind(1))
 	header.add_child(_cal_tab)
+	_game_tab = _toggle_button("Game", tabs, false)
+	_game_tab.pressed.connect(_show_page.bind(2))
+	header.add_child(_game_tab)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -188,6 +195,13 @@ func _build() -> void:
 	_cal_page.visible = false
 	col.add_child(_cal_page)
 	_build_calendar_page()
+
+	_game_page = VBoxContainer.new()
+	_game_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_game_page.add_theme_constant_override("separation", 6)
+	_game_page.visible = false
+	col.add_child(_game_page)
+	_build_game_page()
 
 	_feedback = Label.new()
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -371,11 +385,38 @@ func _toggle_button(text: String, group: ButtonGroup, pressed: bool) -> Button:
 	b.button_pressed = pressed
 	return b
 
+# --- Game page ---------------------------------------------------------------
+
+func _build_game_page() -> void:
+	var info := Label.new()
+	info.text = "Reset game progress: currency, checkpoint, Health Shards, items, pickups,\nbeaten bosses, broken levers and the lost-currency drop. Your tasks are kept."
+	_game_page.add_child(info)
+	var btn := Button.new()
+	btn.text = "Reset game progress"
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	btn.add_theme_color_override("font_color", MISS_COLOR)
+	_game_page.add_child(btn)
+	_reset_dialog = ConfirmationDialog.new()
+	_reset_dialog.title = "Reset game progress?"
+	_reset_dialog.dialog_text = "All game progress is lost and the game restarts\nfrom the beginning. Your tasks are kept."
+	_reset_dialog.ok_button_text = "Reset"
+	_reset_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+	_reset_dialog.confirmed.connect(_on_reset_confirmed)
+	add_child(_reset_dialog)
+	btn.pressed.connect(func(): _reset_dialog.popup_centered())
+
+func _on_reset_confirmed() -> void:
+	close()
+	SaveSystem.reset_progress()
+
 # --- List page ---------------------------------------------------------------
 
-func _show_page(calendar: bool) -> void:
-	_list_page.visible = not calendar
+## 0 = List, 1 = Calendar, 2 = Game.
+func _show_page(page: int) -> void:
+	var calendar := page == 1
+	_list_page.visible = page == 0
 	_cal_page.visible = calendar
+	_game_page.visible = page == 2
 	if calendar:
 		if _cal_anchor == "":
 			_cal_anchor = Tasks.today()

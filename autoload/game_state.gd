@@ -110,6 +110,30 @@ func reset_world() -> void:
 	refill_shards()
 	world_reset.emit()
 
+## Reset save (T menu, Game tab): back to a fresh game. Tasks are not
+## touched; the start point is kept (it's where the game begins).
+func reset_progress() -> void:
+	currency = 0
+	last_checkpoint_id = &""
+	has_checkpoint = false
+	checkpoint_pos = Vector2.ZERO
+	checkpoint_scene = ""
+	launch_spawn_pending = false
+	has_pending_spawn = false
+	has_pending_hp = false
+	has_pending_stamina = false
+	lost_currency = 0
+	lost_pos = Vector2.ZERO
+	lost_scene = ""
+	cleared_encounters.clear()
+	killed_enemies.clear()
+	enemy_states.clear()
+	collected_pickups.clear()
+	defeated_bosses.clear()
+	broken_levers.clear()
+	shards = 0
+	refill_shards()
+
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
 ## player's HP and stamina, and remembers where the room's living enemies
 ## are (doors and fog gates use this).

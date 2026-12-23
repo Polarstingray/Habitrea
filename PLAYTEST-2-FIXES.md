@@ -59,7 +59,7 @@ Not changed: the Mutated Goblin's name and difficulty (you deferred it). Roll, c
   3. Release during the scene change.
   4. Assert the player stops after the fix.
 
-## [ ] B. Reset save (`autoload/save_system.gd`, `autoload/game_state.gd`, `autoload/task_menu.gd`)
+## [x] B. Reset save (`autoload/save_system.gd`, `autoload/game_state.gd`, `autoload/task_menu.gd`)
 - `GameState.reset_progress()` resets these:
   - currency
   - the checkpoint fields
