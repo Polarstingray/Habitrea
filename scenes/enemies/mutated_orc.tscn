@@ -17,6 +17,7 @@ collision_mask = 1
 motion_mode = 1
 script = ExtResource("1")
 reward = 50
+push_mass = 3.0
 
 [node name="Sprite" type="Polygon2D" parent="."]
 color = Color(0.35, 0.45, 0.35, 1)

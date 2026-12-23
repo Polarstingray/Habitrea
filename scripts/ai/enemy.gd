@@ -42,6 +42,10 @@ var _nav_map_set: bool = false
 var _last_pos: Vector2
 var _stuck_t: float = 0.0
 var _force_nav_t: float = 0.0
+## Soft separation (playtest 2): bodies don't collide with each other, so
+## overlapping enemies (and the player) push apart, heavier ones less.
+@export var push_mass: float = 1.0          ## goblins 1, orcs 3, king 6
+@export var separation_speed: float = 120.0 ## push at full overlap, px/s
 @export var stuck_check_time: float = 0.3  ## moving <25% of the intended distance this long = stuck
 @export var force_nav_time: float = 1.0
 
@@ -143,7 +147,31 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	velocity = Vector2.ZERO
 	_think(delta, _player.global_position - global_position)
+	velocity += _separation()
 	move_and_slide()
+
+## Push away from overlapping living enemies and the player (not while they
+## roll: rolls pass through). Split by mass: a goblin moves off an orc.
+func _separation() -> Vector2:
+	var push := Vector2.ZERO
+	for other in get_tree().get_nodes_in_group(&"enemies"):
+		if other == self or not (other is CharacterBody2D) or other.dead:
+			continue
+		push += push_from(other.global_position, other._body_radius, other.push_mass)
+	if not _player.dead and not _player.rolling:
+		push += push_from(_player.global_position, 10.0, 1.0)
+	return push
+
+## Velocity pushing this body away from a body at `pos` (radius `r`, mass
+## `m`) if they overlap (with a 2 px skin). Also used by the player.
+func push_from(pos: Vector2, r: float, m: float, mass: float = push_mass) -> Vector2:
+	var d := global_position - pos
+	var min_d := _body_radius + r + 2.0
+	var dist := d.length()
+	if dist >= min_d:
+		return Vector2.ZERO
+	var dir := d / dist if dist > 0.01 else Vector2.RIGHT.rotated(float(get_instance_id() % 628) / 100.0)
+	return dir * ((min_d - dist) / min_d) * separation_speed * (m / (m + mass))
 
 ## Subclasses call this from IDLE before becoming aware.
 ## Range, then aggro line / zone, then line of sight: never notice the

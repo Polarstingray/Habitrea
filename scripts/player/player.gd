@@ -185,6 +185,8 @@ func _physics_process(delta: float) -> void:
 				_heal_tick = heal_frames
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
+	if not rolling:
+		velocity += _enemy_push()
 	move_and_slide()
 	_regen(delta)
 
@@ -230,6 +232,17 @@ func _process(_delta: float) -> void:
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina,
 			_stagger_tick, _roll_tick, _attack_tick, _heal_tick,
 			Engine.time_scale, is_physics_processing()]
+
+## Soft separation (playtest 2): overlapping enemies nudge the player out
+## (the same rule as enemy.gd's, seen from the player's side).
+func _enemy_push() -> Vector2:
+	var push := Vector2.ZERO
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if not (e is CharacterBody2D) or e.dead or not e.has_method(&"push_from"):
+			continue
+		# The enemy's share is 1/(1+m); the player's is m/(1+m), the other way.
+		push -= e.push_from(global_position, 10.0, 1.0) * e.push_mass
+	return push
 
 ## Remember the latest action press so it fires the moment the current
 ## action ends (roll / attack recovery) instead of being eaten.

@@ -42,6 +42,7 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var lunge_stop_distance: float = 30.0
 @export var max_lunge_distance: float = 110.0
 @export var combo_recover: float = 0.8
+@export var blocked_lunge_recover: float = 0.3  ## a lunge stopped by a wall ends the combo
 
 @export_group("Stampede")
 @export var steam_time: float = 1.5        ## snorting-steam tell
@@ -51,6 +52,9 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var stampede_damage: float = 6.0
 @export var stampede_knockback: float = 320.0
 @export var stampede_recover: float = 0.9
+## Playtest 2: the charge bends toward the player, gently (no sharp turns,
+## never back toward someone already passed).
+@export var stampede_turn_deg: float = 40.0  ## max turn per second
 ## Anti-bait: a stampede that ends with the player in slam range goes
 ## straight into a quick slam (this wind-up) instead of the punish window.
 @export var followup_windup: float = 0.45
@@ -68,6 +72,7 @@ var _cooldown: float = 0.0
 var _puff_timer: float = 0.0
 var _last_move: StringName = &""  ## heavy / combo / stampede
 var _repeats: int = 0             ## how many times in a row _last_move ran
+var _lunge_from: Vector2          ## where the current lunge started
 
 func _ready() -> void:
 	super._ready()
@@ -102,10 +107,14 @@ func _think(delta: float, to_player: Vector2) -> void:
 				velocity = chase_velocity(chase_speed)  # no attacking into walls
 			elif dist < heavy_range:
 				# Heavy and combo are both valid this close: alternate after two repeats.
-				if _allowed(&"heavy"):
+				if _allowed(&"heavy") or not _clear_path_to(_player.global_position):
 					_start_heavy(dir)
 				else:
 					_start_combo(dir, dist)
+			elif not _clear_path_to(_player.global_position):
+				# Playtest 2: the thin sight ray can see past a corner the body
+				# can't pass; lunging there just hits the wall. Go around.
+				velocity = chase_velocity(chase_speed)
 			elif dist < combo_range:
 				_start_combo(dir, dist)  # the only move at this range
 			elif dist >= stampede_min and _cooldown <= 0.0 and _allowed(&"stampede"):
@@ -131,7 +140,12 @@ func _think(delta: float, to_player: Vector2) -> void:
 			velocity = _dir * _lunge_speed
 			if _timer <= 0.0:
 				_lunges_left -= 1
-				if _lunges_left > 0:
+				var planned := _lunge_speed * lunge_time
+				if global_position.distance_to(_lunge_from) < planned * 0.25:
+					# Walled: stop the combo and path around instead of re-lunging.
+					_force_nav_t = force_nav_time
+					_set_state(State.RECOVER, blocked_lunge_recover)
+				elif _lunges_left > 0:
 					_set_state(State.COMBO_GAP)
 				else:
 					_set_state(State.RECOVER, combo_recover)
@@ -149,6 +163,10 @@ func _think(delta: float, to_player: Vector2) -> void:
 			if _timer <= 0.0:
 				_set_state(State.STAMPEDE)
 		State.STAMPEDE:
+			if _dir.dot(dir) > 0.2:  # player still ahead: bend toward them a little
+				var max_turn := deg_to_rad(stampede_turn_deg) * delta
+				_dir = _dir.rotated(clampf(_dir.angle_to(dir), -max_turn, max_turn))
+				hitbox.position = _dir * 14.0
 			velocity = _dir * stampede_speed
 			# Ends on hitting a wall (after the first few ticks) or when time runs out.
 			var ran := stampede_max_time - _timer
@@ -212,6 +230,7 @@ func _set_state(s: State, time: float = 0.0) -> void:
 			sprite.color = Color(1.0, 0.9, 0.2)
 		State.LUNGE:
 			_timer = lunge_time
+			_lunge_from = global_position
 			sprite.color = Color(1.0, 0.25, 0.2)
 			_arm(lunge_damage, false, 0, 0.0, 18.0, 1.0)
 		State.COMBO_GAP:

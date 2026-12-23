@@ -96,20 +96,20 @@ Files: `scripts/areas/ambush_encounter.gd`, `scripts/areas/ambush_lever.gd`, `sc
 
 ## D. Mobs
 
-- [ ] **D1 Soft separation** (`scripts/ai/enemy.gd`, `player.gd`)
+- [x] **D1 Soft separation** (`scripts/ai/enemy.gd`, `player.gd`)
 - `Enemy._separation()` runs after `_think`, before `move_and_slide`. For every other living enemy, and for the player, closer than the sum of radii + 2 px, it adds `away * overlap_ratio * separation_speed` (export, 90 px/s).
 - Each body has a `push_mass` (goblins 1, orcs 3, king 6) that splits the push, so goblins get shoved off orcs.
 - The player gets the matching push from overlapping enemies, except while rolling (rolls still pass through) and while dead.
 - Groups are small, so plain group scans are fine.
 - Test: two goblins spawned on the same point end up at least 18 px apart within 1 s. A goblin standing inside the player pushes them out.
 
-- [ ] **D2 Orc stuck behind a corner.** `has_line_of_sight()` is a thin ray, so the 15 px orc "sees" past a corner its body can't pass. It starts a combo and lunges into the wall, over and over.
+- [x] **D2 Orc stuck behind a corner.** `has_line_of_sight()` is a thin ray, so the 15 px orc "sees" past a corner its body can't pass. It starts a combo and lunges into the wall, over and over.
 - In `mutated_orc.gd` AWARE, the combo and the stampede also need `_clear_path_to(player)`, the body-sized cast already in `enemy.gd`. Otherwise the orc chases with `_force_nav_t = force_nav_time`. The stationary slam keeps the plain line-of-sight check.
 - A lunge that moves less than 25% of its planned distance ends the combo: a short recovery (0.3 s), then forced nav.
 - Apply the same `_clear_path_to` gate to the drunk goblin's lunge start.
 - Test: an orc behind an L-corner, with the player 90 px away past the corner, reaches the player instead of repeating COMBO_WINDUP.
 
-- [ ] **D3 Stampede steering** (`mutated_orc.gd`)
+- [x] **D3 Stampede steering** (`mutated_orc.gd`)
 - New export `stampede_turn_rate` = 40°/s. During STAMPEDE, rotate `_dir` toward the player by at most `turn_rate * delta`, only while the player is ahead (`_dir.dot(to_player_dir) > 0.2`), so it can't U-turn.
 - `hitbox.position` follows `_dir`. The king inherits all of this.
 - Test: with the player 150 px off to the side, the charge's end point bends toward them by more than 0 and less than 45°.
