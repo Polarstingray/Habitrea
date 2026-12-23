@@ -630,6 +630,7 @@ def east_grounds():
                         ("c", 1984, -1216), ("c", 2960, -1216), ("c", 2960, -2064), ("c", 2000, -2400), ("c", 3080, -1216),
                         ("M", 2600, -1656), ("M", 2664, -1696)])
     zoned(r, "ChiefZone", (2560, -2752, 576, 400), [("ChiefOrc", ORC, 2680, -2440), ("ChiefMutated", MUTATED, 3000, -2440)])
+    r.item("RustedBoots", 1820, -1180, "rusted_boots")  # stable yard, south-east corner
     r.pedestal("ChiefFutureItem", 2880, -2624)
 
     r.door("CourtyardArchDoor", 624, -1926, 96, 12, "castle_courtyard", (624, -1830), "Courtyard")
@@ -678,6 +679,7 @@ def west_grounds():
                              ("c", -840, -2576), ("c", -1720, -2008)])
     zoned(r, "AltarZone", (-2432, -2560, 576, 280), [("ChapelOrc", ORC, -2144, -2384), ("ChapelMutatedA", MUTATED, -2304, -2424),
                                                        ("ChapelMutatedB", MUTATED, -1984, -2424)])
+    r.item("RustedHelm", -1860, -1000, "rusted_helm")  # gardens, south-west corner
     r.pedestal("ChapelFutureItem", -2144, -2464)
 
     r.door("CourtyardArchDoor", -742, -1712, 12, 96, "castle_courtyard", (-664, -1712), "Courtyard")
@@ -790,6 +792,8 @@ def west_wing():
     enemies(r, "Well", [("c", -1704, -3920), ("c", -1360, -3640), ("g", -1600, -3704), ("g", -1456, -3864)])
     enemies(r, "Scullery", [("M", -800, -3704)])
 
+    r.item("RustedLeggings", -1824, -2720, "rusted_leggings")  # larders, behind the last shelf
+
     r.door("KeepDoor", -550, -2952, 12, 96, "castle_ground", (-490, -2960), "Castle")
     r.door("PosternDoor", -1000, -2694, 96, 12, "west_grounds", (-1000, -2560), "Graveyard",
            lock="bar_inside", lock_id="west_postern")
@@ -845,6 +849,12 @@ def east_wing():
 
     r.enemy("ArmoryOrc", ORC, 904, -3856)
     r.item("ArmingSword", 720, -3904, "arming_sword")
+    # Castle Guard, the heavy set: three pieces in the dormitory (the guards'
+    # barracks), the chestplate in the armory. Both are off the route.
+    r.item("GuardHelm", 1392, -2784, "guard_helm")
+    r.item("GuardBoots", 1584, -3040, "guard_boots")
+    r.item("GuardLeggings", 1816, -2720, "guard_leggings")
+    r.item("GuardChestplate", 1064, -3920, "guard_chestplate")
     enemies(r, "Captain", [("O", 1600, -3856), ("M", 1504, -3784), ("c", 1784, -3920)])
     r.item("RampartKey", 1800, -3800, "rampart_key")
 
@@ -889,6 +899,8 @@ def upper():
         "U4": ([(448, -3216, 8, 64)], [("GoblinA", DRUNK, 256, -3240), ("GoblinB", DRUNK, 336, -3216), ("Crossbow", CROSSBOW, 288, -3168)]),
     })
     enemies(r, "Ring", [("g", -520, -3600), ("c", 520, -3704), ("g", 304, -3944), ("g", 368, -3944)])
+
+    r.item("SilverNecklace", -400, -3040, "silver_necklace")  # U1, behind the orc
 
     # Ambush 2: the south hall between the corner columns.
     r.gate("SouthHallWestGate", -456, -2680, 8, 112)
@@ -1054,6 +1066,7 @@ def undercroft():
     enemies(r, "Cask", [("M", -1504, -3496), ("M", -1360, -3336), ("g", -1704, -3752), ("g", -1304, -3608)])
     # East of the cask, clear of the ladder's arrival spot (-1552, -2790).
     r.checkpoint("FragmentVault", -1496, -2832, "castle_fragment_vault", "Flooded Vault")
+    r.item("RustedChestplate", -1824, -3880, "rusted_chestplate")  # cask hall, north-west corner
     r.item("StaminaDraught", -1888, -2840, "stamina_draught")
 
     r.door("KeepStairsDoor", -544, -3328, 48, 48, "castle_ground", (-448, -3240), "Castle")

@@ -2,6 +2,51 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 4, armor, accessories and equip load (headless-verified, untested by hand)
+
+**Built**
+- Four armor slots and the accessory slot, in the inventory menu and the save. Old saves load with empty armor slots.
+- Worn armor absorbs a percentage of each hit, after block and parry. Pieces add up, to at most 60%. Damage numbers show the reduced value. Abyssal fog still ignores armor.
+- Equip load: armor plus both weapon slots, against Endurance capacity (30 at Endurance 1). The tier table is `LOAD_TIERS` in `autoload/inventory.gd`.
+
+| Tier | Load | Roll | I-frames | Stamina regen | Walk |
+|---|---|---|---|---|---|
+| Light | under 30% | 92 px | 11 | 2.0/s | normal |
+| Normal | under 70% | 77 px (as before) | 11 | 2.0/s | normal |
+| Heavy | up to 100% | 58 px | 7 | 1.4/s | normal |
+| Overloaded | over 100% | none ("Too heavy") | - | 1.4/s | half speed, no sprint |
+
+- A fresh character is at 10%, so light: **the starting roll is now 20% longer than before**.
+- Weights: Rusted Sword 3, Arming Sword 5, bare hands and necklace 0.
+
+| Set | Absorbs (helm / chest / legs / boots) | Weight | At Endurance 1 |
+|---|---|---|---|
+| Rusted | 4 / 10 / 6 / 4 = 24% | 2 / 5 / 3 / 2 = 12 | normal, even with both swords (67%) |
+| Castle Guard | 8 / 18 / 12 / 7 = 45% | 4 / 10 / 6 / 4 = 24 | heavy with one sword (90% or 97%), overloaded with both |
+
+- Silver Necklace: +10% max HP (20 to 22).
+- The inventory shows the load, tier and its effect. The Stats tab adds total absorption.
+- Dev mode: "give all items" includes the new items, and the F3 readout shows the load tier.
+- Not built: poise (optional in the spec).
+
+**Where the pieces are (please review).** None is on the route to the boss. The Rusted pieces and the necklace use loot spots already planned in `docs/level1-x10-layout.html`.
+
+| Piece | Spot | Position |
+|---|---|---|
+| Rusted Boots | East grounds: stable yard, south-east corner | (1820, -1180) |
+| Rusted Helm | West grounds: gardens, south-west corner | (-1860, -1000) |
+| Rusted Leggings | West wing: larders by the kitchen, end of the last shelf | (-1824, -2720) |
+| Rusted Chestplate | Undercroft: cask hall, north-west corner | (-1824, -3880) |
+| Silver Necklace | Upper floor: room U1, behind the orc | (-400, -3040) |
+| Castle Guard Helm | East wing: dormitory, between the bunks | (1392, -2784) |
+| Castle Guard Boots | East wing: dormitory, north wall | (1584, -3040) |
+| Castle Guard Leggings | East wing: dormitory, south-east corner | (1816, -2720) |
+| Castle Guard Chestplate | East wing: armory, north-east corner | (1064, -3920) |
+
+**Verified headless:** `tools/test_armor.gd` (new), `tools/test_stats.gd`, `tools/test_fragment_menu.gd`, `tools/test_travel.gd`, `tools/test_level1.gd`, `tools/build_level1.py`.
+
+**Untested by hand:** how the menu, icons and pickups look, mouse clicks on the slots, and how the four tiers feel in a fight.
+
 ## 2026-12-23: Task 3, waypoint travel between Fragments (headless-verified, untested by hand)
 
 **Built**

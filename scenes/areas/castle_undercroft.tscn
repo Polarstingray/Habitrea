@@ -1077,6 +1077,10 @@ position = Vector2(-1496, -2832)
 id = &"castle_fragment_vault"
 display_name = "Flooded Vault"
 
+[node name="RustedChestplate" parent="." instance=ExtResource("r7")]
+position = Vector2(-1824, -3880)
+item = "rusted_chestplate"
+
 [node name="StaminaDraught" parent="." instance=ExtResource("r7")]
 position = Vector2(-1888, -2840)
 item = "stamina_draught"

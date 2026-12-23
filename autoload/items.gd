@@ -6,11 +6,22 @@ extends Node
 const ItemDef := preload("res://scripts/items/item_def.gd")
 const WeaponDef := preload("res://scripts/items/weapon_def.gd")
 const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
+const ArmorDef := preload("res://scripts/items/armor_def.gd")
+const AccessoryDef := preload("res://scripts/items/accessory_def.gd")
 
 const DEFS: Array[Resource] = [
 	preload("res://data/items/rusted_sword.tres"),
 	preload("res://data/items/arming_sword.tres"),
 	preload("res://data/items/fists.tres"),
+	preload("res://data/items/rusted_helm.tres"),
+	preload("res://data/items/rusted_chestplate.tres"),
+	preload("res://data/items/rusted_leggings.tres"),
+	preload("res://data/items/rusted_boots.tres"),
+	preload("res://data/items/guard_helm.tres"),
+	preload("res://data/items/guard_chestplate.tres"),
+	preload("res://data/items/guard_leggings.tres"),
+	preload("res://data/items/guard_boots.tres"),
+	preload("res://data/items/silver_necklace.tres"),
 	preload("res://data/items/health_shard.tres"),
 	preload("res://data/items/stamina_draught.tres"),
 	preload("res://data/items/rampart_key.tres"),
@@ -33,6 +44,14 @@ func has(id: StringName) -> bool:
 func is_weapon(id: StringName) -> bool:
 	var d := get_def(id)
 	return d != null and d is WeaponDef
+
+func is_armor(id: StringName) -> bool:
+	var d := get_def(id)
+	return d != null and d is ArmorDef
+
+func is_accessory(id: StringName) -> bool:
+	var d := get_def(id)
+	return d != null and d is AccessoryDef
 
 func is_consumable(id: StringName) -> bool:
 	var d := get_def(id)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guard_boots"
+display_name = "Castle Guard Boots"
+category = 1
+description = "Iron-soled. The guards could be heard coming from two halls away."
+icon_color = Color(0.6, 0.66, 0.74, 1)
+icon_points = PackedVector2Array(-6, -9, 1, -9, 1, 2, 8, 5, 8, 9, -6, 9)
+slot = 3
+defense = 0.07
+weight = 4.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guard_leggings"
+display_name = "Castle Guard Leggings"
+category = 1
+description = "Full plate for the legs. Every step sounds like a gate closing."
+icon_color = Color(0.6, 0.66, 0.74, 1)
+icon_points = PackedVector2Array(-6, -10, 6, -10, 7, 10, 2, 10, 0, -3, -2, 10, -7, 10)
+slot = 2
+defense = 0.12
+weight = 6.0

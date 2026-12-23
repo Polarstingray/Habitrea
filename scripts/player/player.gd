@@ -74,6 +74,8 @@ var boosted: bool:
 var _regen_timer: float = 0.0
 var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
+var _roll_speed: float = 0.0  ## this roll's speed and i-frames, set by the equip load when it starts
+var _roll_iframes: int = 0
 var dead: bool = false
 var _stagger_tick: int = 0
 var _stagger_total: int = 1   ## length of the current stagger (knockback decays over it)
@@ -172,6 +174,8 @@ func _physics_process(delta: float) -> void:
 		_drop_guard()
 		_process_roll()
 	else:
+		var equip_load := Inventory.load_tier()
+		var walk: float = move_speed * equip_load.walk
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if dir != Vector2.ZERO:
 			_facing = dir.normalized()
@@ -181,19 +185,19 @@ func _physics_process(delta: float) -> void:
 			_process_attack()
 		elif using_item:
 			_drop_guard()
-			velocity = dir * move_speed * _using.move_mult
+			velocity = dir * walk * _using.move_mult
 			_process_use()
 		elif InventoryMenu.is_open:
 			# Menu open (it doesn't pause): walk only, like Dark Souls. The
 			# mouse is busy with the menu, so nothing else fires.
 			_drop_guard()
 			_clear_buffer()
-			velocity = dir * move_speed
+			velocity = dir * walk
 		else:
 			_update_guard()
-			var speed := move_speed * (block_move_mult if blocking else 1.0)
+			var speed := walk * (block_move_mult if blocking else 1.0)
 			sprinting = _space_hold >= sprint_hold_frames and dir != Vector2.ZERO \
-					and not blocking and not _sprint_locked and stamina > 0.0
+					and not blocking and not _sprint_locked and stamina > 0.0 and equip_load.sprint
 			if sprinting:
 				speed = sprint_speed
 				_sprint_ticks += 1
@@ -201,7 +205,10 @@ func _physics_process(delta: float) -> void:
 				if stamina <= 0.0:
 					_sprint_locked = true
 			velocity = dir * speed
-			if _wants("dodge") and stamina >= roll_cost:
+			if _wants("dodge") and equip_load.roll <= 0.0:
+				_clear_buffer()
+				DamageNumber.spawn(global_position, "Too heavy", Color(0.9, 0.85, 0.7), false)
+			elif _wants("dodge") and stamina >= roll_cost:
 				_drop_guard()
 				_clear_buffer()
 				_start_roll(dir if dir != Vector2.ZERO else _facing)
@@ -270,11 +277,11 @@ func _build_dev_readout() -> void:
 func _process(_delta: float) -> void:
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
 			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
-			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames]
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -367,8 +374,11 @@ func _update_guard() -> void:
 		sprite.modulate = Color.WHITE
 	_was_blocking = blocking
 
-## Damage multiplier for an incoming hit, decided by the current guard state.
+## Damage multiplier for an incoming hit: the guard first, then armor.
 func _modify_damage(_amount: float, _source: Node, parryable: bool) -> float:
+	return _guard_multiplier(parryable) * (1.0 - Inventory.absorption())
+
+func _guard_multiplier(parryable: bool) -> float:
 	if not blocking:
 		_hit_kind = &"hit"
 		hurtbox.number_color = HIT_NUMBER
@@ -384,11 +394,14 @@ func _start_roll(dir: Vector2) -> void:
 	_spend(roll_cost)
 	_roll_dir = dir.normalized()
 	_roll_tick = roll_frames
+	var equip_load := Inventory.load_tier()
+	_roll_speed = roll_distance * equip_load.roll * 60.0 / roll_frames
+	_roll_iframes = iframes + equip_load.iframes
 
 func _process_roll() -> void:
-	velocity = _roll_dir * (roll_distance * 60.0 / roll_frames)
+	velocity = _roll_dir * _roll_speed
 	var elapsed := roll_frames - _roll_tick
-	var invulnerable := elapsed < iframes  # i-frames at start
+	var invulnerable := elapsed < _roll_iframes  # i-frames at start
 	hurtbox.monitorable = not invulnerable
 	# Visible i-frame tell (not color-only): see-through + afterimage trail,
 	# snapping back to solid the tick vulnerability returns.
@@ -562,7 +575,7 @@ func _regen(delta: float) -> void:
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
-		stamina = min(stamina + stamina_regen * (_boost_regen_mult if boosted else 1.0) * delta, max_stamina)
+		stamina = min(stamina + stamina_regen * Inventory.load_tier().regen * (_boost_regen_mult if boosted else 1.0) * delta, max_stamina)
 		stamina_changed.emit(stamina, max_stamina)
 
 func _on_hit_taken(_amount: float, source: Node) -> void:

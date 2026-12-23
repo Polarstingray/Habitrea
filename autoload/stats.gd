@@ -37,7 +37,7 @@ const DERIVED := {
 	# Fraction, multiplied by the weapon's str_scaling: see weapon_damage().
 	&"strength_bonus": {"attribute": &"strength", "base": 0.0, "per_point": 0.08, "soft_cap": 15, "per_point_after": 0.04,
 		"min": -0.5, "max": INF, "whole": false, "text": "Strength bonus %+.2f"},
-	# Weight units; nothing weighs anything until armor exists.
+	# Weight units. Inventory.load_tier() compares armor and weapons with this.
 	&"equip_load": {"attribute": &"endurance", "base": 30.0, "per_point": 1.5, "soft_cap": 15, "per_point_after": 0.75,
 		"min": 1.0, "max": INF, "whole": false, "text": "Equip load %.1f"},
 	# Perfect-block window in physics ticks: +1 per 4 points, 9 at Discipline 17.

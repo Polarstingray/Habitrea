@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rusted_helm"
+display_name = "Rusted Helm"
+category = 1
+description = "The visor rusted open years ago. It turns a glancing blow, and not much else."
+icon_color = Color(0.62, 0.4, 0.27, 1)
+icon_points = PackedVector2Array(-7, 7, -7, -3, -4, -8, 0, -10, 4, -8, 7, -3, 7, 7, 3, 7, 3, 0, -3, 0, -3, 7)
+slot = 0
+defense = 0.04
+weight = 2.0

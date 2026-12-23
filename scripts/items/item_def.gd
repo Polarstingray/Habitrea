@@ -1,7 +1,7 @@
 extends Resource
 ## One kind of item (design doc §8). Each definition is a .tres in
-## data/items/ and is registered in the `Items` autoload. Weapons and
-## consumables extend this (weapon_def.gd, consumable_def.gd).
+## data/items/ and is registered in the `Items` autoload. Weapons, armor,
+## accessories and consumables extend this (weapon_def.gd, armor_def.gd...).
 ## Not a class_name on purpose: headless tests can't see new class names
 ## until the editor refreshes its cache. Load it with preload instead.
 

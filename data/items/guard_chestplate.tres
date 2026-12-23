@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guard_chestplate"
+display_name = "Castle Guard Chestplate"
+category = 1
+description = "Thick plate made for standing in a doorway, not for running from one."
+icon_color = Color(0.6, 0.66, 0.74, 1)
+icon_points = PackedVector2Array(-10, -8, -4, -9, 0, -6, 4, -9, 10, -8, 9, -1, 6, -1, 6, 9, -6, 9, -6, -1, -9, -1)
+slot = 1
+defense = 0.18
+weight = 10.0

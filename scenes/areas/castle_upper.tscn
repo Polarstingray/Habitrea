@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="Script" path="res://scripts/areas/door.gd" id="r2"]
@@ -6,12 +6,13 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r4"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r5"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r6"]
-[ext_resource type="PackedScene" path="res://scenes/areas/ambush_lever.tscn" id="r7"]
-[ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="r8"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r9"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r10"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r11"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://scenes/areas/ambush_lever.tscn" id="r8"]
+[ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="r9"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r10"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r13"]
 
 [sub_resource type="RectangleShape2D" id="Rect_96_12"]
 size = Vector2(96, 12)
@@ -71,7 +72,7 @@ size = Vector2(928, 16)
 radius = 44.0
 
 [node name="CastleUpper" type="Node2D"]
-script = ExtResource("r9")
+script = ExtResource("r10")
 
 [node name="NorthRingFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -556,6 +557,10 @@ position = Vector2(304, -3944)
 [node name="RingGoblin4" parent="." instance=ExtResource("r5")]
 position = Vector2(368, -3944)
 
+[node name="SilverNecklace" parent="." instance=ExtResource("r7")]
+position = Vector2(-400, -3040)
+item = "silver_necklace"
+
 [node name="SouthHallWestGate" type="StaticBody2D" parent="."]
 position = Vector2(-456, -2680)
 collision_layer = 1
@@ -580,7 +585,7 @@ polygon = PackedVector2Array(-4, -56, 4, -56, 4, 56, -4, 56)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SouthHallEastGate"]
 shape = SubResource("Rect_8_112")
 
-[node name="SouthHallLever" parent="." instance=ExtResource("r7")]
+[node name="SouthHallLever" parent="." instance=ExtResource("r8")]
 position = Vector2(-420, -2648)
 
 [node name="SouthHallAmbushSpawns" type="Node2D" parent="."]
@@ -603,7 +608,7 @@ position = Vector2(0, -2680)
 [node name="SouthHallAmbush" type="Area2D" parent="." node_paths=PackedStringArray("spawns", "gate", "exit_gate", "lever")]
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r8")
+script = ExtResource("r9")
 enemy_scenes = Array[PackedScene]([ExtResource("r5"), ExtResource("r5"), ExtResource("r5"), ExtResource("r5"), ExtResource("r6")])
 spawns = NodePath("../SouthHallAmbushSpawns")
 gate = NodePath("../SouthHallWestGate")
@@ -619,9 +624,9 @@ position = Vector2(400, -2680)
 shape = SubResource("Rect_20_112")
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r10")
+script = ExtResource("r11")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r11")]
+[node name="DeathScreen" parent="." instance=ExtResource("r12")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r12")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r13")]
 player = NodePath("../Player")

@@ -784,6 +784,22 @@ position = Vector2(904, -3856)
 position = Vector2(720, -3904)
 item = "arming_sword"
 
+[node name="GuardHelm" parent="." instance=ExtResource("r8")]
+position = Vector2(1392, -2784)
+item = "guard_helm"
+
+[node name="GuardBoots" parent="." instance=ExtResource("r8")]
+position = Vector2(1584, -3040)
+item = "guard_boots"
+
+[node name="GuardLeggings" parent="." instance=ExtResource("r8")]
+position = Vector2(1816, -2720)
+item = "guard_leggings"
+
+[node name="GuardChestplate" parent="." instance=ExtResource("r8")]
+position = Vector2(1064, -3920)
+item = "guard_chestplate"
+
 [node name="CaptainOrc1" parent="." instance=ExtResource("r7")]
 position = Vector2(1600, -3856)
 

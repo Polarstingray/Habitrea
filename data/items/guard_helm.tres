@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guard_helm"
+display_name = "Castle Guard Helm"
+category = 1
+description = "Heavy steel, still oiled. The castle guard polished these every night, right up to the last one."
+icon_color = Color(0.6, 0.66, 0.74, 1)
+icon_points = PackedVector2Array(-7, 7, -7, -3, -4, -8, 0, -10, 4, -8, 7, -3, 7, 7, 3, 7, 3, 0, -3, 0, -3, 7)
+slot = 0
+defense = 0.08
+weight = 4.0

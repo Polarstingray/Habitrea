@@ -27,6 +27,8 @@ extends "res://scripts/items/item_def.gd"
 @export var can_block: bool = true
 ## How much of the Strength bonus this weapon gets: damage = base * (1 + str_scaling * bonus).
 @export var str_scaling: float = 0.5
+## Counts toward the equip load in either weapon slot, in hand or not.
+@export var weight: float = 3.0
 
 func _init() -> void:
 	category = Category.WEAPON
@@ -38,6 +40,7 @@ func stat_lines() -> PackedStringArray:
 	lines.append("Heavy   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, true)), _n(heavy_cost), (heavy_startup + heavy_active + heavy_recovery) / 60.0])
 	lines.append("Reach   %d / %d px" % [roundi(light_reach + 10.0), roundi(heavy_reach + 10.0 * heavy_size)])
 	lines.append("Strength scaling %d%%" % roundi(str_scaling * 100.0))
+	lines.append("Weight %s" % _n(weight))
 	if not can_block:
 		lines.append("Can't block")
 	return lines

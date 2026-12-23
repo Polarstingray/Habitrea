@@ -1,15 +1,16 @@
-[gd_scene load_steps=48 format=3]
+[gd_scene load_steps=49 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r3"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r4"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r5"]
-[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r6"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r7"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r8"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r9"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r10"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r6"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r7"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r8"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r9"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r11"]
 
 [sub_resource type="RectangleShape2D" id="Rect_576_400"]
 size = Vector2(576, 400)
@@ -123,7 +124,7 @@ size = Vector2(16, 200)
 radius = 20.0
 
 [node name="EastGrounds" type="Node2D"]
-script = ExtResource("r7")
+script = ExtResource("r8")
 
 [node name="BarracksArchFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -906,11 +907,15 @@ aggro_zone = NodePath("../ChiefZone")
 position = Vector2(3000, -2440)
 aggro_zone = NodePath("../ChiefZone")
 
+[node name="RustedBoots" parent="." instance=ExtResource("r6")]
+position = Vector2(1820, -1180)
+item = "rusted_boots"
+
 [node name="CourtyardArchDoor" type="Area2D" parent="."]
 position = Vector2(624, -1926)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r6")
+script = ExtResource("r7")
 target_scene = "res://scenes/areas/castle_courtyard.tscn"
 target_spawn = Vector2(624, -1830)
 label_text = "Courtyard"
@@ -922,7 +927,7 @@ shape = SubResource("Rect_96_12")
 position = Vector2(902, -1616)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r6")
+script = ExtResource("r7")
 target_scene = "res://scenes/areas/castle_courtyard.tscn"
 target_spawn = Vector2(836, -1616)
 label_text = "Courtyard"
@@ -934,7 +939,7 @@ shape = SubResource("Rect_12_96")
 position = Vector2(912, -2554)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r6")
+script = ExtResource("r7")
 target_scene = "res://scenes/areas/castle_east.tscn"
 target_spawn = Vector2(912, -2620)
 label_text = "East wing"
@@ -945,9 +950,9 @@ lock_id = "servants_door"
 shape = SubResource("Rect_96_12")
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r8")
+script = ExtResource("r9")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r9")]
+[node name="DeathScreen" parent="." instance=ExtResource("r10")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r10")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r11")]
 player = NodePath("../Player")

@@ -19,3 +19,4 @@ heavy_recovery = 28
 heavy_reach = 32.0
 heavy_arc_deg = 70.0
 heavy_step = 100.0
+weight = 5.0
