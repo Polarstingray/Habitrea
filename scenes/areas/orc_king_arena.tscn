@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
@@ -71,6 +71,9 @@ size = Vector2(48, 24)
 
 [sub_resource type="RectangleShape2D" id="DoorShape"]
 size = Vector2(64, 12)
+
+[sub_resource type="RectangleShape2D" id="ExitDoorShape"]
+size = Vector2(32, 12)
 
 [sub_resource type="RectangleShape2D" id="IntroLineShape"]
 size = Vector2(480, 8)
@@ -360,6 +363,16 @@ label_text = "Antechamber"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BackDoor"]
 shape = SubResource("DoorShape")
 
+[node name="SecondExit" type="Area2D" parent="."]
+position = Vector2(128, 392)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("door")
+label_text = "Arena second exit"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SecondExit"]
+shape = SubResource("ExitDoorShape")
+
 [node name="ArenaSeal" parent="." instance=ExtResource("fog")]
 position = Vector2(0, 0)
 boss_id = &"fallen_orc_king"
@@ -384,10 +397,11 @@ position = Vector2(272, 296)
 [node name="FallenOrcKing" parent="." instance=ExtResource("king")]
 position = Vector2(0, 340)
 
-[node name="BossEncounter" type="Node" parent="." node_paths=PackedStringArray("king", "seal", "intro_line", "intro_focus", "add_spawns")]
+[node name="BossEncounter" type="Node" parent="." node_paths=PackedStringArray("king", "seal", "exit_door", "intro_line", "intro_focus", "add_spawns")]
 script = ExtResource("boss")
 king = NodePath("../FallenOrcKing")
 seal = NodePath("../ArenaSeal")
+exit_door = NodePath("../SecondExit")
 intro_line = NodePath("../IntroLine")
 intro_focus = NodePath("../Throne")
 add_scene = ExtResource("orc")

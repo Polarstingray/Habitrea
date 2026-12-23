@@ -33,7 +33,7 @@ World x -320..320, y -96..408 px. North is up.
  27          ##..............................K.............................##
  28          ##...........................^^^^^^...........................##
  29          ##...........................^^^^^^...........................##
- 30          ################################################################
+ 30          ##############################################DDDD##############
 
 Legend
   .  Floor
@@ -49,4 +49,6 @@ Legend
 Notes
   - Fog seal at col 40, row 6: solid until boss fallen_orc_king is defeated
   - Door at col 40, row 1 -> ambush_room ("Antechamber")
+  - Door at col 56, row 30 -> nowhere yet (unimplemented, wall still solid) ("Arena second exit")
   - Boss fallen_orc_king: phase 1 sends 2 x mutated_orc, 2 at a time; then the boss fights
+  - SecondExit at col 56, row 30 appears after boss fallen_orc_king is killed

@@ -9,6 +9,7 @@ extends Node
 ## `arena_lock_range` (the whole arena) instead of its usual 220/300 px. His death: the boss
 ## is marked defeated (saved), the seal fog dissipates, fog pools clear.
 ## Already defeated on load: the king is removed and nothing starts.
+## Optional `exit_door` (door.gd): hidden and inert until the boss is beaten.
 ## Dying needs nothing here: the room reloads the checkpoint's scene, so the
 ## arena starts fresh next time.
 
@@ -19,6 +20,7 @@ signal defeated
 @export var boss_name: String = "The Fallen Orc King"
 @export var king: CharacterBody2D
 @export var seal: Node                  ## fog_gate.gd with passable = false
+@export var exit_door: Area2D           ## optional door.gd, only there once he's beaten
 @export var intro_line: Area2D
 @export var intro_focus: Node2D         ## where the camera pans (the throne)
 @export var add_scene: PackedScene
@@ -41,6 +43,7 @@ var _alive: int = 0
 var _sending: bool = false
 
 func _ready() -> void:
+	_show_exit(GameState.defeated_bosses.has(boss_id))
 	if GameState.defeated_bosses.has(boss_id):
 		if is_instance_valid(king):
 			king.queue_free()
@@ -92,6 +95,12 @@ func _intro(player: Node2D) -> void:
 	ui.show_bar(boss_name, king.health)
 	_send_adds()
 
+func _show_exit(on: bool) -> void:
+	if exit_door == null:
+		return
+	exit_door.visible = on
+	exit_door.set_deferred("monitoring", on)
+
 func _send_adds() -> void:
 	if _sending:
 		return
@@ -133,5 +142,6 @@ func _on_king_died() -> void:
 		vision.clear()
 	if is_instance_valid(seal):
 		seal.dissipate(1.5)
+	_show_exit(true)
 	defeated.emit()
 	ui.banner(victory_text, Color(1.0, 0.85, 0.35), 2.5)

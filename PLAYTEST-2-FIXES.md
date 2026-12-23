@@ -147,7 +147,7 @@ Files: `scripts/areas/ambush_encounter.gd`, `scripts/areas/ambush_lever.gd`, `sc
 - Place 2 pickups: test room south half and the Goblin Large Corridor hall. The HUD shows "Stamina Draughts: n (G)" once you own one.
 - Test: pick one up and use it; regen rate and delay change for 20 s; the count saves and loads.
 
-## [ ] F. Arena second exit (from your uncommitted `levels/orc_king_arena.txt` edit)
+## [x] F. Arena second exit (from your uncommitted `levels/orc_king_arena.txt` edit)
 - Your hand edit adds a door at cols 46–49, row 30 that appears after the boss dies. Build it into `scenes/areas/orc_king_arena.tscn`: a placeholder `door.gd` at about (64, 384), 32 px wide, with an empty target, "Arena second exit".
 - Put a gap in the south wall behind it, plus a wall stub so it never opens onto the void, the same way the fog gate does.
 - `BossEncounter` shows and enables it only when the boss is defeated (on load or on kill).

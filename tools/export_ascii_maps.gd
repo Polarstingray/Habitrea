@@ -165,6 +165,9 @@ func _export(room: Node, name: String) -> void:
 				_used["a"] = "Boss add spawn (phase 1 orcs come from here)"
 			_notes.append("Boss %s: phase 1 sends %d x %s, %d at a time; then the boss fights" % [
 				n.boss_id, n.add_count, n.add_scene.resource_path.get_file().get_basename() if n.add_scene else "?", n.max_adds_alive])
+			if n.get("exit_door"):
+				_notes.append("%s at %s appears after boss %s is killed" % [
+					n.exit_door.name, _cell_str(_xform(n.exit_door).origin), n.boss_id])
 		elif script_path.ends_with("door.gd"):
 			for c in n.get_children():
 				if c is CollisionShape2D and c.shape is RectangleShape2D:
