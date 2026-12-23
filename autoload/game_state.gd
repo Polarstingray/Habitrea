@@ -32,6 +32,7 @@ var pending_hp: float = 0.0   ## carried through a door so rooms don't heal you
 var has_pending_hp: bool = false
 var pending_stamina: float = 0.0  ## carried too (playtest 1, R14): doors don't refill it
 var has_pending_stamina: bool = false
+var pending_boost: float = 0.0  ## Stamina Draught boost left, carried through doors too
 
 ## Death penalty: one reclaim chance. A new death replaces (permanently
 ## loses) any unreclaimed drop, even if the new drop is 0.
@@ -85,6 +86,22 @@ var collected_pickups: Dictionary = {}
 ## and rest; saved. Fog gates with a matching `boss_id` stay gone.
 var defeated_bosses: Dictionary = {}
 
+## Stamina Draughts (playtest 2): consumables (the merchant will sell them).
+## Not refilled by rest; saved.
+signal draughts_changed(count: int)
+var stamina_draughts: int = 0
+
+func add_draught() -> void:
+	stamina_draughts += 1
+	draughts_changed.emit(stamina_draughts)
+
+func use_draught() -> bool:
+	if stamina_draughts <= 0:
+		return false
+	stamina_draughts -= 1
+	draughts_changed.emit(stamina_draughts)
+	return true
+
 func add_shard() -> void:
 	shards += 1
 	shard_charges += 1
@@ -122,6 +139,7 @@ func reset_progress() -> void:
 	has_pending_spawn = false
 	has_pending_hp = false
 	has_pending_stamina = false
+	pending_boost = 0.0
 	lost_currency = 0
 	lost_pos = Vector2.ZERO
 	lost_scene = ""
@@ -133,6 +151,8 @@ func reset_progress() -> void:
 	broken_levers.clear()
 	shards = 0
 	refill_shards()
+	stamina_draughts = 0
+	draughts_changed.emit(0)
 
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
 ## player's HP and stamina, and remembers where the room's living enemies
@@ -147,6 +167,7 @@ func travel(player: Node, scene: String, spawn: Vector2) -> void:
 	if "stamina" in player:
 		pending_stamina = player.stamina
 		has_pending_stamina = true
+	pending_boost = player.get(&"_boost_t") if player.get(&"_boost_t") != null else 0.0
 	player.get_tree().call_group(&"enemies", &"remember_state")
 	player.get_tree().change_scene_to_file.call_deferred(scene)
 

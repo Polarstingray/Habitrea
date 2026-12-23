@@ -47,6 +47,9 @@ func _ready() -> void:
 		player.stamina = minf(GameState.pending_stamina, player.max_stamina)
 		player.stamina_changed.emit(player.stamina, player.max_stamina)
 		GameState.has_pending_stamina = false
+	if GameState.pending_boost > 0.0:
+		player.set_boost(GameState.pending_boost)
+		GameState.pending_boost = 0.0
 	player.health.died.connect(_on_player_died)
 	_spawn_marker()
 

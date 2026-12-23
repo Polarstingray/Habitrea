@@ -29,6 +29,7 @@ func _init() -> void:
 		"lock_on": [_key(KEY_R)],
 		"lock_switch": [_key(KEY_TAB)],
 		"use_item": [_key(KEY_F)],
+		"use_stamina_item": [_key(KEY_G)],
 		"interact": [_key(KEY_E)],
 		"task_menu": [_key(KEY_T)],
 	}

@@ -18,6 +18,7 @@ func save_game() -> void:
 		"has_checkpoint": GameState.has_checkpoint,
 		"checkpoint_scene": GameState.checkpoint_scene,
 		"shards": GameState.shards,
+		"stamina_draughts": GameState.stamina_draughts,
 		"collected_pickups": GameState.collected_pickups.keys(),
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
@@ -65,6 +66,7 @@ func load_game() -> bool:
 	GameState.has_checkpoint = data.get("has_checkpoint", false)
 	GameState.checkpoint_scene = data.get("checkpoint_scene", "")
 	GameState.shards = int(data.get("shards", 0))
+	GameState.stamina_draughts = int(data.get("stamina_draughts", 0))
 	GameState.collected_pickups.clear()
 	for k in data.get("collected_pickups", []):
 		GameState.collected_pickups[k] = true

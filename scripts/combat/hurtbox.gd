@@ -19,6 +19,9 @@ var number_color: Color = Color.WHITE
 ## The Hitbox that delivered the current hit (null for bolts etc.), readable
 ## by `hit_taken` listeners for per-hit stagger/knockback.
 var last_hitbox: Area2D = null
+## One-shot extras for the next number (e.g. "CRIT " from a riposte); reset after use.
+var number_prefix: String = ""
+var number_big: bool = false
 
 func _ready() -> void:
 	add_to_group(&"hurtboxes")  # debug overlay
@@ -30,5 +33,7 @@ func take_hit(amount: float, source: Node = null, parryable: bool = true, hitbox
 	if health and amount > 0.0:
 		health.damage(amount)
 	if amount > 0.0:
-		DamageNumber.spawn(global_position, DamageNumber.format(amount), number_color, amount >= BIG_HIT)
+		DamageNumber.spawn(global_position, number_prefix + DamageNumber.format(amount), number_color, number_big or amount >= BIG_HIT)
+	number_prefix = ""
+	number_big = false
 	hit_taken.emit(amount, source)

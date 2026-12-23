@@ -1,8 +1,11 @@
 extends Area2D
-## A Health Shard lying in the world (design doc §8). Stand close and press
-## interact (E): the player owns one more shard, i.e. one more heal per
-## checkpoint reset. Taken for good: remembered in GameState.collected_pickups,
-## so it doesn't come back on rest, death or re-entering the room.
+## An item lying in the world. Stand close and press interact (E) to take it.
+## `item`: "shard" = a Health Shard (design doc §8): one more heal per
+## checkpoint reset. "stamina_draught" = one Stamina Draught (playtest 2).
+## Taken for good: remembered in GameState.collected_pickups, so it doesn't
+## come back on rest, death or re-entering the room.
+
+@export_enum("shard", "stamina_draught") var item: String = "shard"
 
 @onready var prompt: Label = $Prompt
 @onready var sprite: Polygon2D = $Sprite
@@ -14,6 +17,10 @@ func _ready() -> void:
 		queue_free()
 		return
 	prompt.visible = false
+	if item == "stamina_draught":
+		sprite.color = Color(0.55, 1.0, 0.75)
+		sprite.polygon = PackedVector2Array([Vector2(-2, -9), Vector2(2, -9), Vector2(2, -4), Vector2(6, 2), Vector2(4, 8), Vector2(-4, 8), Vector2(-6, 2), Vector2(-2, -4)])
+		prompt.text = "E: Take draught"
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
@@ -39,7 +46,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func pick_up() -> void:
 	GameState.collected_pickups[GameState.encounter_id(self)] = true
-	GameState.add_shard()
+	var text := "Health Shard"
+	if item == "stamina_draught":
+		GameState.add_draught()
+		text = "Stamina Draught"
+	else:
+		GameState.add_shard()
 	preload("res://scripts/combat/damage_number.gd").spawn(
-		global_position, "Health Shard", Color(0.5, 1.0, 0.55), true)
+		global_position, text, sprite.color, true)
 	queue_free()

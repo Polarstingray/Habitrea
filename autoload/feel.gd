@@ -14,6 +14,7 @@ const PRESETS := {
 	&"take_hit": [0.072, 5.0, 0.25],   ## player hit unguarded
 	&"block":    [0.032, 1.5, 0.10],
 	&"parry":    [0.112, 3.5, 0.20],
+	&"crit":     [0.10, 4.0, 0.20],    ## riposte: first hit after a parry
 	&"death":    [0.16, 7.0, 0.40],
 }
 

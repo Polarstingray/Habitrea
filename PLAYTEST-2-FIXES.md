@@ -116,7 +116,7 @@ Files: `scripts/areas/ambush_encounter.gd`, `scripts/areas/ambush_lever.gd`, `sc
 
 ## E. Player and items
 
-- [ ] **E1 Walk and sprint on Space** (`player.gd`)
+- [x] **E1 Walk and sprint on Space** (`player.gd`)
 - `move_speed` 160 becomes **128** (walk). New exports:
   - `sprint_speed` 160
   - `sprint_cost` 4 stamina per second (pauses regen like any spend)
@@ -126,9 +126,9 @@ Files: `scripts/areas/ambush_encounter.gd`, `scripts/areas/ambush_lever.gd`, `sc
 - `_record_buffer` changes accordingly. Roll speed (192) is now 1.5x walk.
 - Test: a 4-tick tap rolls; a 30-tick hold while moving moves at 160 and drains about 2 stamina. With no stamina it moves at 128.
 
-- [ ] **E2 Parry window** 6 → **5** frames.
+- [x] **E2 Parry window** 6 → **5** frames.
 
-- [ ] **E3 Parry crit (riposte)**
+- [x] **E3 Parry crit (riposte)**
 - `Enemy.open_riposte()` sets `_riposte_t` to the enemy's `parry_stun_time` (default 1.0). It is counted down in physics, skipping hitstop ticks.
 - The player calls it right after `source.on_parried()`.
 - Enemies install `hurtbox.damage_modifier`: while `_riposte_t > 0` and the source is the player, return the player's `crit_multiplier` (export, **2.0**) and consume the window. That is one crit per parry.
@@ -138,7 +138,7 @@ Files: `scripts/areas/ambush_encounter.gd`, `scripts/areas/ambush_lever.gd`, `sc
   - a pulsing gold "✦" above the enemy while the window is open
 - Test: parry a goblin, then land a light hit: 6 damage, and the next hit does 3.
 
-- [ ] **E4 Stamina Draught**
+- [x] **E4 Stamina Draught**
 - Placeholder name, merchant item later.
 - `GameState.stamina_draughts` (saved). It is not refilled on rest.
 - New action `use_stamina_item` on **G** (added in `tools/setup_project.gd` and `project.godot`). Using it is buffered like F: a 30-tick drink at 0.3x walk speed.

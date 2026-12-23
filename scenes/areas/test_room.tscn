@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/training_dummy.tscn" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="8"]
 [ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/areas/door.gd" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="pickup"]
 
 [sub_resource type="RectangleShape2D" id="WallH"]
 size = Vector2(640, 16)
@@ -186,6 +187,10 @@ position = Vector2(0, -110)
 
 [node name="DebugShapes" type="Node2D" parent="."]
 script = ExtResource("9")
+
+[node name="StaminaDraughtPickup" parent="." instance=ExtResource("pickup")]
+position = Vector2(-240, 140)
+item = "stamina_draught"
 
 [node name="DeathScreen" parent="." instance=ExtResource("7")]
 

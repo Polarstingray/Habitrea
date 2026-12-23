@@ -18,6 +18,7 @@ const ACTORS := {
 	"training_dummy": ["T", "Training Dummy"],
 	"checkpoint": ["C", "Checkpoint (Fragment of Light)"],
 	"shard_pickup": ["H", "Health Shard pickup"],
+	"stamina_draught": ["h", "Stamina Draught pickup"],
 	"ambush_lever": ["/", "Ambush lever (goblins pull it to shut the gates; break it after a clear)"],
 	"lost_currency_marker": ["L", "Lost currency"],
 	"player": ["P", "Player start"],
@@ -203,6 +204,8 @@ func _export(room: Node, name: String) -> void:
 	# Actors last so they sit on top.
 	for n in nodes:
 		var key: String = n.scene_file_path.get_file().get_basename()
+		if key == "shard_pickup" and n.get("item") == "stamina_draught":
+			key = "stamina_draught"
 		if n != room and ACTORS.has(key):
 			var a: Array = ACTORS[key]
 			_put(_xform(n).origin, a[0])

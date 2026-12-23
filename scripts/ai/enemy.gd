@@ -46,6 +46,11 @@ var _force_nav_t: float = 0.0
 ## overlapping enemies (and the player) push apart, heavier ones less.
 @export var push_mass: float = 1.0          ## goblins 1, orcs 3, king 6
 @export var separation_speed: float = 120.0 ## push at full overlap, px/s
+## Riposte (playtest 2): after the player parries this enemy, its stun is a
+## crit window: the player's first hit in it deals x their crit_multiplier.
+var _riposte_t: float = 0.0
+var _crit_mark: Polygon2D
+const CRIT_COLOR := Color(1.0, 0.82, 0.25)
 @export var stuck_check_time: float = 0.3  ## moving <25% of the intended distance this long = stuck
 @export var force_nav_time: float = 1.0
 
@@ -65,6 +70,9 @@ func _ready() -> void:
 	add_child(_dev_label)
 	DevMode.register(_dev_label)
 	_setup_nav_agent()
+	_build_crit_mark()
+	if not hurtbox.damage_modifier.is_valid():
+		hurtbox.damage_modifier = _riposte_modifier
 	for line in aggro_lines:
 		if line:
 			line.body_entered.connect(_on_aggro_line_entered)
@@ -138,6 +146,10 @@ func _physics_process(delta: float) -> void:
 	# vanish (the Mutated Goblin flurry did), and timers should freeze anyway.
 	if delta == 0.0:
 		return
+	if _riposte_t > 0.0:
+		_riposte_t -= delta
+		_crit_mark.visible = _riposte_t > 0.0 and not dead
+		_crit_mark.scale = Vector2.ONE * (1.0 + 0.25 * sin(_riposte_t * 18.0))
 	_player = get_tree().get_first_node_in_group(&"player")
 	if _player == null or dead:
 		return
@@ -268,6 +280,40 @@ func _clear_path_to(target: Vector2) -> bool:
 	var r := get_world_2d().direct_space_state.cast_motion(q)
 	return r.size() == 2 and r[0] >= 1.0
 
+## The player parried us: open the crit window for as long as the parry
+## stun lasts (subclasses' `parry_stun_time`, else 1 s).
+func open_riposte() -> void:
+	if dead:
+		return
+	var t = get(&"parry_stun_time")
+	_riposte_t = float(t) if t != null else 1.0
+	_crit_mark.visible = true
+
+## Hurtbox damage modifier: the first player hit in the window crits.
+func _riposte_modifier(_amount: float, source: Node, _parryable: bool) -> float:
+	if _riposte_t > 0.0 and source != null and source.is_in_group(&"player"):
+		_riposte_t = 0.0
+		_crit_mark.visible = false
+		hurtbox.number_color = CRIT_COLOR
+		hurtbox.number_prefix = "CRIT "
+		hurtbox.number_big = true
+		Feel.impact(&"crit")
+		var mult = source.get(&"crit_multiplier")
+		return float(mult) if mult != null else 2.0
+	hurtbox.number_color = Color.WHITE
+	return 1.0
+
+## Pulsing gold diamond over the head while the crit window is open
+## (shape + color, so it reads without color alone).
+func _build_crit_mark() -> void:
+	_crit_mark = Polygon2D.new()
+	_crit_mark.polygon = PackedVector2Array([Vector2(0, -5), Vector2(4, 0), Vector2(0, 5), Vector2(-4, 0)])
+	_crit_mark.color = CRIT_COLOR
+	_crit_mark.position = Vector2(0, -30 - _body_radius)
+	_crit_mark.z_index = 40
+	_crit_mark.visible = false
+	add_child(_crit_mark)
+
 ## Per-tick behaviour. Set `velocity` here; the base calls move_and_slide().
 ## `to_player` is the vector from this enemy to the player.
 func _think(_delta: float, _to_player: Vector2) -> void:
@@ -292,6 +338,8 @@ func _on_reset() -> void:
 func _die() -> void:
 	dead = true
 	velocity = Vector2.ZERO
+	_riposte_t = 0.0
+	_crit_mark.visible = false
 	_on_death()
 	GameState.currency += reward
 	if _persists():

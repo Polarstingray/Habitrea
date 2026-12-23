@@ -314,6 +314,10 @@ position = Vector2(172, 28)
 [node name="ShardPickup" parent="." instance=ExtResource("shard")]
 position = Vector2(92, 344)
 
+[node name="StaminaDraughtPickup" parent="." instance=ExtResource("shard")]
+position = Vector2(470, 108)
+item = "stamina_draught"
+
 [node name="NorthDrunkGoblin1" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("drunk")]
 aggro_lines = [NodePath("../DividerLine"), NodePath("../EastOpeningLine")]
 position = Vector2(380, 40)

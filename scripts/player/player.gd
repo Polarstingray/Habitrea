@@ -6,9 +6,15 @@ extends CharacterBody2D
 
 signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
+signal draught_changed(active: bool)  ## Stamina Draught boost started / ran out
 
-@export var move_speed: float = 5.0 * 32.0  ## 5 units/sec, 1 unit = 32 px
-## Roll speed = roll_distance * 60 / roll_frames = 192 px/s, only 1.2x walking
+@export var move_speed: float = 4.0 * 32.0  ## walk: 4 units/sec, 1 unit = 32 px (playtest 2: was 5)
+## Sprint (playtest 2): hold Space while moving. A tap (released before
+## sprint_hold_frames) rolls instead, on release.
+@export var sprint_speed: float = 5.0 * 32.0  ## the old walk speed
+@export var sprint_cost: float = 4.0          ## stamina per second; pauses regen like any spend
+@export var sprint_hold_frames: int = 10      ## Space held this long = sprint, shorter = roll
+## Roll speed = roll_distance * 60 / roll_frames = 192 px/s, 1.5x walking
 ## speed: the roll's real advantage is its i-frames, not ground covered.
 @export var roll_distance: float = 2.4 * 32.0
 @export var roll_frames: int = 24           ## whole roll duration (0.4 s)
@@ -30,9 +36,10 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var block_cost: float = 1.0        ## spent when the guard is raised
 @export var block_reduction: float = 0.4   ## normal block: 40% less damage
 @export var parry_reduction: float = 1.0   ## perfect block: 80-100% (design doc §5)
-@export var parry_frames: int = 6          ## perfect-block window after raising the guard
+@export var parry_frames: int = 5          ## perfect-block window after raising the guard (playtest 2: was 6)
 @export var block_move_mult: float = 0.5
 @export var block_pushback: float = 80.0
+@export var crit_multiplier: float = 2.0  ## riposte: first hit on an enemy you just parried
 
 @export var iframe_alpha: float = 0.45     ## i-frame tell: see-through + afterimages
 @export var ghost_every: int = 3           ## ticks between afterimages during i-frames
@@ -69,9 +76,21 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var heal_frames: int = 40        ## whole use animation, 0.67s
 @export var heal_apply_frame: int = 24   ## HP comes back here; a hit before it wastes the charge
 @export var heal_move_mult: float = 0.3  ## slow walk while using
+@export_group("Stamina Draught")
+@export var draught_frames: int = 30        ## drink animation, 0.5s
+@export var draught_apply_frame: int = 18   ## boost starts here; a hit before it wastes the draught
+@export var draught_time: float = 20.0      ## boost length, sec (a new draught restarts it)
+@export var draught_regen_mult: float = 2.5 ## stamina regen x this while boosted
+@export var draught_delay_mult: float = 0.4 ## regen delay x this while boosted
 @export_group("")
 
 var stamina: float
+var _drink_tick: int = 0   ## ticks left drinking a Stamina Draught; 0 = not drinking
+var drinking: bool:
+	get: return _drink_tick > 0
+var _boost_t: float = 0.0  ## Stamina Draught boost left, sec
+var boosted: bool:
+	get: return _boost_t > 0.0
 var _heal_tick: int = 0    ## ticks left in the Health Shard use; 0 = not healing
 var healing: bool:
 	get: return _heal_tick > 0
@@ -94,6 +113,9 @@ var _hit_kind: StringName = &""  ## set by the damage modifier: parry / block / 
 var _buffered: StringName = &""   ## single-slot buffer, latest press wins
 var _buffer_tick: int = 0
 var _was_blocking: bool = false
+var _space_hold: int = -1       ## ticks Space has been held; -1 = up
+var _sprint_locked: bool = false  ## ran dry: no sprint until Space is pressed again
+var sprinting: bool = false
 const GUARD_TINT := Color(0.6, 0.8, 1.0)
 const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
 const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
@@ -133,6 +155,7 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	_unstick_move_actions()
+	_track_space()
 	if delta == 0.0:
 		_record_buffer()  # but don't eat presses made during the freeze
 		return
@@ -160,9 +183,21 @@ func _physics_process(delta: float) -> void:
 			_drop_guard()
 			velocity = dir * move_speed * heal_move_mult
 			_process_heal()
+		elif drinking:
+			_drop_guard()
+			velocity = dir * move_speed * heal_move_mult
+			_process_drink()
 		else:
 			_update_guard()
-			velocity = dir * move_speed * (block_move_mult if blocking else 1.0)
+			var speed := move_speed * (block_move_mult if blocking else 1.0)
+			sprinting = _space_hold >= sprint_hold_frames and dir != Vector2.ZERO \
+					and not blocking and not _sprint_locked and stamina > 0.0
+			if sprinting:
+				speed = sprint_speed
+				_spend(sprint_cost * delta)
+				if stamina <= 0.0:
+					_sprint_locked = true
+			velocity = dir * speed
 			if _wants("dodge") and stamina >= roll_cost:
 				_drop_guard()
 				_clear_buffer()
@@ -183,6 +218,10 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_heal_tick = heal_frames
+			elif _wants("use_stamina_item") and GameState.use_draught():
+				_drop_guard()
+				_clear_buffer()
+				_drink_tick = draught_frames
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
 	if not rolling:
@@ -248,10 +287,27 @@ func _enemy_push() -> Vector2:
 ## action ends (roll / attack recovery) instead of being eaten.
 func _record_buffer() -> void:
 	# Shift+LMB also matches attack_light; heavy comes later so it wins.
-	for action: StringName in [&"dodge", &"attack_light", &"attack_heavy", &"block", &"use_item", &"debug_smite"]:
+	# Dodge isn't here: Space rolls on a short release (_track_space).
+	for action: StringName in [&"attack_light", &"attack_heavy", &"block", &"use_item", &"use_stamina_item", &"debug_smite"]:
 		if Input.is_action_just_pressed(action):
 			_buffered = action
 			_buffer_tick = buffer_frames
+
+## Space: tap = roll (fires on release, through the buffer), hold = sprint.
+## Tracked every tick, hitstop and stagger included, so a hold isn't lost.
+func _track_space() -> void:
+	if Input.is_action_just_pressed("dodge"):
+		_space_hold = 0
+		_sprint_locked = false
+	elif _space_hold >= 0 and Input.is_action_pressed("dodge"):
+		_space_hold += 1
+	if _space_hold >= 0 and not Input.is_action_pressed("dodge"):
+		if _space_hold < sprint_hold_frames:
+			_buffered = &"dodge"
+			_buffer_tick = buffer_frames
+		_space_hold = -1
+	if _space_hold < sprint_hold_frames:
+		sprinting = false
 
 func _wants(action: StringName) -> bool:
 	return _buffered == action and _buffer_tick > 0
@@ -404,9 +460,29 @@ func _process_heal() -> void:
 	if _heal_tick == 0:
 		_end_heal()
 
+## Ends a Health Shard use or a Stamina Draught drink (whichever is running).
 func _end_heal() -> void:
 	_heal_tick = 0
+	_drink_tick = 0
 	sprite.scale = Vector2.ONE
+
+## Stamina Draught: already spent from the inventory. Tips back (shape tell),
+## and the regen boost starts at draught_apply_frame.
+func _process_drink() -> void:
+	var elapsed := draught_frames - _drink_tick
+	if elapsed < draught_apply_frame:
+		sprite.scale = Vector2(1.0 - 0.1 * float(elapsed) / draught_apply_frame, 1.0 + 0.1 * float(elapsed) / draught_apply_frame)
+	elif elapsed == draught_apply_frame:
+		sprite.scale = Vector2.ONE
+		var was := boosted
+		_boost_t = draught_time
+		_regen_timer = minf(_regen_timer, regen_delay * draught_delay_mult)
+		DamageNumber.spawn(global_position, "Stamina+", Color(0.55, 1.0, 0.75), true)
+		if not was:
+			draught_changed.emit(true)
+	_drink_tick -= 1
+	if _drink_tick == 0:
+		_end_heal()
 
 func _on_attack_landed(_target: Hurtbox) -> void:
 	Feel.impact(&"heavy_hit" if _attack_kind == &"heavy" else &"land_hit")
@@ -430,14 +506,19 @@ func _show_swing(on: bool) -> void:
 
 func _spend(amount: float) -> void:
 	stamina = max(stamina - amount, 0.0)
-	_regen_timer = regen_delay
+	_regen_timer = regen_delay * (draught_delay_mult if boosted else 1.0)
 	stamina_changed.emit(stamina, max_stamina)
 
 func _regen(delta: float) -> void:
+	if _boost_t > 0.0:
+		_boost_t -= delta
+		if _boost_t <= 0.0:
+			_boost_t = 0.0
+			draught_changed.emit(false)
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
-		stamina = min(stamina + stamina_regen * delta, max_stamina)
+		stamina = min(stamina + stamina_regen * (draught_regen_mult if boosted else 1.0) * delta, max_stamina)
 		stamina_changed.emit(stamina, max_stamina)
 
 func _on_hit_taken(_amount: float, source: Node) -> void:
@@ -479,6 +560,8 @@ func _on_guarded(perfect: bool, source: Node) -> void:
 	if perfect:
 		if source and source.has_method("on_parried"):
 			source.on_parried()
+		if source and source.has_method("open_riposte"):
+			source.open_riposte()
 		parried.emit(source)
 		DamageNumber.spawn(global_position, "PARRY", Color(0.6, 0.9, 1.0), true)
 		sprite.modulate = Color(1.5, 2.0, 3.0)
@@ -511,6 +594,14 @@ func respawn(pos: Vector2) -> void:
 	health.reset()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
+	set_boost(0.0)
+
+## Stamina Draught boost with `t` seconds left (carried through a door).
+func set_boost(t: float) -> void:
+	var was := boosted
+	_boost_t = t
+	if boosted != was:
+		draught_changed.emit(boosted)
 
 ## Checkpoint rest: full heal and stamina.
 func rest() -> void:
