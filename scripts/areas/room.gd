@@ -59,14 +59,14 @@ func _ready() -> void:
 	player.health.died.connect(_on_player_died)
 	_spawn_marker()
 
-## Launched from a save: stand at the Fragment with `id` in this room, not
+## Launched from a save, or travelled here: stand at the Fragment with `id` in this room, not
 ## at the saved position (Fragments move when a level is rebuilt).
 func _snap_to_checkpoint(id: StringName) -> void:
 	if id == &"":
 		return
 	for n in get_children():
 		if n.get_script() == CHECKPOINT_SCRIPT and n.id == id:
-			player.global_position = n.global_position + Vector2(0, 28)
+			player.global_position = n.global_position + CHECKPOINT_SCRIPT.STAND_OFFSET
 			GameState.checkpoint_pos = player.global_position
 			return
 

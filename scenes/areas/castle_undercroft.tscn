@@ -1,16 +1,17 @@
-[gd_scene load_steps=50 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r3"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r4"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
-[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r6"]
-[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r7"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r8"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r9"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r10"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r6"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r7"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r8"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r9"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r12"]
 
 [sub_resource type="RectangleShape2D" id="Rect_48_48"]
 size = Vector2(48, 48)
@@ -127,7 +128,7 @@ size = Vector2(120, 40)
 size = Vector2(140, 40)
 
 [node name="CastleUndercroft" type="Node2D"]
-script = ExtResource("r8")
+script = ExtResource("r9")
 
 [node name="GuardPostFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -1071,7 +1072,12 @@ position = Vector2(-1704, -3752)
 [node name="CaskGoblin4" parent="." instance=ExtResource("r2")]
 position = Vector2(-1304, -3608)
 
-[node name="StaminaDraught" parent="." instance=ExtResource("r6")]
+[node name="FragmentVault" parent="." instance=ExtResource("r6")]
+position = Vector2(-1496, -2832)
+id = &"castle_fragment_vault"
+display_name = "Flooded Vault"
+
+[node name="StaminaDraught" parent="." instance=ExtResource("r7")]
 position = Vector2(-1888, -2840)
 item = "stamina_draught"
 
@@ -1079,7 +1085,7 @@ item = "stamina_draught"
 position = Vector2(-544, -3328)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r7")
+script = ExtResource("r8")
 target_scene = "res://scenes/areas/castle_ground.tscn"
 target_spawn = Vector2(-448, -3240)
 label_text = "Castle"
@@ -1091,7 +1097,7 @@ shape = SubResource("Rect_48_48")
 position = Vector2(-704, -3700)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r7")
+script = ExtResource("r8")
 target_scene = "res://scenes/areas/castle_west.tscn"
 target_spawn = Vector2(-760, -3700)
 label_text = "West wing"
@@ -1103,7 +1109,7 @@ shape = SubResource("Rect_48_16")
 position = Vector2(-1552, -2662)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r7")
+script = ExtResource("r8")
 target_scene = "res://scenes/areas/west_grounds.tscn"
 target_spawn = Vector2(-1552, -2540)
 label_text = "Graveyard"
@@ -1114,9 +1120,9 @@ lock_id = "mausoleum"
 shape = SubResource("Rect_96_12")
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r9")
+script = ExtResource("r10")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r10")]
+[node name="DeathScreen" parent="." instance=ExtResource("r11")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r11")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r12")]
 player = NodePath("../Player")

@@ -796,6 +796,7 @@ position = Vector2(0, -2690)
 [node name="FragmentGate" parent="." instance=ExtResource("r2")]
 position = Vector2(96, -2720)
 id = &"castle_fragment_gate"
+display_name = "Gatehouse Hall"
 
 [node name="CourtyardDoor" type="Area2D" parent="."]
 position = Vector2(0, -2630)

@@ -389,7 +389,7 @@ func _toggle_button(text: String, group: ButtonGroup, pressed: bool) -> Button:
 
 func _build_game_page() -> void:
 	var info := Label.new()
-	info.text = "Reset game progress: currency, checkpoint, Health Shards, items, pickups,\nbeaten bosses, broken levers and the lost-currency drop. Your tasks are kept."
+	info.text = "Reset game progress: currency, checkpoint, Fragments found, Health Shards, items,\npickups, beaten bosses, broken levers and the lost-currency drop. Your tasks are kept."
 	_game_page.add_child(info)
 	var btn := Button.new()
 	btn.text = "Reset game progress"

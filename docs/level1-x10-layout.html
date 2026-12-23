@@ -165,7 +165,7 @@ footer{height:48px}
 <tr><td>Ramparts</td><td>West: 3 drunk, crossbow in the tower · gatehouse 2 orcs · east: 2 drunk, 2 mutated, 2 crossbow</td><td>Loot in the north-west tower</td></tr>
 <tr><td>Royal cloister</td><td>2 orcs · 2 mutated · 2 crossbow (one aggro zone)</td><td></td></tr>
 <tr><td>Royal corridor</td><td>None, on purpose</td><td>Winch for the portcullis · Fragment 2 in the antechamber</td></tr>
-<tr><td>Undercroft</td><td>Guard post 2 drunk + crossbow · cells 2 drunk + mutated · pit chamber 2 orcs + mutated · sewer 2 drunk · cask hall 2 drunk + 2 mutated</td><td>Loot spot · Stamina Draught (flooded vault niche) · mausoleum ladder</td></tr>
+<tr><td>Undercroft</td><td>Guard post 2 drunk + crossbow · cells 2 drunk + mutated · pit chamber 2 orcs + mutated · sewer 2 drunk · cask hall 2 drunk + 2 mutated</td><td>Loot spot · Flooded Vault Fragment · Stamina Draught (flooded vault niche) · mausoleum ladder</td></tr>
 </tbody>
 </table>
 </div>
@@ -188,7 +188,7 @@ footer{height:48px}
 <li><b>"Rooms should be doors to larger rooms."</b> G1 opens into the west wing, G2 into the east wing, G3 has stairs down to the undercroft. Upstairs, the west ring leads to the library and the north ring to the ramparts. G4 and the four upper rooms stay rooms.</li>
 <li><b>"10 times as big."</b> Measured as floor area across all floors: <span id="areanote"></span>.</li>
 <li><b>Arming Sword</b> moves from U1 to the east-wing armory, a side room on the key route, so most players pick it up before the king (your phase 1 note). U1 keeps its orc and gets a loot spot.</li>
-<li><b>One new Fragment</b>, in the gatehouse hall just inside the castle. Without it, a death on the ramparts would mean walking back from the tutorial.</li>
+<li><b>Two new Fragments</b>. One is in the gatehouse hall just inside the castle: without it, a death on the ramparts would mean walking back from the tutorial. The other is in the flooded vault, by the ladder up to the mausoleum.</li>
 <li><b>Outdoors is now three scenes</b> (courtyard, east grounds, west grounds) joined by archway doors, so each one bakes its navmesh at a sensible size.</li>
 </ul>
 </section>
@@ -311,7 +311,7 @@ function drawLevel(svg,F,opt){
    [`${mmss(S.old_route/96)} → <em>${mmss(S.new_route/96)}</em>`,`minutes of walking from the start to the fog gate, no fights (${Math.round(S.old_route).toLocaleString()} → ${Math.round(S.new_route).toLocaleString()} px at 96 px/s)`],
    [`47 → <em>${nfoes}</em>`,'enemies, ambush spawns included'],
    ['5 → <em>12</em>','scenes, arena included'],
-   ['2 → <em>3</em>','Fragments of Light'],
+   ['2 → <em>4</em>','Fragments of Light'],
    ['0 → <em>1</em>','Stamina Draught, hidden; Health Shards stay at 3']
   ];
   document.getElementById('stats').innerHTML=items.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
@@ -409,6 +409,8 @@ function drawLevel(svg,F,opt){
   const g=svg.lastChild;
   el('line',{x1:-1888,y1:-2840,x2:-1990,y2:-2620,stroke:'#b3ada2','stroke-width':3},g);
   text(g,-1990,-2604,'Stamina Draught',36,'start');
+  el('circle',{cx:-1496,cy:-2832,r:18,fill:C.fire,stroke:'#ffd08a','stroke-width':2},g);
+  text(g,-1440,-2820,'Fragment',30,'start');
   text(g,-1480,-2650,'ladder to the mausoleum',30,'start','#d7d0c3',400);
 }
 

@@ -563,6 +563,7 @@ aggro_zone = NodePath("../CloisterZone")
 [node name="Fragment2" parent="." instance=ExtResource("r8")]
 position = Vector2(128, -5072)
 id = &"castle_fragment_2"
+display_name = "Royal Antechamber"
 
 [node name="BossFogGate" parent="." instance=ExtResource("r9")]
 position = Vector2(0, -5128)

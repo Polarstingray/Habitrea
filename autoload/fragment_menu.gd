@@ -3,9 +3,11 @@ extends CanvasLayer
 ## Light (checkpoint.gd calls `open(self)`). Pauses the game while open, and
 ## no other menu can open over it. Mouse, or arrows / Tab and Enter / Space;
 ## Esc goes back a page, then closes.
-##  - Main page: Level Up, Travel (placeholder), Leave.
+##  - Main page: Level Up, Travel, Leave.
 ##  - Level Up: stage points with + / -, then Confirm pays and saves. Cancel,
 ##    Esc or leaving discards them.
+##  - Travel: the Fragments rested at so far. Picking one is a rest there
+##    (GameState.travel_to_fragment). The list is data/fragments.gd.
 ## To add a page: build a Control, `_add_page(id, control, on_show)` in
 ## `_build`, and open it with `show_page(id)`. `fragment_id` is the Fragment
 ## being rested at. The numbers live in the Stats autoload.
@@ -16,6 +18,7 @@ const RED := Color(1, 0.45, 0.45)
 const DIM := Color(1, 1, 1, 0.5)
 const MAIN := &"main"
 const LEVEL_UP := &"level_up"
+const TRAVEL := &"travel"
 
 var is_open: bool = false
 var fragment_id: StringName = &""  ## which Fragment opened the menu ("" when closed)
@@ -27,6 +30,7 @@ var _root: Control
 var _content: VBoxContainer
 var _pages: Dictionary = {}  ## id -> {"root": Control, "on_show": Callable}
 var _travel_btn: Button
+var _title: Label
 
 var _level_label: Label
 var _currency_label: Label
@@ -35,6 +39,10 @@ var _weapon_label: Label
 var _rows: Dictionary = {}  ## attribute -> {"value", "now", "after": Label, "minus", "plus": Button}
 var _confirm_btn: Button
 var _dev_btn: Button
+
+var _travel_list: VBoxContainer
+var _travel_hint: Label
+var _travel_dev_btn: Button
 
 func _ready() -> void:
 	layer = 45
@@ -66,6 +74,7 @@ func open(fragment: Node) -> bool:
 		InventoryMenu.close()
 	_fragment = fragment
 	fragment_id = fragment.id
+	_title.text = fragment.display_name.to_upper() if fragment.display_name != "" else "FRAGMENT OF LIGHT"
 	is_open = true
 	_root.visible = true
 	get_tree().paused = true
@@ -170,6 +179,37 @@ func _damage_text(weapon: Resource, heavy: bool) -> String:
 	var after := "%.1f" % Stats.weapon_damage(weapon, heavy, staged)
 	return now if now == after else "%s → %s" % [now, after]
 
+# --- travel ----------------------------------------------------------------
+
+## Rest at another discovered Fragment. False, with the menu still open, if
+## `id` is this one or can't be travelled to.
+func travel(id: StringName) -> bool:
+	if not is_open or id == fragment_id or id not in GameState.travel_destinations():
+		return false
+	close()  # unpauses; the room changes before it runs another frame
+	return GameState.travel_to_fragment(id)
+
+func _on_travel_shown() -> void:
+	_travel_dev_btn.visible = DevMode.enabled
+	for row in _travel_list.get_children():
+		row.free()  # not queue_free: focus could land on a dying button
+	var others := 0
+	for id: StringName in GameState.travel_destinations():
+		var here := id == fragment_id
+		var fragment_name: String = GameState.FRAGMENTS.ALL[id].name
+		var b := _button(fragment_name + ("  (you are here)" if here else ""), travel.bind(id))
+		b.disabled = here
+		_travel_list.add_child(b)
+		others += int(not here)
+	_travel_hint.text = "Travelling rests you there: enemies return." if others \
+			else "Rest at other Fragments to travel to them."
+
+## TESTING ONLY (dev mode).
+func _dev_unlock_fragments() -> void:
+	for id in GameState.FRAGMENTS.ALL:
+		GameState.discovered_fragments[id] = true
+	show_page(TRAVEL)
+
 # --- UI construction -------------------------------------------------------
 
 func _build() -> void:
@@ -203,10 +243,9 @@ func _build() -> void:
 
 	var header := HBoxContainer.new()
 	_content.add_child(header)
-	var title := Label.new()
-	title.text = "FRAGMENT OF LIGHT"
-	title.add_theme_font_size_override("font_size", 12)
-	header.add_child(title)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 12)
+	header.add_child(_title)
 	header.add_child(_spacer())
 	var hint := Label.new()
 	hint.text = "    Esc to go back"
@@ -215,6 +254,7 @@ func _build() -> void:
 
 	_add_page(MAIN, _build_main())
 	_add_page(LEVEL_UP, _build_level_up(), _on_level_up_shown)
+	_add_page(TRAVEL, _build_travel(), _on_travel_shown)
 
 ## `on_show` runs each time the page opens, before it takes focus.
 func _add_page(id: StringName, control: Control, on_show: Callable = Callable()) -> void:
@@ -226,9 +266,7 @@ func _build_main() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	box.add_child(_button("Level Up", show_page.bind(LEVEL_UP)))
-	_travel_btn = _button("Travel", Callable())  # placeholder until Task 3
-	_travel_btn.disabled = true
-	_travel_btn.tooltip_text = "Not available yet"
+	_travel_btn = _button("Travel", show_page.bind(TRAVEL))
 	box.add_child(_travel_btn)
 	box.add_child(_button("Leave", close))
 	return box
@@ -279,6 +317,23 @@ func _build_level_up() -> Control:
 	actions.add_child(_spacer())
 	_dev_btn = _button("DEV: +1000 currency", func(): GameState.currency += 1000)
 	actions.add_child(_dev_btn)
+	return box
+
+func _build_travel() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_travel_list = VBoxContainer.new()
+	_travel_list.add_theme_constant_override("separation", 4)
+	box.add_child(_travel_list)
+	_travel_hint = Label.new()
+	_travel_hint.modulate = DIM
+	box.add_child(_travel_hint)
+	var actions := HBoxContainer.new()
+	box.add_child(actions)
+	actions.add_child(_button("Back", back))
+	actions.add_child(_spacer())
+	_travel_dev_btn = _button("DEV: unlock all Fragments", _dev_unlock_fragments)
+	actions.add_child(_travel_dev_btn)
 	return box
 
 func _on_level_up_shown() -> void:

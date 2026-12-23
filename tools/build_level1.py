@@ -6,7 +6,8 @@
 Writes the 11 level 1 scenes in scenes/areas/: castle_courtyard,
 east_grounds, west_grounds, castle_ground, castle_west, castle_east,
 castle_upper, castle_library, castle_ramparts, royal_corridor and
-castle_undercroft. Rerunning overwrites them, so change the layout here
+castle_undercroft. Also writes data/fragments.gd, the travel menu's table of
+Fragments (id -> name, scene, position). Rerunning overwrites them, so change the layout here
 rather than in the editor (or stop using this script once you start
 hand-editing the scenes). Reference picture: docs/level1-x10-layout.html.
 Coordinates are world pixels, north up (y negative), the same numbers as the
@@ -15,7 +16,8 @@ diagram, shared by every scene (doors line up across scenes).
 Checks before it exits: every door, enemy, pickup, lever and ambush spawn
 must be reachable on foot from the room's player start, and every door's
 spawn must land on reachable floor in its target, clear of that room's
-doors. It prints PROBLEMS and exits 1 otherwise. Headless runtime checks:
+doors. The same goes for the spot below each Fragment where travel and
+respawn put the player. It prints PROBLEMS and exits 1 otherwise. Headless runtime checks:
 tools/test_level1.gd.
 
 How a room is described:
@@ -235,10 +237,14 @@ class Room:
         for k, yy in enumerate(range(y + 8, y + h, 12)):
             self.deco("%sStep%d" % (name, k), (0.18, 0.17, 0.15), rect_pts(x, yy, w, 2))
 
-    def checkpoint(self, name, x, y, cid):
+    def checkpoint(self, name, x, y, cid, title):
+        """A Fragment of Light. `title` is its name in the travel menu; the
+        id is saved, so don't rename it."""
         self.add(node(name, parent=".", instance=self.res(AREAS + "checkpoint.tscn"),
-                      props={"position": v2(x, y), "id": '&"%s"' % cid}))
+                      props={"position": v2(x, y), "id": '&"%s"' % cid,
+                             "display_name": '"%s"' % title}))
         self.pois.append((name, x, y))
+        FRAGMENTS.append((self.file, cid, title, x, y))
 
     def shard(self, name, x, y):
         self.add(node(name, parent=".", instance=self.res(AREAS + "shard_pickup.tscn"), props={"position": v2(x, y)}))
@@ -394,6 +400,7 @@ class Room:
 
 
 DOORS = []     # (file, name, x, y, w, h, target, spawn) for the cross-scene check
+FRAGMENTS = []  # (file, id, title, x, y), in travel menu order
 REACH = {}     # file -> (reached cells, floor owner)
 PROBLEMS = []
 
@@ -529,7 +536,7 @@ def courtyard():
     r.enemy("TutorialGoblin3", DRUNK, -48, -1112)
     r.enemy("TutorialGoblin4", DRUNK, 40, -1144)
     r.enemy("TutorialGoblin5", DRUNK, 0, -1192)
-    r.checkpoint("Fragment1", 0, -1424, "castle_fragment_1")
+    r.checkpoint("Fragment1", 0, -1424, "castle_fragment_1", "Courtyard Crossroads")
 
     # East courtyard.
     for i, (x, y) in enumerate([(384, -1480), (424, -1640), (560, -1600), (608, -1424)]):
@@ -722,7 +729,7 @@ def ground():
             r.deco("Banner%d_%d" % (-x, -y), (0.55, 0.12, 0.1), rect_pts(x, y, 8, 32))
 
     add_player(r, 0, -2690)
-    r.checkpoint("FragmentGate", 96, -2720, "castle_fragment_gate")
+    r.checkpoint("FragmentGate", 96, -2720, "castle_fragment_gate", "Gatehouse Hall")
     r.door("CourtyardDoor", 0, -2630, 128, 12, "castle_courtyard", (0, -2500), "Courtyard")
     r.door("WestWingDoor", -538, -2960, 12, 96, "castle_west", (-680, -2952), "West wing")
     r.door("EastWingDoor", 538, -2960, 12, 96, "castle_east", (690, -2952), "East wing")
@@ -984,7 +991,7 @@ def royal():
     zoned(r, "CloisterZone", (448, -5056, 1216, 640), [
         ("CloisterOrcA", ORC, 864, -4896), ("CloisterOrcB", ORC, 1256, -4896), ("CloisterMutatedA", MUTATED, 760, -4560),
         ("CloisterMutatedB", MUTATED, 1360, -4560), ("CloisterCrossbowA", CROSSBOW, 520, -5000), ("CloisterCrossbowB", CROSSBOW, 1600, -5000)])
-    r.checkpoint("Fragment2", 128, -5072, "castle_fragment_2")
+    r.checkpoint("Fragment2", 128, -5072, "castle_fragment_2", "Royal Antechamber")
     r.add(node("BossFogGate", parent=".", instance=r.res(AREAS + "fog_gate.tscn"), props={
         "position": v2(0, -5128), "target_scene": '"res://scenes/areas/orc_king_arena.tscn"',
         "target_spawn": v2(0, -32), "boss_id": '&"fallen_orc_king"', "label_text": '"Fallen Orc King"',
@@ -998,7 +1005,7 @@ def royal():
 # Scene 11: undercroft (optional), under the keep and the west wing. Guard
 # post (stairs from G3), cells (the locked-up NPC goes in the north-east
 # one later), pit chamber, sewer (stairs up to the scullery), cask hall,
-# flooded vault with the level's one Stamina Draught in a niche, and the
+# flooded vault (Fragment) with the level's one Stamina Draught in a niche, and the
 # ladder up to the graveyard mausoleum (the bar is on this side).
 # ---------------------------------------------------------------------------
 def undercroft():
@@ -1045,6 +1052,8 @@ def undercroft():
     enemies(r, "Pit", [("O", -424, -3560), ("O", 424, -3560), ("M", 0, -3504)])
     enemies(r, "Sewer", [("g", -1000, -3600), ("g", -800, -3600)])
     enemies(r, "Cask", [("M", -1504, -3496), ("M", -1360, -3336), ("g", -1704, -3752), ("g", -1304, -3608)])
+    # East of the cask, clear of the ladder's arrival spot (-1552, -2790).
+    r.checkpoint("FragmentVault", -1496, -2832, "castle_fragment_vault", "Flooded Vault")
     r.item("StaminaDraught", -1888, -2840, "stamina_draught")
 
     r.door("KeepStairsDoor", -544, -3328, 48, 48, "castle_ground", (-448, -3240), "Castle")
@@ -1070,6 +1079,44 @@ def check_doors():
                 PROBLEMS.append("%s/%s: spawn %s is within 24 px of %s/%s" % (f, name, spawn, f2, n2))
 
 
+REST_OFFSET = 28  # the player stands this far below a Fragment (checkpoint.gd)
+
+
+def check_fragments():
+    """Fragment ids are unique, and the spot where the player appears is
+    reached floor, clear of doors."""
+    ids = [f[1] for f in FRAGMENTS]
+    for cid in sorted(set(ids)):
+        if ids.count(cid) > 1:
+            PROBLEMS.append("Fragment id %s is used %d times" % (cid, ids.count(cid)))
+    for f, cid, _title, x, y in FRAGMENTS:
+        y += REST_OFFSET
+        if (int(x // CELL), int(y // CELL)) not in REACH[f][0]:
+            PROBLEMS.append("%s/%s: the player would appear at (%s, %s), not reachable floor" % (f, cid, x, y))
+        for f2, n2, x2, y2, w2, h2, _t, _s in DOORS:
+            if f2 == f and abs(x - x2) < w2 / 2 + 24 and abs(y - y2) < h2 / 2 + 24:
+                PROBLEMS.append("%s/%s: the player would appear within 24 px of %s" % (f, cid, n2))
+
+
+def write_fragments():
+    """The travel registry, from the checkpoints placed above."""
+    path = os.path.join(ROOT, "data", "fragments.gd")
+    out = ["extends RefCounted",
+           "## GENERATED by tools/build_level1.py: don't edit, rerun the script.",
+           "## Fragments you can travel to, in menu order. `pos` is the Fragment itself,",
+           "## `spawn` is where the player stands.",
+           "## Rooms the script doesn't build (test_room, ambush_room) aren't listed:",
+           "## you can rest there but not travel there.", "",
+           "const ALL: Dictionary = {"]
+    for f, cid, title, x, y in FRAGMENTS:
+        out.append('\t&"%s": {"name": "%s", "scene": "%s%s.tscn", "pos": %s, "spawn": %s},'
+                   % (cid, title, AREAS, f, v2(x, y), v2(x, y + REST_OFFSET)))
+    out.append("}")
+    with open(path, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+    print("wrote", path, "(%d Fragments)" % len(FRAGMENTS))
+
+
 if __name__ == "__main__":
     courtyard()
     east_grounds()
@@ -1083,6 +1130,8 @@ if __name__ == "__main__":
     royal()
     undercroft()
     check_doors()
+    check_fragments()
+    write_fragments()
     if PROBLEMS:
         print("\nPROBLEMS:")
         for p in PROBLEMS:

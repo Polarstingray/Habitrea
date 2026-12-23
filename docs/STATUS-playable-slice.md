@@ -2,6 +2,22 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 3, waypoint travel between Fragments (headless-verified, untested by hand)
+
+**Built**
+- Resting at a Fragment discovers it (`GameState.discovered_fragments`, saved, cleared by reset progress). Old saves count the Fragment they last rested at as discovered.
+- Fragment menu, Travel page: lists the discovered Fragments with the current one marked. Picking one is a rest there: full HP and stamina, world respawned, checkpoint set, saved. A running draught boost ends. The lost-currency drop stays where it is. The menu title is now the Fragment's name.
+- 4th Fragment, "Flooded Vault" (`castle_fragment_vault`), at (-1496, -2832) in the undercroft. The spec's spot, about (-1552, -2830), is inside a cask rack, so it stands just east of that rack.
+- Names: Courtyard Crossroads, Gatehouse Hall, Royal Antechamber, Flooded Vault. Change them in the `r.checkpoint(...)` calls in `tools/build_level1.py`; the ids are saved, so leave those.
+- `tools/build_level1.py` writes `data/fragments.gd`, the table travel uses. It also fails if an id is used twice, or if the player would appear off reachable floor or next to a door.
+- `test_room` and `ambush_room` aren't built by that script, so their Fragments aren't in the table: you can rest there and travel away, but not travel to them.
+- Dev mode: "unlock all Fragments" on the Travel page. Turn on F3 before resting.
+- `levels/castle_undercroft.txt` and `docs/level1-x10-layout.html` show the new Fragment.
+
+**Verified headless:** `tools/test_travel.gd` (new), `tools/test_fragment_menu.gd`, `tools/test_stats.gd`, `tools/test_level1.gd`, `tools/build_level1.py`.
+
+**Untested by hand:** how the Travel page and the vault Fragment look, mouse clicks on the list. No test covers fog gates or an unbeaten boss after travelling; they should start fresh because the scene is loaded again.
+
 ## 2026-12-23: Task 2, Fragment menu and level-up screen (headless-verified, untested by hand)
 
 **Built**

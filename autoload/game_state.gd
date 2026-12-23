@@ -6,6 +6,8 @@ signal currency_changed(amount: int)
 ## Death respawn or checkpoint rest: the world comes back (cleared ambushes re-arm).
 signal world_reset
 
+const FRAGMENTS := preload("res://data/fragments.gd")  ## where each one is (generated)
+
 var currency: int = 0:
 	set(v):
 		currency = max(v, 0)
@@ -15,6 +17,11 @@ var last_checkpoint_id: StringName = &""
 var has_checkpoint: bool = false
 var checkpoint_pos: Vector2 = Vector2.ZERO
 var checkpoint_scene: String = ""  ## scene file the checkpoint lives in
+
+## Fragments rested at, by StringName id: the travel menu's destinations.
+## Survives death and rest; saved. May hold ids that aren't in FRAGMENTS (the
+## test rooms' own); those are never offered.
+var discovered_fragments: Dictionary = {}
 
 ## Set when a save with a checkpoint was loaded at launch: the first room
 ## sends the player to that checkpoint instead of the main scene's spawn.
@@ -114,6 +121,7 @@ func reset_progress() -> void:
 	has_checkpoint = false
 	checkpoint_pos = Vector2.ZERO
 	checkpoint_scene = ""
+	discovered_fragments.clear()
 	launch_spawn_pending = false
 	has_pending_spawn = false
 	has_pending_hp = false
@@ -157,6 +165,33 @@ func set_checkpoint(id: StringName, pos: Vector2, scene: String = "") -> void:
 	checkpoint_pos = pos
 	checkpoint_scene = scene
 	has_checkpoint = true
+	if id != &"":
+		discovered_fragments[id] = true
+
+## Discovered Fragments that exist in the level, in menu order.
+func travel_destinations() -> Array:
+	return FRAGMENTS.ALL.keys().filter(func(id): return discovered_fragments.has(id))
+
+## Fast travel: the same as resting at Fragment `id`, then standing there.
+## Unlike `travel`, nothing carries over: the new room's player starts with
+## full HP and stamina. The lost-currency drop stays where it is. False,
+## changing nothing, if that Fragment isn't discovered or doesn't exist.
+func travel_to_fragment(id: StringName) -> bool:
+	if id not in travel_destinations():
+		return false
+	var f: Dictionary = FRAGMENTS.ALL[id]
+	set_checkpoint(id, f.spawn, f.scene)
+	pending_spawn = f.spawn
+	has_pending_spawn = true
+	pending_checkpoint = id
+	has_pending_hp = false
+	has_pending_stamina = false
+	pending_boost = 0.0
+	pending_boost_item = &""
+	reset_world()
+	SaveSystem.save_game()
+	get_tree().change_scene_to_file(f.scene)
+	return true
 
 func drop_currency(pos: Vector2, scene: String = "") -> void:
 	lost_currency = currency

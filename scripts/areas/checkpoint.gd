@@ -1,11 +1,17 @@
 extends Area2D
 ## "Fragment of Light" (design doc §8). Rest: full heal, enemies respawn,
-## game saves, respawn point set, then the Fragment menu opens (level up).
+## game saves, respawn point set (which also makes it a travel destination),
+## then the Fragment menu opens (level up, travel).
 ## Stand close and press interact (E).
 
 signal rested
 
+## Where the player stands after resting, relative to the Fragment.
+## tools/build_level1.py checks this spot (REST_OFFSET): keep them the same.
+const STAND_OFFSET := Vector2(0, 28)
+
 @export var id: StringName = &"fragment_1"
+@export var display_name: String = ""  ## shown in the Fragment menu
 @onready var prompt: Label = $Prompt
 var _player: Node2D
 
@@ -32,7 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func rest() -> void:
 	_player.rest()
-	GameState.set_checkpoint(id, global_position + Vector2(0, 28), get_tree().current_scene.scene_file_path)
+	GameState.set_checkpoint(id, global_position + STAND_OFFSET, get_tree().current_scene.scene_file_path)
 	get_tree().call_group(&"enemies", &"reset")
 	GameState.reset_world()
 	SaveSystem.save_game()

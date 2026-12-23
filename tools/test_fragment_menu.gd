@@ -75,7 +75,7 @@ func _run() -> void:
 	check(p.health.hp == p.health.max_hp and gs.last_checkpoint_id == cp.id, "it still rests")
 	check(int(saved().currency) == 200, "it still saves")
 	check(not inv_menu.is_open, "an open inventory is closed first")
-	check(menu._travel_btn.disabled, "Travel is a disabled placeholder")
+	check(not menu._travel_btn.disabled, "Travel is available (see test_travel.gd)")
 
 	# Nothing opens on top.
 	for k in [KEY_T, KEY_I, KEY_E, KEY_F3]:

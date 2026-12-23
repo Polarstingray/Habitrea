@@ -1014,6 +1014,7 @@ position = Vector2(0, -1192)
 [node name="Fragment1" parent="." instance=ExtResource("r6")]
 position = Vector2(0, -1424)
 id = &"castle_fragment_1"
+display_name = "Courtyard Crossroads"
 
 [node name="EastGoblin1" parent="." instance=ExtResource("r3")]
 position = Vector2(384, -1480)
