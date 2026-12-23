@@ -21,6 +21,7 @@ func save_game() -> void:
 		"collected_pickups": GameState.collected_pickups.keys(),
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
+		"opened_doors": GameState.opened_doors.keys(),
 		"lost_currency": GameState.lost_currency,
 		"lost_pos": [GameState.lost_pos.x, GameState.lost_pos.y],
 		"lost_scene": GameState.lost_scene,
@@ -75,6 +76,9 @@ func load_game() -> bool:
 	GameState.broken_levers.clear()
 	for k in data.get("broken_levers", []):
 		GameState.broken_levers[k] = true
+	GameState.opened_doors.clear()
+	for k in data.get("opened_doors", []):
+		GameState.opened_doors[k] = true
 	GameState.lost_currency = int(data.get("lost_currency", 0))
 	var lp: Array = data.get("lost_pos", [0, 0])
 	GameState.lost_pos = Vector2(lp[0], lp[1])

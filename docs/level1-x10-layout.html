@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 1 at ten times the size</title>
+<meta name="claude:search" content="A top-down layout plan for a much larger first area of a 2D action game: the existing tutorial courtyard kept as is, with new east and west grounds, a goblin war camp, castle wings, a library, an undercroft, and a rampart climb to the boss. Drawn like a dungeon blueprint with enemy markers, checkpoints, shortcuts, pickups and aggro zones, plus area figures, the route and open questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ece8df,#121317);--ink:light-dark(#1b1a18,#ece8df);--mute:light-dark(#5d5850,#a39e94);--card:light-dark(#f7f4ee,#1b1c21);--line:light-dark(#d3cdc1,#2c2d33);--fire:#e8841f;--firetx:light-dark(#9a4f06,#f5a656);--blood:#c8312b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:0 20px}
+header{padding:28px 0 8px}
+h1{font:700 clamp(30px,4.6vw,48px)/1.05 Cinzel,Georgia,serif;margin:0 0 10px}
+h2{font:700 20px/1.2 Cinzel,Georgia,serif;margin:32px 0 10px}
+header p{margin:0;max-width:72ch;color:var(--mute)}
+nav{display:flex;gap:14px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);flex:none}
+@media(min-width:900px){nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+html{scroll-padding-top:56px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center;margin:8px 0 8px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:0;padding:0;list-style:none}
+.stats li{margin:0;border-top:1px solid var(--line);padding-top:8px}
+.stats b{display:block;font:700 clamp(22px,3vw,30px)/1.1 Cinzel,Georgia,serif}
+.stats b em{font-style:normal;color:var(--firetx)}
+.stats span{font-size:14px;color:var(--mute)}
+figure{margin:0;background:#141519;border-radius:10px;padding:10px;color:#ece8df}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:#b3ada2;padding:8px 6px 2px}
+.scroll{overflow-x:auto}
+.big svg{min-width:980px}
+.mid svg{min-width:640px}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+ol.route{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+ol.route li{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px;margin:0}
+ol.route li.cp{border-color:var(--fire);color:var(--firetx)}
+ol.route li.boss{border-color:var(--blood)}
+ol.route li.key{border-style:dashed;border-color:var(--ink)}
+ol.route.opt li{background:transparent}
+ul{padding-left:20px;margin:0}
+li{margin:4px 0}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;font-size:14px;list-style:none;padding:0}
+.legend li{display:flex;gap:8px;align-items:center;margin:0}
+.legend svg{flex:none;width:26px;height:26px;background:#141519;border-radius:4px}
+.bars{display:grid;gap:6px;font-size:14px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:10px;align-items:center}
+.bar i{display:block;height:14px;border-radius:3px;background:#8a8378}
+.bar.old i{background:var(--fire)}
+.bar.tot i{background:var(--ink)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.bar.tot span{font-weight:600;color:var(--ink)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 5.5em}.bar span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:600}
+td:first-child{font-weight:600}
+.q li{margin:8px 0}
+.q b{display:block}
+.note{font-size:14px;color:var(--mute)}
+footer{height:48px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Level 1 at ten times the size</h1>
+<p>Second draft of the broken castle, for review before anything is built. The courtyard you already have stays exactly as it is, tutorial strip through the gate plaza. Everything new hangs off it: a wide outer bailey, grounds and a goblin war camp to the east, gardens, a graveyard and a chapel to the west, castle wings behind the ground-floor rooms, a library, an undercroft, and a climb over the north ramparts that now stands between you and the Orc King. All sizes are real game pixels, measured from the same rectangles the build script uses.</p>
+</header>
+<nav class="scroll" aria-label="Sections"><a href="#plan">Ground plan</a><a href="#levels">Upper floor and undercroft</a><a href="#route">Route</a><a href="#boss">The way to the king</a><a href="#secrets">Shortcuts and the draught</a><a href="#size">Size by scene</a><a href="#who">Who is where</a><a href="#build">New to build</a><a href="#notes">Your notes</a><a href="#open">Still open</a></nav>
+
+<section class="hero">
+<figure>
+<svg id="hero" role="img" aria-label="The new ground plan in grey with the current level outlined in orange at the same scale, showing the current level is a small strip in the middle"></svg>
+<figcaption>New ground plan in grey, today's level outlined in orange, same scale. The upper floor, library, ramparts and undercroft sit on top of this and aren't shown here.</figcaption>
+</figure>
+<ul class="stats" id="stats"></ul>
+</section>
+
+<h2 id="plan">Ground plan</h2>
+<figure class="big scroll">
+<svg id="ground" role="img" aria-label="Level 1 ground plan: the existing courtyard in the middle, east grounds and goblin camp to the right, west grounds and chapel to the left, the castle keep and its two wings to the north, then the royal cloister, corridor and boss arena"></svg>
+<figcaption>Ground level, north up. Green is outdoors, grey stone is the castle, red is royal. Each dotted outline is one scene; they join through doors (yellow). Dashed red boxes are aggro zones. The orange line is the way to the boss on a first run.</figcaption>
+</figure>
+
+<div class="two" id="levels">
+<figure class="mid scroll">
+<svg id="upper" role="img" aria-label="Upper level: the castle upper floor ring, the library over the west wing, and the rampart walk along the whole north wall with towers at both ends and a gatehouse over the royal corridor"></svg>
+<figcaption>Upper level, same coordinates as the ground plan. The keep's upper floor is today's ring at the new size. The library sits over the west wing; the ramparts run the full north wall, over the royal corridor.</figcaption>
+</figure>
+<figure class="mid scroll">
+<svg id="under" role="img" aria-label="Undercroft below the keep and west wing: guard post and cells, a pit chamber, a sewer tunnel west to the wine cellar's cask hall and a flooded vault with the hidden Stamina Draught"></svg>
+<figcaption>Undercroft, below the keep and the west wing. Stairs come down from G3. The blue rooms are flooded; the draught is in the niche on the far west wall.</figcaption>
+</figure>
+</div>
+
+<div class="cols">
+<section>
+<h2 id="route">Route</h2>
+<p class="note">Required, in order (dashed = needed for the key):</p>
+<ol class="route">
+<li>Tutorial strip</li><li class="cp">Fragment 1</li><li>Crossroads</li><li>Gate orc</li><li>Outer bailey</li><li class="cp">Gatehouse Fragment (new)</li><li class="key">G2</li><li class="key">East wing</li><li class="key">Drill yard, ambush 3</li><li class="key">Captain's quarters: Rampart Key</li><li>Stairs up</li><li>Keep door (locked)</li><li>Ramparts</li><li>Gatehouse orcs</li><li>North-east tower down</li><li>Royal cloister</li><li class="cp">Fragment 2</li><li class="boss">Fog gate → Orc King</li>
+</ol>
+<p class="note">Optional:</p>
+<ol class="route opt">
+<li>East courtyard</li><li>West courtyard + ambush 1</li><li>Barracks yard</li><li>Stable yard</li><li>Orchard</li><li>Goblin war camp</li><li>Gardens</li><li>Graveyard</li><li>Chapel</li><li>West wing</li><li>Undercroft</li><li>Upper rooms + ambush 2</li><li>Library</li><li>North-west tower</li><li>Armory (Arming Sword)</li>
+</ol>
+
+<h2 id="boss">The way to the king</h2>
+<ul>
+<li><b>The royal door is shut.</b> Behind the stairs there is now a portcullis that only opens from the far side.</li>
+<li><b>The way round is over the north wall.</b> The keep door on the upper floor is locked. Its key, the Rampart Key (a Key Item), is in the captain's quarters at the back of the east wing, behind the drill-yard ambush.</li>
+<li><b>The ramparts are a gauntlet.</b> A 112 px wide walk, about 4,000 px long. Crossbows in the end towers shoot along it, and two Mutated Orcs hold the gatehouse in the middle, where a stampede can only go along the wall.</li>
+<li><b>The king's last guards.</b> Down the north-east tower, the royal cloister holds 2 orcs, 2 mutated goblins and 2 crossbows in one aggro zone before the corridor and Fragment 2.</li>
+<li><b>Then it opens up.</b> A winch at the south end of the royal corridor lifts the portcullis for good, so later trips from the hub to the boss are short.</li>
+<li id="bosswalk"></li>
+</ul>
+</section>
+<section>
+<h2 id="secrets">Shortcuts and the draught</h2>
+<ul>
+<li><b>Servants' door</b>, east wing guard room to the barracks yard. Barred on the yard side; unbar it from inside.</li>
+<li><b>Postern</b>, west wing servants' hall to the graveyard. Barred on the graveyard side.</li>
+<li><b>Royal portcullis</b>, opened by the winch in the royal corridor. Stair hall to the boss without the ramparts.</li>
+<li><b>Mausoleum ladder (hidden)</b>, the undercroft's flooded vault up into the graveyard mausoleum. Opens from below only. This is the design doc's one hidden shortcut.</li>
+<li><b>Stamina Draught</b>, the only one in the level. It sits in a niche off the flooded vault at the far west end of the undercroft, under the west wing. That is two optional areas away from the castle route (G3 stairs, guard post, pit chamber, sewer, cask hall, vault), with nothing on the way that points to it. Once the mausoleum ladder is open it's a short climb down from the graveyard, which is a reward for whoever finds that.</li>
+<li><b>Health Shards</b> stay at three, in the same places: the tutorial alcove, the east courtyard and the end of the walkway.</li>
+</ul>
+
+<h2 id="size">Size by scene</h2>
+<div class="bars" id="bars"></div>
+<p class="note">Floor area in px², walkable floor only, every floor counted. The arena is unchanged and left out of both totals.</p>
+</section>
+</div>
+
+<h2>Legend</h2>
+<ul class="legend" id="legend"></ul>
+
+<h2 id="who">Who is where</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Place</th><th>Enemies</th><th>Pickups and doors</th></tr></thead>
+<tbody>
+<tr><td>Courtyard (as built)</td><td>Unchanged: tutorial strip, east courtyard, west courtyard with ambush 1, gate orc in the plaza</td><td>Unchanged: 3 Health Shards, 2 future-item pedestals</td></tr>
+<tr><td>Outer bailey</td><td>3 drunk · 2 crossbow on the siege wreck · 1 mutated goblin</td><td>Castle gate in the north wall</td></tr>
+<tr><td>Barracks yard</td><td>4 drunk · 2 crossbow · 1 orc</td><td>Loot spot · servants' door into the east wing (opens from inside)</td></tr>
+<tr><td>Stable yard</td><td>2 mutated · 3 drunk · 1 crossbow</td><td>Loot spot</td></tr>
+<tr><td>Orchard</td><td>3 drunk · 1 crossbow · 1 mutated</td><td>Loot spot</td></tr>
+<tr><td>Goblin war camp</td><td>9 drunk · 5 crossbow in watchtowers · 3 mutated · 1 orc at the chief's tent (aggro zone)</td><td>Future item in the chief's tent</td></tr>
+<tr><td>Gardens</td><td>4 drunk · 3 crossbow · 2 mutated</td><td>Loot spot</td></tr>
+<tr><td>Graveyard</td><td>3 drunk · 2 crossbow · 1 mutated</td><td>Mausoleum (hidden ladder, opens from below) · postern into the west wing (opens from inside)</td></tr>
+<tr><td>Chapel</td><td>1 orc + 2 mutated at the altar (aggro zone)</td><td>Future item on the altar</td></tr>
+<tr><td>Castle ground floor</td><td>G1 orc + 2 mutated · G2 2 orcs · G3 3 mutated · G4 orc + mutated + crossbow · great hall 4 drunk at the tables, 2 crossbow on the dais, 1 mutated</td><td>Gatehouse Fragment · G1 door to the west wing · G2 door to the east wing · G3 stairs down · G4 loot · portcullis (shut)</td></tr>
+<tr><td>West wing</td><td>Servants' hall 3 drunk + crossbow · larders 2 mutated · kitchen orc + 4 drunk · well court 2 drunk + 2 crossbow · scullery 1 mutated</td><td>2 loot spots · stairs down to the cellar</td></tr>
+<tr><td>East wing</td><td>Guard room 3 drunk + crossbow · dormitory 4 drunk · drill yard ambush 3 (5 drunk + 2 crossbow, gates on both doorways, lever) · armory orc · captain's quarters orc + mutated + crossbow</td><td>Arming Sword (armory) · Rampart Key (captain's quarters)</td></tr>
+<tr><td>Upper floor</td><td>As now: U1 orc · U2 mutated · U3 3 drunk · U4 2 drunk + crossbow · ambush 2 in the south hall · plus 3 drunk and a crossbow on the ring</td><td>4 loot spots · library door (west ring) · keep door (north ring, needs the key)</td></tr>
+<tr><td>Library</td><td>Reading hall 4 drunk · 3 crossbow · 2 mutated · scriptorium 2 drunk · map room 1 mutated</td><td>Future item at the north end · 2 loot spots</td></tr>
+<tr><td>Ramparts</td><td>West: 3 drunk, crossbow in the tower · gatehouse 2 orcs · east: 2 drunk, 2 mutated, 2 crossbow</td><td>Loot in the north-west tower</td></tr>
+<tr><td>Royal cloister</td><td>2 orcs · 2 mutated · 2 crossbow (one aggro zone)</td><td></td></tr>
+<tr><td>Royal corridor</td><td>None, on purpose</td><td>Winch for the portcullis · Fragment 2 in the antechamber</td></tr>
+<tr><td>Undercroft</td><td>Guard post 2 drunk + crossbow · cells 2 drunk + mutated · pit chamber 2 orcs + mutated · sewer 2 drunk · cask hall 2 drunk + 2 mutated</td><td>Loot spot · Stamina Draught (flooded vault niche) · mausoleum ladder</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="cols">
+<section>
+<h2 id="build">New to build</h2>
+<ul>
+<li><b>Barred doors.</b> A door that only opens from one side; press E there to unbar it, saved like broken levers. Used three times (servants' door, postern, mausoleum).</li>
+<li><b>Locked door and key.</b> The keep door checks the Inventory for the Rampart Key (Key Items tab). The key is a normal pickup.</li>
+<li><b>Portcullis and winch.</b> A gate that a lever opens for good (saved). Today's ambush gates and levers cover most of it.</li>
+<li><b>Seven new scenes</b> from <code>build_level1.py</code>: east grounds, west grounds, west wing, east wing, library, ramparts, undercroft. The courtyard, ground floor, upper floor and royal scenes grow.</li>
+<li>Everything else reuses what exists: ambushes (now 3), aggro zones and doorway lines, pedestals, pickups, Fragments, scene doors.</li>
+</ul>
+</section>
+<section>
+<h2 id="notes">How I read your notes</h2>
+<ul>
+<li><b>"The overall map is good."</b> The current courtyard is kept to the pixel. The bailey widens the gate plaza northward, and every other new area hangs off its edges.</li>
+<li><b>"Rooms should be doors to larger rooms."</b> G1 opens into the west wing, G2 into the east wing, G3 has stairs down to the undercroft. Upstairs, the west ring leads to the library and the north ring to the ramparts. G4 and the four upper rooms stay rooms.</li>
+<li><b>"10 times as big."</b> Measured as floor area across all floors: <span id="areanote"></span>.</li>
+<li><b>Arming Sword</b> moves from U1 to the east-wing armory, a side room on the key route, so most players pick it up before the king (your phase 1 note). U1 keeps its orc and gets a loot spot.</li>
+<li><b>One new Fragment</b>, in the gatehouse hall just inside the castle. Without it, a death on the ramparts would mean walking back from the tutorial.</li>
+<li><b>Outdoors is now three scenes</b> (courtyard, east grounds, west grounds) joined by archway doors, so each one bakes its navmesh at a sensible size.</li>
+</ul>
+</section>
+</div>
+
+<h2 id="open">Still open</h2>
+<ol class="q">
+<li><b>Key or no key?</b> The Rampart Key makes the east wing compulsory. Without it, the keep door would just be unlocked and the ramparts alone guard the boss.</li>
+<li><b>One outdoor scene or three?</b> Three keeps loading and navmesh baking small, but adds two doors to the courtyard. One scene keeps the old "everything flows" feel.</li>
+<li><b>A prisoner in the undercroft cells?</b> The design doc budgets one NPC encounter. A caged prisoner here could be Ronin, who later turns up as the merchant. Placeholder only for now.</li>
+<li><b>What goes on the new pedestals?</b> I'd put the Hunting Bow in the war camp chief's tent; chapel and library stay empty for now.</li>
+</ol>
+<p class="note">Enemy positions and room details are a first pass; they'll move during the build once real sight lines and pathing are in.</p>
+<footer></footer>
+</div>
+
+<script>
+{
+const D={"ground":{"rects":[["out",-104,-1280,208,1280],["out",104,-648,64,72],["out",-48,-1448,96,168],["out",-160,-1680,320,232],["out",160,-1600,64,96],["out",224,-1856,640,528],["out",-224,-1600,64,96],["out",-704,-1824,480,448],["out",-704,-2304,128,480],["out",-64,-1720,128,40],["out",-192,-1984,384,264],["out",-512,-2560,1024,576],["path",640,-2048,96,192],["out",576,-2560,1280,512],["path",864,-1664,64,96],["out",928,-1984,928,848],["path",1248,-1136,128,64],["out",928,-1072,1088,832],["path",1856,-1664,64,128],["camp",1920,-2752,1216,1600],["path",-768,-1600,64,96],["out",-1920,-1888,1152,928],["path",-1280,-1952,128,64],["grave",-1792,-2624,1024,672],["path",-1856,-2304,64,128],["in",-2432,-2560,576,640],["in",-160,-2816,320,192],["in",-96,-3328,192,512],["room",-544,-3072,384,224],["room",-544,-3328,384,224],["room",160,-3072,384,224],["room",160,-3328,384,224],["in",-160,-3000,64,64],["in",-160,-3256,64,64],["in",96,-3000,64,64],["in",96,-3256,64,64],["in",-96,-3360,192,32],["in",-576,-3808,1152,448],["in",-64,-3840,128,32],["in",-256,-4000,512,160],["wing",-1216,-3072,576,384],["path",-640,-3000,96,96],["wing",-1856,-3072,576,384],["wing",-1280,-2944,64,96],["wing",-1856,-3520,1216,384],["wing",-992,-3136,128,64],["wing",-1632,-3136,96,64],["out",-1856,-3968,640,384],["wing",-1600,-3584,96,64],["wing",-1152,-3968,512,384],["wing",-1216,-3808,64,96],["wing",-960,-3584,96,64],["path",544,-3000,96,96],["wing",640,-3072,576,384],["path",864,-2688,96,128],["wing",1280,-3072,576,384],["wing",1216,-2944,64,96],["out",640,-3584,1216,448],["wing",864,-3136,128,64],["wing",1504,-3136,128,64],["wing",640,-3968,512,320],["wing",832,-3648,128,64],["wing",1344,-3968,512,320],["wing",1536,-3648,128,64],["royal",-80,-4992,160,992],["path",80,-4800,368,96],["out",448,-5056,1216,640],["path",1664,-4544,384,96],["royal",2048,-4608,256,256],["royal",-224,-5120,448,128],["arena",-240,-5504,480,384]],"rubble":[[-104,-320,48,16],[56,-320,48,16],[-64,-840,88,16],[-104,-1008,32,40],[72,-1064,32,24],[296,-1720,88,16],[472,-1472,24,80],[616,-1688,24,56],[400,-1384,48,24],[776,-1408,72,16],[-376,-1768,56,16],[-160,-1960,40,40],[120,-1944,40,40],[-420,-2420,120,120],[-300,-2140,64,24],[180,-2120,88,24],[300,-2380,24,96],[-80,-2300,56,24],[40,-2420,72,24],[700,-2400,24,24],[780,-2400,24,24],[860,-2400,24,24],[1320,-2200,160,24],[1600,-2420,24,120],[960,-1984,16,120],[1088,-1984,16,120],[1216,-1984,16,120],[1344,-1984,16,120],[1472,-1984,16,120],[1600,-1984,16,120],[1728,-1984,16,120],[1240,-1520,120,48],[1560,-1360,48,96],[2000,-1440,160,112],[2240,-1320,160,112],[2520,-1460,160,112],[2760,-1300,160,112],[2040,-1880,160,112],[2360,-1760,160,112],[2700,-1900,160,112],[2120,-2300,160,112],[2440,-2200,160,112],[2720,-2700,320,200],[-1560,-1760,320,24],[-1120,-1760,240,24],[-1560,-1560,24,280],[-1360,-1460,360,24],[-1000,-1640,24,300],[-1560,-1180,280,24],[-1160,-1240,24,200],[-1000,-1120,160,24],[-1700,-2300,40,16],[-1700,-2190,40,16],[-1700,-2080,40,16],[-1550,-2300,40,16],[-1550,-2190,40,16],[-1550,-2080,40,16],[-1400,-2300,40,16],[-1400,-2190,40,16],[-1400,-2080,40,16],[-1250,-2300,40,16],[-1250,-2190,40,16],[-1250,-2080,40,16],[-1100,-2300,40,16],[-1100,-2190,40,16],[-1100,-2080,40,16],[-950,-2300,40,16],[-950,-2190,40,16],[-950,-2080,40,16],[-1680,-2600,192,120],[-2380,-2200,180,16],[-2088,-2200,180,16],[-2380,-2136,180,16],[-2088,-2136,180,16],[-2380,-2072,180,16],[-2088,-2072,180,16],[-2380,-2008,180,16],[-2088,-2008,180,16],[-2380,-1944,180,16],[-2088,-1944,180,16],[-2200,-2520,112,40],[-440,-3720,360,32],[80,-3720,360,32],[-440,-3520,360,32],[80,-3520,360,32],[-160,-3800,320,40],[-1100,-2960,280,24],[-1100,-2840,280,24],[-1820,-3040,24,300],[-1660,-3040,24,300],[-1500,-3040,24,300],[-1400,-3500,200,72],[-1700,-3300,160,32],[-1000,-3300,160,32],[-760,-3500,100,100],[-1040,-3940,24,200],[-880,-3940,24,200],[700,-2900,200,24],[1000,-2800,24,100],[1320,-3040,48,120],[1416,-3040,48,120],[1512,-3040,48,120],[1608,-3040,48,120],[1704,-3040,48,120],[1320,-2860,48,120],[1416,-2860,48,120],[1512,-2860,48,120],[1608,-2860,48,120],[1704,-2860,48,120],[680,-3940,24,260],[1100,-3940,24,260],[1400,-3900,160,48]],"pillars":[[464,-1576],[-480,-1616],[-304,-1488],[1040,-960],[1200,-900],[1380,-980],[1560,-880],[1760,-960],[1100,-720],[1300,-660],[1500,-740],[1700,-640],[1860,-760],[1040,-460],[1240,-420],[1460,-500],[1660,-400],[2004,-1224],[2956,-1224],[2956,-2064],[2004,-2404],[-1300,-1340],[-512,-3740],[-512,-3600],[-512,-3440],[-384,-3740],[-384,-3600],[-384,-3440],[384,-3740],[384,-3600],[384,-3440],[512,-3740],[512,-3600],[512,-3440],[-1536,-3776],[1056,-4736],[620,-4920],[820,-4560],[1300,-4920],[1480,-4560],[700,-4700],[1420,-4700],[-120,-5290],[120,-5290]],"zones":[[672,-1856,192,152],[-704,-1556,190,180],[-192,-1984,384,264],[2560,-2752,576,400],[-2432,-2560,576,280],[448,-5056,1216,640]],"gates":[[-704,-1832,128,16],[-704,-2224,128,16],[1856,-1664,16,128],[-1280,-1952,128,16],[-48,-4008,96,16],[864,-3136,128,16],[1504,-3136,128,16],[-48,-4008,96,16]],"trigs":[[-704,-2000,-576,-2000],[864,-3160,992,-3160],[1504,-3160,1632,-3160]],"doors":[[-64,-2568,128,10,"door"],[864,-2568,96,10,"bar"],[-1048,-2632,96,10,"bar"],[-548,-2992,10,96,"door"],[538,-2992,10,96,"door"],[-64,-2824,128,10,"door"],[864,-2696,96,10,"bar"]],"markers":[["start",0,-50],["dummy",0,-170],["g",-40,-470],["g",50,-500],["shard",136,-612],["c",30,-905],["g",-50,-1110],["g",40,-1140],["g",-5,-1190],["fire",0,-1420],["g",380,-1480],["g",420,-1640],["g",560,-1600],["g",610,-1420],["c",520,-1780],["c",740,-1560],["c",700,-1380],["M",790,-1780],["item",836,-1826],["shard",836,-1356],["M",-640,-1470],["M",-596,-1440],["M",-656,-1420],["item",-676,-1400],["s",-620,-1880],["s",-660,-1900],["s",-610,-2120],["s",-660,-2140],["c",-640,-2180],["lever",-688,-1960],["shard",-640,-2262],["O",0,-1880],["g",-200,-2240],["g",-130,-2300],["g",240,-2200],["c",-450,-2500],["c",450,-2500],["M",340,-2450],["g",760,-2200],["g",830,-2290],["g",1100,-2150],["g",1180,-2260],["c",1500,-2480],["c",1760,-2200],["O",1420,-2360],["loot",1800,-2510],["M",1100,-1500],["M",1170,-1440],["g",1400,-1800],["g",1500,-1720],["g",1640,-1300],["c",1780,-1900],["loot",1820,-1180],["g",1120,-880],["g",1320,-560],["g",1600,-820],["c",1880,-1000],["M",1760,-420],["loot",1910,-340],["g",2080,-1300],["g",2140,-1340],["g",2420,-1520],["g",2480,-1560],["g",2900,-1440],["g",2240,-1980],["g",2300,-2020],["g",2840,-1760],["c",1980,-1220],["c",2960,-1220],["c",2960,-2060],["c",2000,-2400],["M",2600,-1660],["M",2660,-1700],["O",2680,-2440],["M",3000,-2440],["item",2880,-2600],["g",3060,-1600],["c",3080,-1220],["g",-900,-1300],["g",-1060,-1500],["g",-1300,-1100],["c",-1600,-1830],["c",-1200,-1700],["M",-1500,-1360],["M",-1440,-1300],["loot",-1860,-1000],["g",-1780,-1500],["c",-1840,-1240],["g",-1000,-2200],["g",-1100,-2380],["g",-1420,-2100],["M",-1300,-2480],["c",-840,-2580],["c",-1720,-2010],["O",-2144,-2380],["M",-2300,-2420],["M",-1990,-2420],["item",-2144,-2490],["fire",90,-2700],["O",-400,-2950],["M",-260,-2920],["M",-260,-3010],["O",300,-2930],["O",440,-3010],["M",-440,-3200],["M",-360,-3260],["M",-300,-3180],["stairsdn",-500,-3290],["O",300,-3200],["M",440,-3170],["c",470,-3280],["loot",510,-3300],["g",-300,-3620],["g",-240,-3580],["g",240,-3620],["g",300,-3580],["c",-220,-3770],["c",220,-3770],["M",0,-3640],["g",-1000,-2900],["g",-900,-2780],["g",-800,-2900],["c",-700,-3040],["M",-1760,-2760],["M",-1600,-2740],["loot",-1820,-2720],["O",-1260,-3330],["g",-1500,-3220],["g",-1100,-3200],["g",-900,-3420],["g",-1700,-3420],["c",-1700,-3920],["c",-1360,-3640],["g",-1600,-3700],["g",-1460,-3860],["loot",-1820,-3940],["M",-800,-3700],["stairsdn",-700,-3920],["dummy",900,-3480],["dummy",1100,-3480],["dummy",1300,-3480],["dummy",1500,-3480],["g",800,-2850],["g",900,-2780],["g",1100,-2950],["c",1150,-2730],["g",1340,-2760],["g",1530,-2960],["g",1630,-2770],["g",1780,-2960],["s",760,-3300],["s",820,-3420],["s",1700,-3300],["s",1760,-3420],["s",1200,-3540],["c",1050,-3230],["c",1000,-3560],["lever",670,-3360],["O",900,-3860],["i",720,-3900],["O",1600,-3860],["M",1500,-3780],["c",1780,-3920],["key",1800,-3800],["lever",50,-4060],["O",860,-4900],["O",1260,-4900],["M",760,-4560],["M",1360,-4560],["c",520,-5000],["c",1600,-5000],["fire",120,-5060],["K",0,-5460]],"labels":[[-350,-2862,"G1",48,"middle",null,"#e9e2d4"],[350,-2862,"G2",48,"middle",null,"#e9e2d4"],[-350,-3118,"G3",48,"middle",null,"#e9e2d4"],[350,-3118,"G4",48,"middle",null,"#e9e2d4"]],"extra":[["wallpath","M672,-1856 V-1712 H748"],["stairs",-64,-3976,128,96],["carpet",-24,-4984,48,976],["banner",-76,-4940],["banner",68,-4940],["banner",-76,-4820],["banner",68,-4820],["banner",-76,-4700],["banner",68,-4700],["banner",-76,-4580],["banner",68,-4580],["banner",-76,-4460],["banner",68,-4460],["banner",-76,-4340],["banner",68,-4340],["banner",-76,-4220],["banner",68,-4220],["banner",-76,-4100],["banner",68,-4100],["stairs",2112,-4600,128,96],["fog",-80,-5128,160,20],["throne",-72,-5504,144,72]]},"upper":{"rects":[["in",-576,-4000,1152,112],["in",-576,-2736,1152,112],["in",-576,-3888,112,1152],["in",464,-3888,112,1152],["room",-432,-3072,288,224],["room",-432,-3328,288,224],["room",144,-3072,288,224],["room",144,-3328,288,224],["in",-464,-2992,32,64],["in",-464,-3248,32,64],["in",432,-2992,32,64],["in",432,-3248,32,64],["stairs",-96,-3888,192,64],["path",-704,-3328,128,96],["lib",-1792,-3904,1088,832],["lib",-1792,-3008,640,320],["lib",-1536,-3072,128,64],["lib",-1088,-3008,384,320],["lib",-960,-3072,96,64],["ramp",-480,-4112,96,112],["ramp",-2048,-4224,4096,112],["ramp",-2304,-4352,256,256],["ramp",2048,-4352,256,256],["ramp",-224,-4352,448,320]],"rubble":[[-1740,-3820,180,24],[-1480,-3820,180,24],[-1200,-3820,180,24],[-940,-3820,180,24],[-1740,-3680,180,24],[-1480,-3680,180,24],[-1200,-3680,180,24],[-940,-3680,180,24],[-1740,-3540,180,24],[-1480,-3540,180,24],[-1200,-3540,180,24],[-940,-3540,180,24],[-1740,-3400,180,24],[-1480,-3400,180,24],[-1200,-3400,180,24],[-940,-3400,180,24],[-1740,-3260,180,24],[-1480,-3260,180,24],[-1200,-3260,180,24],[-940,-3260,180,24],[-1700,-2960,440,24],[-1700,-2820,440,24],[-1000,-2900,200,120]],"pillars":[],"zones":[[-224,-4352,448,320]],"gates":[[-460,-2736,16,112],[444,-2736,16,112]],"trigs":[[-400,-2736,-400,-2624],[400,-2736,400,-2624]],"doors":[[-64,-3896,128,10,"door"],[-584,-3328,10,96,"door"],[-480,-4008,96,10,"lock"]],"markers":[["s",-250,-2690],["s",-120,-2660],["s",120,-2700],["s",250,-2670],["c",0,-2680],["lever",-420,-2650],["O",-290,-2960],["loot",-400,-3040],["M",290,-2960],["loot",400,-3040],["g",-330,-3220],["g",-250,-3240],["g",-290,-3170],["loot",-400,-3300],["g",250,-3240],["g",330,-3220],["c",290,-3170],["loot",400,-3300],["g",-520,-3600],["c",520,-3700],["g",300,-3944],["g",360,-3944],["c",-1600,-3880],["c",-1000,-3880],["c",-760,-3500],["g",-1600,-3560],["g",-1340,-3420],["g",-1080,-3700],["g",-820,-3260],["M",-1360,-3700],["M",-1100,-3280],["item",-1250,-3870],["g",-1500,-2760],["g",-1300,-2900],["loot",-1760,-2720],["M",-900,-2780],["loot",-760,-2720],["c",-2176,-4260],["loot",-2260,-4320],["g",-1100,-4168],["g",-1000,-4168],["g",-1500,-4168],["O",-100,-4260],["O",100,-4140],["c",900,-4168],["g",1000,-4168],["g",1100,-4168],["M",1600,-4168],["M",1700,-4168],["c",2176,-4240]],"labels":[[-288,-3092,"U1",40,"middle",null,"#e9e2d4"],[288,-3092,"U2",40,"middle",null,"#e9e2d4"],[-288,-3348,"U3",40,"middle",null,"#e9e2d4"],[288,-3348,"U4",40,"middle",null,"#e9e2d4"]],"extra":[["gallery",-464,-3888,928,1152],["rail",-464,-3824,-96,-3824],["rail",96,-3824,464,-3824],["rail",-464,-3824,-464,-3328],["rail",464,-3824,464,-3328],["rail",-464,-2848,464,-2848],["rail",-144,-3328,-144,-2848],["rail",144,-3328,144,-2848],["rail",-464,-3104,-464,-3072],["rail",464,-3104,464,-3072],["tower",-576,-4000],["tower",576,-4000],["tower",-576,-2624],["tower",576,-2624],["stairs",2112,-4320,128,96],["merlon",-1920,-4240],["merlon",-1728,-4240],["merlon",-1536,-4240],["merlon",-1344,-4240],["merlon",-1152,-4240],["merlon",-960,-4240],["merlon",-768,-4240],["merlon",-576,-4240],["merlon",-384,-4240],["merlon",384,-4240],["merlon",576,-4240],["merlon",768,-4240],["merlon",960,-4240],["merlon",1152,-4240],["merlon",1344,-4240],["merlon",1536,-4240],["merlon",1728,-4240],["merlon",1920,-4240]]},"under":{"rects":[["under",-576,-3360,448,320],["under",-128,-3264,704,128],["cell",-96,-3360,96,96],["cell",-96,-3136,96,96],["cell",16,-3360,96,96],["cell",16,-3136,96,96],["cell",128,-3360,96,96],["cell",128,-3136,96,96],["cell",240,-3360,96,96],["cell",240,-3136,96,96],["cell",352,-3360,96,96],["cell",352,-3136,96,96],["cell",464,-3360,96,96],["cell",464,-3136,96,96],["under",-416,-3456,96,96],["under",-576,-3904,1152,448],["under",-1216,-3648,640,96],["under",-1856,-3904,640,640],["under",-1760,-3264,96,64],["water",-1856,-3200,384,448],["water",-1920,-2880,64,80],["under",-1600,-2752,96,96]],"rubble":[[-1800,-3840,220,40],[-1500,-3840,220,40],[-1800,-3700,220,40],[-1500,-3700,220,40],[-1800,-3560,220,40],[-1500,-3560,220,40],[-1800,-3420,220,40],[-1500,-3420,220,40],[-1840,-3000,120,40],[-1660,-2860,140,40]],"pillars":[],"zones":[],"gates":[],"trigs":[],"doors":[[-1600,-2664,96,10,"bar"]],"markers":[["g",-360,-3100],["g",-260,-3160],["c",-440,-3220],["g",200,-3200],["M",470,-3330],["g",480,-3200],["O",-420,-3560],["O",420,-3560],["M",0,-3500],["g",-1000,-3600],["g",-800,-3600],["M",-1500,-3500],["M",-1360,-3360],["g",-1700,-3700],["g",-1300,-3800],["loot",-1820,-3880],["draught",-1888,-2840]],"labels":[],"extra":[["pit",-240,-3800,480,240],["stairs",-560,-3344,128,96]]},"oldrects":[[-104,-1280,208,1280],[104,-648,64,72],[-48,-1448,96,168],[-160,-1680,320,232],[160,-1600,64,96],[224,-1856,640,528],[-224,-1600,64,96],[-704,-1824,480,448],[-704,-2304,128,480],[-64,-1720,128,40],[-192,-1984,384,264],[-64,-2416,128,416],[-304,-2192,216,176],[-304,-2400,216,176],[88,-2192,216,176],[88,-2400,216,176],[-88,-2128,24,48],[-88,-2336,24,48],[64,-2128,24,48],[64,-2336,24,48],[-48,-2552,96,80],[-176,-2624,352,208],[-320,-2592,640,96],[-320,-2080,640,80],[-320,-2496,80,416],[240,-2496,80,416],[-48,-2496,96,40],[-232,-2224,144,136],[-232,-2440,144,136],[88,-2224,144,136],[88,-2440,144,136],[-240,-2184,8,48],[-240,-2400,8,48],[232,-2184,8,48],[232,-2400,8,48],[-64,-3216,128,624],[-128,-3296,256,80]],"stats":{"old_total":1740800,"total":17483008,"ratio":10.043088235294118,"old_route":3206.0,"new_route":14909.150191698514,"scenes":[["Courtyard and outer bailey",1684224],["East grounds",4334080],["West grounds",2148352],["Castle ground floor",1128448],["West wing (kitchens)",1399808],["East wing (barracks)",1375232],["Royal corridor and cloister",1132032],["Orc King arena",184320],["Castle upper floor",794624],["Library",1259520],["Ramparts",693760],["Undercroft",1532928]],"old":[["Courtyard (old)",1094400],["Castle ground (old)",283136],["Castle upper (old)",262912],["Royal corridor (old)",100352]],"counts":{"start":1,"dummy":5,"g":85,"shard":3,"c":43,"fire":3,"M":39,"item":5,"s":13,"lever":4,"O":18,"loot":15,"stairsdn":2,"i":1,"key":1,"K":1,"draught":1}},"route":[[0,-50],[0,-1420],[0,-1880],[0,-2560],[0,-2700],[0,-2960],[640,-2960],[928,-2900],[928,-3360],[1568,-3360],[1600,-3800],[1568,-3360],[928,-3360],[928,-2900],[640,-2960],[0,-2960],[0,-3600],[0,-3920],[-432,-3944],[-432,-4168],[2176,-4168],[2176,-4480],[1664,-4496],[1056,-4600],[448,-4752],[0,-4752],[0,-5060]]};
+const NS='http://www.w3.org/2000/svg';
+const C={wall:'#4b4740',out:'#55633f',path:'#6b6448',camp:'#6e5f40',grave:'#4d5845',in:'#8a8378',room:'#7d766b',wing:'#857a6a',royal:'#7b5352',arena:'#6e6458',stairs:'#a39b8e',lib:'#7a6650',ramp:'#9a9184',under:'#5d5866',cell:'#4e4a55',water:'#3f5a66',carpet:'#5c2f30',rubble:'#3a372f',label:'#f2efe8',enemy:'#c8312b',fire:'#ff9a2e',shard:'#5fd3e6',gold:'#e2b93b',door:'#e8d36a',fog:'#dfe7ee',dummy:'#c9a46a',draught:'#6fd36a'};
+const el=(tag,a,parent)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(parent)parent.appendChild(e);return e};
+const text=(g,x,y,s,size=36,anchor='middle',fill=C.label,weight=600)=>{const t=el('text',{x,y,'font-size':size,'text-anchor':anchor,fill,'font-family':'Inter,sans-serif','font-weight':weight,stroke:'#141519','stroke-width':size/5,'paint-order':'stroke','stroke-linejoin':'round'},g);t.textContent=s;return t};
+
+function marker(g,type,x,y,s=1){
+  const m=el('g',{transform:`translate(${x} ${y}) scale(${s})`},g);
+  const letter=(t,size=16,fill='#fff')=>{const e=el('text',{y:size*0.36,'text-anchor':'middle','font-size':size,'font-weight':700,fill,'font-family':'Inter,sans-serif'},m);e.textContent=t};
+  switch(type){
+    case 'g':el('circle',{r:12,fill:C.enemy,stroke:'#fff','stroke-width':2},m);letter('g');break;
+    case 'c':el('polygon',{points:'0,-16 16,0 0,16 -16,0',fill:C.enemy,stroke:'#fff','stroke-width':2},m);letter('c');break;
+    case 'M':el('circle',{r:16,fill:'#7d2a8c',stroke:'#fff','stroke-width':2.5},m);letter('M',18);break;
+    case 'O':el('rect',{x:-19,y:-19,width:38,height:38,rx:4,fill:'#7d2a8c',stroke:'#fff','stroke-width':3},m);letter('O',22);break;
+    case 'K':el('rect',{x:-28,y:-28,width:56,height:56,rx:6,fill:C.enemy,stroke:C.gold,'stroke-width':4},m);letter('K',30);break;
+    case 'dummy':el('line',{x1:-12,y1:-12,x2:12,y2:12,stroke:C.dummy,'stroke-width':6},m);el('line',{x1:12,y1:-12,x2:-12,y2:12,stroke:C.dummy,'stroke-width':6},m);el('circle',{r:16,fill:'none',stroke:C.dummy,'stroke-width':2},m);break;
+    case 'fire':el('circle',{r:26,fill:C.fire,opacity:.25},m);el('path',{d:'M0,-18 C10,-6 14,4 0,16 C-14,4 -10,-6 0,-18Z',fill:C.fire,stroke:'#ffd08a','stroke-width':2},m);break;
+    case 'shard':el('polygon',{points:'0,-16 9,0 0,16 -9,0',fill:C.shard,stroke:'#fff','stroke-width':2},m);break;
+    case 'draught':el('circle',{r:22,fill:C.draught,opacity:.25},m);el('path',{d:'M-4,-16 H4 V-8 L11,4 Q11,14 0,14 Q-11,14 -11,4 L-4,-8Z',fill:C.draught,stroke:'#fff','stroke-width':2},m);break;
+    case 'item':el('rect',{x:-14,y:-14,width:28,height:28,fill:'#3a3220',stroke:C.gold,'stroke-width':3},m);letter('?',18,C.gold);break;
+    case 'i':el('circle',{r:16,fill:'#3a3220',stroke:C.gold,'stroke-width':3},m);el('path',{d:'M-8,8 L8,-8 M-9,1 L-1,9 M5,-11 L11,-5',stroke:'#fff','stroke-width':3,fill:'none'},m);break;
+    case 'key':el('circle',{r:16,fill:'#3a3220',stroke:C.gold,'stroke-width':3},m);el('circle',{cx:-5,cy:0,r:5,fill:'none',stroke:C.gold,'stroke-width':3},m);el('path',{d:'M0,0 H11 M7,0 V5 M10,0 V4',stroke:C.gold,'stroke-width':3,fill:'none'},m);break;
+    case 'loot':el('rect',{x:-10,y:-7,width:20,height:14,fill:'none',stroke:C.gold,'stroke-width':2,'stroke-dasharray':'3 2'},m);break;
+    case 'start':el('circle',{r:13,fill:'#2f7fd6',stroke:'#fff','stroke-width':2.5},m);letter('P');break;
+    case 's':el('circle',{r:12,fill:'#141519',stroke:'#ff9a2e','stroke-width':3},m);letter('s',15,'#ff9a2e');break;
+    case 'lever':el('line',{x1:-8,y1:10,x2:8,y2:-12,stroke:'#ff9a2e','stroke-width':5},m);el('circle',{cx:8,cy:-12,r:5,fill:'#ff9a2e'},m);el('rect',{x:-12,y:8,width:24,height:8,fill:'#6f6a60'},m);break;
+    case 'stairsdn':el('rect',{x:-14,y:-14,width:28,height:28,fill:'#a39b8e',stroke:'#2a2823','stroke-width':2},m);el('path',{d:'M0,-9 V8 M-6,2 L0,9 L6,2',stroke:'#2a2823','stroke-width':3,fill:'none'},m);break;
+  }
+  return m;
+}
+const gateDraw=(g,x,y,w,h,col='#cfc7b6')=>{el('rect',{x,y,width:w,height:h,fill:'none',stroke:col,'stroke-width':3},g);if(w>=h)for(let i=x+8;i<x+w;i+=14)el('line',{x1:i,y1:y,x2:i,y2:y+h,stroke:col,'stroke-width':3},g);else for(let i=y+8;i<y+h;i+=14)el('line',{x1:x,y1:i,x2:x+w,y2:i,stroke:col,'stroke-width':3},g)};
+function doorDraw(g,x,y,w,h,t,k=1){
+  const pad=4*k,r={x:x-(w<h?pad:0),y:y-(w>=h?pad:0),width:w+(w<h?2*pad:0),height:h+(w>=h?2*pad:0)};
+  if(t==='door')el('rect',{...r,fill:C.door},g);
+  else if(t==='bar'){el('rect',{...r,fill:'#141519',stroke:C.door,'stroke-width':3*k},g);el('line',{x1:r.x,y1:r.y,x2:r.x+r.width,y2:r.y+r.height,stroke:C.door,'stroke-width':3*k},g)}
+  else if(t==='lock')el('rect',{...r,fill:C.blood||'#c8312b',stroke:C.gold,'stroke-width':3*k},g);
+}
+
+function drawLevel(svg,F,opt){
+  const k=opt.k;
+  const g=el('g',{},svg);
+  if(opt.defs)el('defs',{},svg).innerHTML='<pattern id="hatch'+opt.id+'" width="'+14*k+'" height="'+14*k+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="'+14*k+'" height="'+14*k+'" fill="#1d1e22"/><line x1="0" y1="0" x2="0" y2="'+14*k+'" stroke="#34353b" stroke-width="'+5*k+'"/></pattern>';
+  const ex=F.extra;
+  ex.filter(e=>e[0]==='gallery').forEach(([,x,y,w,h])=>el('rect',{x,y,width:w,height:h,fill:`url(#hatch${opt.id})`},g));
+  const w=el('g',{},g),f=el('g',{},g);
+  for(const [kd,x,y,wd,h] of F.rects){
+    el('rect',{x,y,width:wd,height:h,fill:C.wall,stroke:C.wall,'stroke-width':32},w);
+  }
+  for(const [kd,x,y,wd,h] of F.rects)el('rect',{x,y,width:wd,height:h,fill:C[kd]},f);
+  for(const e of ex){
+    const [t,a,b,c,d]=e;
+    if(t==='wallpath')el('path',{d:a,stroke:C.wall,'stroke-width':16,fill:'none'},g);
+    else if(t==='carpet')el('rect',{x:a,y:b,width:c,height:d,fill:C.carpet},g);
+    else if(t==='banner')el('rect',{x:a,y:b,width:8,height:30,fill:C.gold},g);
+    else if(t==='stairs'){el('rect',{x:a,y:b,width:c,height:d,fill:'#a39b8e',stroke:'#5c574e','stroke-width':3},g);for(let yy=b+10;yy<b+d;yy+=12)el('line',{x1:a,y1:yy,x2:a+c,y2:yy,stroke:'#5c574e','stroke-width':2},g)}
+    else if(t==='fog')el('rect',{x:a,y:b,width:c,height:d,fill:C.fog,opacity:.9},g);
+    else if(t==='throne')el('rect',{x:a,y:b,width:c,height:d,fill:'#5c5246',stroke:'#3d362e','stroke-width':3},g);
+    else if(t==='rail')el('line',{x1:a,y1:b,x2:c,y2:d,stroke:'#e9e2d4','stroke-width':4,'stroke-dasharray':'10 10'},g);
+    else if(t==='tower'){el('circle',{cx:a,cy:b,r:56,fill:'#5c574e',stroke:C.wall,'stroke-width':6},g);el('circle',{cx:a,cy:b,r:34,fill:'none',stroke:'#6f6a60','stroke-width':3},g)}
+    else if(t==='merlon')el('rect',{x:a,y:b,width:56,height:16,fill:'#6f6a60'},g);
+    else if(t==='pit'){el('rect',{x:a,y:b,width:c,height:d,fill:'#0b0b0d',stroke:'#2a2823','stroke-width':6,rx:30},g)}
+  }
+  F.rubble.forEach(([x,y,wd,h])=>el('rect',{x,y,width:wd,height:h,fill:C.rubble,stroke:'#2a2823','stroke-width':2,rx:3},g));
+  F.pillars.forEach(([x,y])=>el('circle',{cx:x,cy:y,r:22,fill:'#5c574e',stroke:'#2a2823','stroke-width':4},g));
+  F.gates.forEach(([x,y,wd,h])=>gateDraw(g,x,y,wd,h));
+  F.trigs.forEach(([x1,y1,x2,y2])=>el('line',{x1,y1,x2,y2,stroke:'#ff9a2e','stroke-width':6,'stroke-dasharray':'14 10'},g));
+  F.zones.forEach(([x,y,wd,h])=>el('rect',{x,y,width:wd,height:h,fill:'rgba(255,90,80,.07)',stroke:'#ff6b5e','stroke-width':4,'stroke-dasharray':'16 10'},g));
+  F.doors.forEach(([x,y,wd,h,t])=>doorDraw(g,x,y,wd,h,t,k));
+  if(opt.scenes)opt.scenes.forEach(([x,y,wd,h,s,lx,ly,anc])=>{el(Array.isArray(x)?'polygon':'rect',Array.isArray(x)?{points:x.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#8d877c','stroke-width':5,'stroke-dasharray':'2 14','stroke-linecap':'round'}:{x,y,width:wd,height:h,fill:'none',stroke:'#8d877c','stroke-width':5,'stroke-dasharray':'2 14','stroke-linecap':'round'},g);text(g,lx,ly,s,44*k/2.2,anc||'start','#b3ada2',600)});
+  if(opt.route){el('polyline',{points:opt.route.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ff9a2e','stroke-width':10,'stroke-linejoin':'round',opacity:.55,'stroke-dasharray':'26 16'},g)}
+  F.markers.forEach(([t,x,y])=>marker(g,t,x,y,t==='K'?k*0.8:k));
+  F.labels.forEach(([x,y,s,size,anc,sub,col])=>text(g,x,y,s,Math.max(size,48)*k/2.2,anc,col||C.label));
+  (opt.labels||[]).forEach(([x,y,s,sub,anc,size])=>{const z=(size||72)*k/2.2;text(g,x,y,s,z,anc||'middle');if(sub)text(g,x,y+z*1.05,sub,z*0.72,anc||'middle','#d7d0c3',400)});
+  return g;
+}
+
+/* ---------- hero overview ---------- */
+{
+  const svg=document.getElementById('hero');
+  const all=D.ground.rects;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const [,x,y,w,h] of all){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)}
+  const pad=80;svg.setAttribute('viewBox',`${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}`);
+  const g=el('g',{},svg);
+  all.forEach(([,x,y,w,h])=>el('rect',{x,y,width:w,height:h,fill:'#6f6a60'},g));
+  D.oldrects.forEach(([x,y,w,h])=>el('rect',{x,y,width:w,height:h,fill:'rgba(232,132,31,.35)',stroke:'#ff9a2e','stroke-width':14},g));
+  text(g,0,y1+40,'',10);
+  text(g,700,-200,'today',120,'start','#ff9a2e',700);
+  el('line',{x1:690,y1:-240,x2:200,y2:-600,stroke:'#ff9a2e','stroke-width':10},g);
+  text(g,x1-60,y0+150,'new',120,'end','#e9e2d4',700);
+}
+
+/* ---------- stats ---------- */
+{
+  const S=D.stats,M=x=>(x/1e6).toFixed(2)+'M';
+  const cnt=(F,ts)=>F.markers.filter(m=>ts.includes(m[0])).length;
+  const foes=['g','c','M','O','s'];
+  const nfoes=cnt(D.ground,foes)+cnt(D.upper,foes)+cnt(D.under,foes);
+  const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  const items=[
+   [`${M(S.old_total)} → <em>${M(S.total)}</em>`,`px² of floor, ×${S.ratio.toFixed(1)}`],
+   [`${mmss(S.old_route/96)} → <em>${mmss(S.new_route/96)}</em>`,`minutes of walking from the start to the fog gate, no fights (${Math.round(S.old_route).toLocaleString()} → ${Math.round(S.new_route).toLocaleString()} px at 96 px/s)`],
+   [`47 → <em>${nfoes}</em>`,'enemies, ambush spawns included'],
+   ['5 → <em>12</em>','scenes, arena included'],
+   ['2 → <em>3</em>','Fragments of Light'],
+   ['0 → <em>1</em>','Stamina Draught, hidden; Health Shards stay at 3']
+  ];
+  document.getElementById('stats').innerHTML=items.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
+  document.getElementById('areanote').textContent=`${M(S.old_total)} px² today, ${M(S.total)} px² here (×${S.ratio.toFixed(2)}), counted from the same 8 px grid the build script uses; the arena is left out of both`;
+  // walk from the gatehouse Fragment (route point 4) to the fog gate
+  const R=D.route;let L=0;for(let i=4;i<R.length-1;i++)L+=Math.hypot(R[i+1][0]-R[i][0],R[i+1][1]-R[i][1]);
+  document.getElementById('bosswalk').innerHTML=`<b>First run from the gatehouse Fragment:</b> about ${Math.round(L).toLocaleString()} px, ${mmss(L/96)} minutes of walking before any fight. Today the same stretch, castle gate to fog gate, is about 1,280 px.`;
+  // bars
+  const rows=S.scenes.filter(([n])=>!n.startsWith('Orc King')).sort((a,b)=>b[1]-a[1]);
+  const max=S.total;
+  const bar=(n,v,cls='')=>`<div class="bar ${cls}"><span>${n}</span><i style="width:${Math.max(0.4,v/max*100).toFixed(2)}%"></i><span>${M(v)}</span></div>`;
+  document.getElementById('bars').innerHTML=bar('Today, whole level',S.old_total,'old')+bar('New, whole level',S.total,'tot')+rows.map(([n,v])=>bar(n,v)).join('');
+}
+
+/* ---------- ground plan ---------- */
+{
+  const svg=document.getElementById('ground');
+  svg.setAttribute('viewBox','-2560 -5620 5760 5700');
+  drawLevel(svg,D.ground,{k:2.4,id:'g',route:D.route.slice(0,17).concat([[0,-3920]]),
+   scenes:[[-2496,-2660,1784,1820,'west grounds',-2480,-800],[[[560,-2600],[1900,-2600],[1900,-2790],[3180,-2790],[3180,-224],[560,-224]],0,0,0,'east grounds',3160,-260,'end'],
+           [-600,-4040,1200,1452,'castle ground floor',-590,-4060],[-1896,-4040,1280,1360,'west wing',-1880,-4060],[616,-4040,1280,1360,'east wing',630,-4060],
+           [-264,-5160,2600,1170,'royal corridor and cloister',2310,-5180,'end']],
+   labels:[
+    [0,-1560,'Crossroads',null,'middle',56],
+    [544,-1250,'East courtyard','as built','middle'],
+    [-460,-1290,'West courtyard','as built, ambush 1','middle'],
+    [-30,-2050,'Outer bailey',null,'middle',64],
+    [1390,-2130,'Barracks yard',null,'middle'],
+    [1390,-1630,'Stable yard',null,'middle'],
+    [1440,-200,'Orchard',null,'middle'],
+    [2528,-1040,'Goblin war camp','chief\'s tent in the north-east','middle'],
+    [-1340,-850,'Ruined gardens',null,'middle'],
+    [-1280,-1780,'',null],
+    [-1280,-2550,'Graveyard',null,'middle'],
+    [-2144,-1840,'Chapel',null,'middle'],
+    [0,-2650,'gatehouse hall',null,'middle',44],
+    [0,-3420,'Great hall',null,'middle',60],
+    [0,-4040,'',null],
+    [-1060,-2712,'Servants\' hall',null,'middle',52],[-1568,-2712,'Larders',null,'middle',52],[-1248,-3150,'Kitchen',null,'middle',48],
+    [-1536,-3610,'Well court',null,'middle',48],[-896,-3610,'Scullery',null,'middle',48],
+    [1060,-2712,'Guard room',null,'middle',52],[1568,-2712,'Dormitory',null,'middle',52],[1420,-3240,'Drill yard','ambush 3','middle',56],
+    [896,-3668,'Armory',null,'middle',52],[1600,-3668,'Captain\'s quarters',null,'middle',52],
+    [1056,-4360,'Royal cloister','the king\'s last guards','middle'],
+    [240,-4300,'Royal corridor','empty on purpose','start',52],
+    [280,-5080,'Fragment 2',null,'start',48],
+    [300,-5360,'Orc King arena','unchanged','start'],
+    [2176,-4640,'NE tower',null,'middle',44]
+   ]});
+  const g=svg.lastChild;
+  // callouts
+  const callout=(x1,y1,x2,y2,s,anc)=>{el('line',{x1,y1,x2,y2,stroke:'#b3ada2','stroke-width':4},g);el('circle',{cx:x1,cy:y1,r:8,fill:'#b3ada2'},g);text(g,x2+(anc==='end'?-14:14),y2+20,s,58,anc)};
+  callout(0,-1420,-300,-1100,'Fragment 1','end');
+  callout(-40,-4000,-600,-4300,'portcullis, opens from the corridor','end');
+  callout(890,-2560,780,-2700,'servants\' door','end');
+  callout(-1000,-2626,-700,-2470,'postern','start');
+  callout(-1584,-2600,-2000,-2700,'mausoleum','end');
+  callout(-24,-3940,-300,-4140,'stairs up','end');
+  callout(1800,-3800,1960,-4130,'Rampart Key','start');
+  callout(720,-3900,760,-4130,'Arming Sword','start');
+  callout(50,-4060,240,-4130,'winch','start');
+  // scale bar
+  el('line',{x1:2400,y1:-80,x2:2900,y2:-80,stroke:'#b3ada2','stroke-width':6},g);[2400,2650,2900].forEach(x=>el('line',{x1:x,y1:-100,x2:x,y2:-60,stroke:'#b3ada2','stroke-width':5},g));
+  text(g,2650,-120,'500 px ≈ 5 s walk',48,'middle','#b3ada2',400);
+}
+
+/* ---------- upper level ---------- */
+{
+  const svg=document.getElementById('upper');
+  svg.setAttribute('viewBox','-2420 -4480 4840 1960');
+  drawLevel(svg,D.upper,{k:2,id:'u',defs:true,
+   scenes:[[-600,-4024,1200,1424,'castle upper floor',-590,-2560],[-1856,-3960,1152,1300,'library',-1840,-2600]],
+   labels:[
+    [0,-3560,'open gallery over the great hall',null,'middle',44],
+    [0,-2560,'south hall: ambush 2',null,'middle',48],
+    [-1248,-3960,'Reading hall',null,'middle',56],
+    [-1472,-2640,'Scriptorium',null,'middle',44],[-896,-2640,'Map room',null,'middle',44],
+    [-1200,-4260,'Ramparts: wall walk along the whole north wall',null,'middle',52],
+    [0,-4400,'Gatehouse',null,'middle',48],
+    [-2176,-4380,'NW tower',null,'middle',44],[2176,-4380,'NE tower, stairs down',null,'middle',44],
+    [-430,-4060,'keep door',null,'start',40]
+   ]});
+}
+
+/* ---------- undercroft ---------- */
+{
+  const svg=document.getElementById('under');
+  svg.setAttribute('viewBox','-2000 -4000 2640 1400');
+  drawLevel(svg,D.under,{k:1.6,id:'d',
+   labels:[
+    [-352,-3010,'Guard post',null,'middle',40],[230,-3000,'Cells',null,'middle',40],
+    [0,-3930,'Pit chamber',null,'middle',44],[-896,-3680,'Sewer',null,'middle',40],
+    [-1536,-3930,'Cask hall',null,'middle',44],[-1664,-2700,'Flooded vault',null,'middle',36],
+    [-490,-3420,'from G3',null,'start',32]
+   ]});
+  const g=svg.lastChild;
+  el('line',{x1:-1888,y1:-2840,x2:-1990,y2:-2620,stroke:'#b3ada2','stroke-width':3},g);
+  text(g,-1990,-2604,'Stamina Draught',36,'start');
+  text(g,-1480,-2650,'ladder to the mausoleum',30,'start','#d7d0c3',400);
+}
+
+/* ---------- legend ---------- */
+{
+  const L=[['start','You start here'],['dummy','Training dummy'],['g','Drunk goblin'],['c','Crossbow goblin'],['M','Mutated goblin'],['O','Mutated orc'],['K','Fallen Orc King'],['fire','Fragment of Light'],['shard','Health Shard (unchanged)'],['draught','Stamina Draught (the one)'],['i','Weapon (Arming Sword)'],['key','Rampart Key'],['item','Future item (empty pedestal)'],['loot','Loot spot for later'],['stairsdn','Stairs down'],['door','Door to another scene'],['bar','Barred door: opens from one side'],['lock','Locked door: needs the key'],['fog','Boss fog gate'],['zone','Aggro zone'],['gate','Ambush gate or portcullis'],['trig','Ambush trigger line'],['s','Ambush spawn'],['lever','Lever or winch'],['rail','Railing (see-through)'],['rubble','Rubble, furniture, cover'],['route','Way to the boss']];
+  const leg=document.getElementById('legend');
+  leg.innerHTML='';
+  L.forEach(([t,s])=>{
+    const li=document.createElement('li');
+    const sv=el('svg',{viewBox:'-24 -24 48 48'});
+    if(['door','bar','lock'].includes(t))doorDraw(sv,-18,-4,36,8,t,0.6);
+    else if(t==='fog')el('rect',{x:-18,y:-6,width:36,height:12,fill:C.fog},sv);
+    else if(t==='zone')el('rect',{x:-16,y:-16,width:32,height:32,fill:'rgba(255,90,80,.12)',stroke:'#ff6b5e','stroke-width':3,'stroke-dasharray':'6 4'},sv);
+    else if(t==='gate')gateDraw(sv,-18,-6,36,12);
+    else if(t==='trig')el('line',{x1:-18,y1:0,x2:18,y2:0,stroke:'#ff9a2e','stroke-width':4,'stroke-dasharray':'10 8'},sv);
+    else if(t==='rail')el('line',{x1:-18,y1:0,x2:18,y2:0,stroke:'#e9e2d4','stroke-width':3,'stroke-dasharray':'6 6'},sv);
+    else if(t==='route')el('line',{x1:-18,y1:0,x2:18,y2:0,stroke:'#ff9a2e','stroke-width':5,opacity:.7,'stroke-dasharray':'9 5'},sv);
+    else if(t==='rubble')el('rect',{x:-16,y:-8,width:32,height:16,fill:C.rubble,stroke:'#6f6a60','stroke-width':2,rx:3},sv);
+    else marker(sv,t,0,0,t==='K'?0.7:1);
+    li.appendChild(sv);
+    const sp=document.createElement('span');sp.textContent=s;li.appendChild(sp);
+    leg.appendChild(li);
+  });
+}
+}
+</script>
+</body>
+</html>

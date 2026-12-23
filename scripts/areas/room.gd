@@ -10,6 +10,7 @@ extends Node2D
 ## corners instead of clipping them; `nav_map_for(radius)` picks the map.
 
 const MARKER_SCENE := preload("res://scenes/areas/lost_currency_marker.tscn")
+const CHECKPOINT_SCRIPT := preload("res://scripts/areas/checkpoint.gd")
 
 @onready var player: Player = $Player
 @onready var death_screen = $DeathScreen
@@ -33,12 +34,17 @@ func _ready() -> void:
 		if GameState.checkpoint_scene not in ["", scene_file_path]:
 			GameState.pending_spawn = GameState.checkpoint_pos
 			GameState.has_pending_spawn = true
+			GameState.pending_checkpoint = GameState.last_checkpoint_id
 			get_tree().change_scene_to_file.call_deferred(GameState.checkpoint_scene)
 			return
 		player.global_position = GameState.checkpoint_pos
+		GameState.has_pending_spawn = false
+		_snap_to_checkpoint(GameState.last_checkpoint_id)
 	if GameState.has_pending_spawn:  # arrived through a door
 		player.global_position = GameState.pending_spawn
 		GameState.has_pending_spawn = false
+		_snap_to_checkpoint(GameState.pending_checkpoint)
+	GameState.pending_checkpoint = &""
 	if GameState.has_pending_hp:
 		player.health.hp = minf(GameState.pending_hp, player.health.max_hp)
 		player.health.changed.emit(player.health.hp, player.health.max_hp)
@@ -52,6 +58,17 @@ func _ready() -> void:
 		GameState.pending_boost = 0.0
 	player.health.died.connect(_on_player_died)
 	_spawn_marker()
+
+## Launched from a save: stand at the Fragment with `id` in this room, not
+## at the saved position (Fragments move when a level is rebuilt).
+func _snap_to_checkpoint(id: StringName) -> void:
+	if id == &"":
+		return
+	for n in get_children():
+		if n.get_script() == CHECKPOINT_SCRIPT and n.id == id:
+			player.global_position = n.global_position + Vector2(0, 28)
+			GameState.checkpoint_pos = player.global_position
+			return
 
 func _on_player_died() -> void:
 	GameState.drop_currency(player.global_position, scene_file_path)  # replaces any old drop

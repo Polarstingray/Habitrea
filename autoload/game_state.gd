@@ -63,6 +63,23 @@ var enemy_states: Dictionary = {}
 ## lever's ambush still spawns its goblins, but its gates stay open.
 var broken_levers: Dictionary = {}
 
+## Barred / locked doors and portcullises opened for good (level 1 x10),
+## keyed by the lock id the level gives them (shared by both sides of a
+## door, and by a winch and its portcullises). Survives death and rest; saved.
+signal door_opened(id: String)
+var opened_doors: Dictionary = {}
+
+func open_door(id: String) -> void:
+	if opened_doors.has(id):
+		return
+	opened_doors[id] = true
+	SaveSystem.save_game()
+	door_opened.emit(id)
+
+## Launching from a save into another room: the room puts the player at
+## the Fragment with this id (its saved position may be from an older layout).
+var pending_checkpoint: StringName = &""
+
 func encounter_id(node: Node) -> String:
 	var root := node.owner if node.owner else node
 	return "%s::%s" % [root.scene_file_path, root.get_path_to(node)]
@@ -111,6 +128,8 @@ func reset_progress() -> void:
 	collected_pickups.clear()
 	defeated_bosses.clear()
 	broken_levers.clear()
+	opened_doors.clear()
+	pending_checkpoint = &""
 	pending_boost_item = &""
 	Inventory.reset()
 

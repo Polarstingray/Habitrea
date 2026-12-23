@@ -13,6 +13,7 @@ const DEFS: Array[Resource] = [
 	preload("res://data/items/fists.tres"),
 	preload("res://data/items/health_shard.tres"),
 	preload("res://data/items/stamina_draught.tres"),
+	preload("res://data/items/rampart_key.tres"),
 ]
 
 var _by_id: Dictionary = {}

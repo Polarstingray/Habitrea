@@ -357,7 +357,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("door")
 target_scene = "res://scenes/areas/royal_corridor.tscn"
-target_spawn = Vector2(0, -3256)
+target_spawn = Vector2(-96, -5040)
 label_text = "Antechamber"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BackDoor"]

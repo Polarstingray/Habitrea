@@ -1,189 +1,571 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="Script" path="res://scripts/areas/door.gd" id="r2"]
-[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r3"]
-[ext_resource type="PackedScene" path="res://scenes/areas/fog_gate.tscn" id="r4"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r5"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r6"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r7"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r8"]
+[ext_resource type="Script" path="res://scripts/areas/portcullis.gd" id="r3"]
+[ext_resource type="Script" path="res://scripts/areas/winch.gd" id="r4"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r6"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/areas/fog_gate.tscn" id="r9"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r10"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r13"]
 
 [sub_resource type="RectangleShape2D" id="Rect_64_12"]
 size = Vector2(64, 12)
 
-[sub_resource type="RectangleShape2D" id="Rect_112_16"]
-size = Vector2(112, 16)
+[sub_resource type="RectangleShape2D" id="Rect_96_8"]
+size = Vector2(96, 8)
 
-[sub_resource type="RectangleShape2D" id="Rect_16_80"]
-size = Vector2(16, 80)
+[sub_resource type="CircleShape2D" id="Circle_24"]
+radius = 24.0
 
-[sub_resource type="RectangleShape2D" id="Rect_80_16"]
-size = Vector2(80, 16)
+[sub_resource type="RectangleShape2D" id="Rect_96_48"]
+size = Vector2(96, 48)
 
-[sub_resource type="RectangleShape2D" id="Rect_16_608"]
-size = Vector2(16, 608)
+[sub_resource type="RectangleShape2D" id="Rect_1216_640"]
+size = Vector2(1216, 640)
+
+[sub_resource type="RectangleShape2D" id="Rect_208_16"]
+size = Vector2(208, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_128"]
+size = Vector2(16, 128)
+
+[sub_resource type="RectangleShape2D" id="Rect_1248_16"]
+size = Vector2(1248, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_240"]
+size = Vector2(16, 240)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_496"]
+size = Vector2(16, 496)
 
 [sub_resource type="RectangleShape2D" id="Rect_160_16"]
 size = Vector2(160, 16)
 
+[sub_resource type="RectangleShape2D" id="Rect_16_976"]
+size = Vector2(16, 976)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_160"]
+size = Vector2(16, 160)
+
+[sub_resource type="RectangleShape2D" id="Rect_368_16"]
+size = Vector2(368, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_688"]
+size = Vector2(16, 688)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_272"]
+size = Vector2(16, 272)
+
+[sub_resource type="RectangleShape2D" id="Rect_288_16"]
+size = Vector2(288, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_48"]
+size = Vector2(16, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_256"]
+size = Vector2(16, 256)
+
+[sub_resource type="RectangleShape2D" id="Rect_384_16"]
+size = Vector2(384, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_16"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16_80"]
+size = Vector2(16, 80)
+
+[sub_resource type="RectangleShape2D" id="Rect_192_16"]
+size = Vector2(192, 16)
+
+[sub_resource type="CircleShape2D" id="Circle_40"]
+radius = 40.0
+
+[sub_resource type="CircleShape2D" id="Circle_20"]
+radius = 20.0
+
 [node name="RoyalCorridor" type="Node2D"]
-script = ExtResource("r5")
+script = ExtResource("r10")
 
 [node name="CorridorFloor" type="Polygon2D" parent="."]
 z_index = -1
 color = Color(0.21, 0.11, 0.11, 1)
-polygon = PackedVector2Array(-64, -3216, 64, -3216, 64, -2592, -64, -2592)
+polygon = PackedVector2Array(-80, -4992, 80, -4992, 80, -4000, -80, -4000)
+
+[node name="CloisterWalkFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.18, 0.16, 0.13, 1)
+polygon = PackedVector2Array(80, -4800, 448, -4800, 448, -4704, 80, -4704)
+
+[node name="CloisterFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.15, 0.18, 0.12, 1)
+polygon = PackedVector2Array(448, -5056, 1664, -5056, 1664, -4416, 448, -4416)
+
+[node name="TowerPassageFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.18, 0.16, 0.13, 1)
+polygon = PackedVector2Array(1664, -4544, 2048, -4544, 2048, -4448, 1664, -4448)
+
+[node name="TowerBaseFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.21, 0.11, 0.11, 1)
+polygon = PackedVector2Array(2048, -4608, 2304, -4608, 2304, -4352, 2048, -4352)
 
 [node name="AntechamberFloor" type="Polygon2D" parent="."]
 z_index = -1
 color = Color(0.21, 0.11, 0.11, 1)
-polygon = PackedVector2Array(-128, -3296, 128, -3296, 128, -3216, -128, -3216)
+polygon = PackedVector2Array(-224, -5120, 224, -5120, 224, -4992, -224, -4992)
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
 
 [node name="Carpet" type="Polygon2D" parent="Decor"]
 color = Color(0.36, 0.12, 0.13, 1.0)
-polygon = PackedVector2Array(-24, -3208, 24, -3208, 24, -2600, -24, -2600)
+polygon = PackedVector2Array(-24, -4984, 24, -4984, 24, -4008, -24, -4008)
 
-[node name="BannerW3160" type="Polygon2D" parent="Decor"]
+[node name="BannerW4940" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(-64, -3160, -58, -3160, -58, -3132, -64, -3132)
+polygon = PackedVector2Array(-80, -4940, -74, -4940, -74, -4912, -80, -4912)
 
-[node name="BannerE3160" type="Polygon2D" parent="Decor"]
+[node name="BannerE4940" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(58, -3160, 64, -3160, 64, -3132, 58, -3132)
+polygon = PackedVector2Array(74, -4940, 80, -4940, 80, -4912, 74, -4912)
 
-[node name="BannerW3050" type="Polygon2D" parent="Decor"]
+[node name="BannerW4820" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(-64, -3050, -58, -3050, -58, -3022, -64, -3022)
+polygon = PackedVector2Array(-80, -4820, -74, -4820, -74, -4792, -80, -4792)
 
-[node name="BannerE3050" type="Polygon2D" parent="Decor"]
+[node name="BannerE4820" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(58, -3050, 64, -3050, 64, -3022, 58, -3022)
+polygon = PackedVector2Array(74, -4820, 80, -4820, 80, -4792, 74, -4792)
 
-[node name="BannerW2940" type="Polygon2D" parent="Decor"]
+[node name="BannerW4700" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(-64, -2940, -58, -2940, -58, -2912, -64, -2912)
+polygon = PackedVector2Array(-80, -4700, -74, -4700, -74, -4672, -80, -4672)
 
-[node name="BannerE2940" type="Polygon2D" parent="Decor"]
+[node name="BannerE4700" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(58, -2940, 64, -2940, 64, -2912, 58, -2912)
+polygon = PackedVector2Array(74, -4700, 80, -4700, 80, -4672, 74, -4672)
 
-[node name="BannerW2830" type="Polygon2D" parent="Decor"]
+[node name="BannerW4580" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(-64, -2830, -58, -2830, -58, -2802, -64, -2802)
+polygon = PackedVector2Array(-80, -4580, -74, -4580, -74, -4552, -80, -4552)
 
-[node name="BannerE2830" type="Polygon2D" parent="Decor"]
+[node name="BannerE4580" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(58, -2830, 64, -2830, 64, -2802, 58, -2802)
+polygon = PackedVector2Array(74, -4580, 80, -4580, 80, -4552, 74, -4552)
 
-[node name="BannerW2720" type="Polygon2D" parent="Decor"]
+[node name="BannerW4460" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(-64, -2720, -58, -2720, -58, -2692, -64, -2692)
+polygon = PackedVector2Array(-80, -4460, -74, -4460, -74, -4432, -80, -4432)
 
-[node name="BannerE2720" type="Polygon2D" parent="Decor"]
+[node name="BannerE4460" type="Polygon2D" parent="Decor"]
 color = Color(0.75, 0.6, 0.2, 1.0)
-polygon = PackedVector2Array(58, -2720, 64, -2720, 64, -2692, 58, -2692)
+polygon = PackedVector2Array(74, -4460, 80, -4460, 80, -4432, 74, -4432)
+
+[node name="BannerW4340" type="Polygon2D" parent="Decor"]
+color = Color(0.75, 0.6, 0.2, 1.0)
+polygon = PackedVector2Array(-80, -4340, -74, -4340, -74, -4312, -80, -4312)
+
+[node name="BannerE4340" type="Polygon2D" parent="Decor"]
+color = Color(0.75, 0.6, 0.2, 1.0)
+polygon = PackedVector2Array(74, -4340, 80, -4340, 80, -4312, 74, -4312)
+
+[node name="BannerW4220" type="Polygon2D" parent="Decor"]
+color = Color(0.75, 0.6, 0.2, 1.0)
+polygon = PackedVector2Array(-80, -4220, -74, -4220, -74, -4192, -80, -4192)
+
+[node name="BannerE4220" type="Polygon2D" parent="Decor"]
+color = Color(0.75, 0.6, 0.2, 1.0)
+polygon = PackedVector2Array(74, -4220, 80, -4220, 80, -4192, 74, -4192)
+
+[node name="BannerW4100" type="Polygon2D" parent="Decor"]
+color = Color(0.75, 0.6, 0.2, 1.0)
+polygon = PackedVector2Array(-80, -4100, -74, -4100, -74, -4072, -80, -4072)
+
+[node name="BannerE4100" type="Polygon2D" parent="Decor"]
+color = Color(0.75, 0.6, 0.2, 1.0)
+polygon = PackedVector2Array(74, -4100, 80, -4100, 80, -4072, 74, -4072)
+
+[node name="TowerStairs" type="Polygon2D" parent="Decor"]
+color = Color(0.26, 0.24, 0.21, 1.0)
+polygon = PackedVector2Array(2128, -4600, 2224, -4600, 2224, -4536, 2128, -4536)
+
+[node name="TowerStairsStep0" type="Polygon2D" parent="Decor"]
+color = Color(0.18, 0.17, 0.15, 1.0)
+polygon = PackedVector2Array(2128, -4592, 2224, -4592, 2224, -4590, 2128, -4590)
+
+[node name="TowerStairsStep1" type="Polygon2D" parent="Decor"]
+color = Color(0.18, 0.17, 0.15, 1.0)
+polygon = PackedVector2Array(2128, -4580, 2224, -4580, 2224, -4578, 2128, -4578)
+
+[node name="TowerStairsStep2" type="Polygon2D" parent="Decor"]
+color = Color(0.18, 0.17, 0.15, 1.0)
+polygon = PackedVector2Array(2128, -4568, 2224, -4568, 2224, -4566, 2128, -4566)
+
+[node name="TowerStairsStep3" type="Polygon2D" parent="Decor"]
+color = Color(0.18, 0.17, 0.15, 1.0)
+polygon = PackedVector2Array(2128, -4556, 2224, -4556, 2224, -4554, 2128, -4554)
+
+[node name="TowerStairsStep4" type="Polygon2D" parent="Decor"]
+color = Color(0.18, 0.17, 0.15, 1.0)
+polygon = PackedVector2Array(2128, -4544, 2224, -4544, 2224, -4542, 2128, -4542)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
 [node name="Wall1" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-88, -3304)
-shape = SubResource("Rect_112_16")
+position = Vector2(-136, -5128)
+shape = SubResource("Rect_208_16")
 
 [node name="Wall1Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(-144, -3312, -32, -3312, -32, -3296, -144, -3296)
+polygon = PackedVector2Array(-240, -5136, -32, -5136, -32, -5120, -240, -5120)
 
 [node name="Wall2" type="CollisionShape2D" parent="Walls"]
-position = Vector2(88, -3304)
-shape = SubResource("Rect_112_16")
+position = Vector2(136, -5128)
+shape = SubResource("Rect_208_16")
 
 [node name="Wall2Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(32, -3312, 144, -3312, 144, -3296, 32, -3296)
+polygon = PackedVector2Array(32, -5136, 240, -5136, 240, -5120, 32, -5120)
 
 [node name="Wall3" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-136, -3256)
-shape = SubResource("Rect_16_80")
+position = Vector2(-232, -5056)
+shape = SubResource("Rect_16_128")
 
 [node name="Wall3Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(-144, -3296, -128, -3296, -128, -3216, -144, -3216)
+polygon = PackedVector2Array(-240, -5120, -224, -5120, -224, -4992, -240, -4992)
 
 [node name="Wall4" type="CollisionShape2D" parent="Walls"]
-position = Vector2(136, -3256)
-shape = SubResource("Rect_16_80")
+position = Vector2(232, -5056)
+shape = SubResource("Rect_16_128")
 
 [node name="Wall4Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(128, -3296, 144, -3296, 144, -3216, 128, -3216)
+polygon = PackedVector2Array(224, -5120, 240, -5120, 240, -4992, 224, -4992)
 
 [node name="Wall5" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-104, -3208)
-shape = SubResource("Rect_80_16")
+position = Vector2(1056, -5064)
+shape = SubResource("Rect_1248_16")
 
 [node name="Wall5Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(-144, -3216, -64, -3216, -64, -3200, -144, -3200)
+polygon = PackedVector2Array(432, -5072, 1680, -5072, 1680, -5056, 432, -5056)
 
 [node name="Wall6" type="CollisionShape2D" parent="Walls"]
-position = Vector2(104, -3208)
-shape = SubResource("Rect_80_16")
+position = Vector2(440, -4936)
+shape = SubResource("Rect_16_240")
 
 [node name="Wall6Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(64, -3216, 144, -3216, 144, -3200, 64, -3200)
+polygon = PackedVector2Array(432, -5056, 448, -5056, 448, -4816, 432, -4816)
 
 [node name="Wall7" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-72, -2896)
-shape = SubResource("Rect_16_608")
+position = Vector2(1672, -4808)
+shape = SubResource("Rect_16_496")
 
 [node name="Wall7Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(-80, -3200, -64, -3200, -64, -2592, -80, -2592)
+polygon = PackedVector2Array(1664, -5056, 1680, -5056, 1680, -4560, 1664, -4560)
 
 [node name="Wall8" type="CollisionShape2D" parent="Walls"]
-position = Vector2(72, -2896)
-shape = SubResource("Rect_16_608")
+position = Vector2(-160, -4984)
+shape = SubResource("Rect_160_16")
 
 [node name="Wall8Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(64, -3200, 80, -3200, 80, -2592, 64, -2592)
+polygon = PackedVector2Array(-240, -4992, -80, -4992, -80, -4976, -240, -4976)
 
 [node name="Wall9" type="CollisionShape2D" parent="Walls"]
-position = Vector2(0, -2584)
+position = Vector2(160, -4984)
 shape = SubResource("Rect_160_16")
 
 [node name="Wall9Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(-80, -2592, 80, -2592, 80, -2576, -80, -2576)
+polygon = PackedVector2Array(80, -4992, 240, -4992, 240, -4976, 80, -4976)
+
+[node name="Wall10" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-88, -4488)
+shape = SubResource("Rect_16_976")
+
+[node name="Wall10Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(-96, -4976, -80, -4976, -80, -4000, -96, -4000)
+
+[node name="Wall11" type="CollisionShape2D" parent="Walls"]
+position = Vector2(88, -4896)
+shape = SubResource("Rect_16_160")
+
+[node name="Wall11Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(80, -4976, 96, -4976, 96, -4816, 80, -4816)
+
+[node name="Wall12" type="CollisionShape2D" parent="Walls"]
+position = Vector2(264, -4808)
+shape = SubResource("Rect_368_16")
+
+[node name="Wall12Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(80, -4816, 448, -4816, 448, -4800, 80, -4800)
+
+[node name="Wall13" type="CollisionShape2D" parent="Walls"]
+position = Vector2(264, -4696)
+shape = SubResource("Rect_368_16")
+
+[node name="Wall13Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(80, -4704, 448, -4704, 448, -4688, 80, -4688)
+
+[node name="Wall14" type="CollisionShape2D" parent="Walls"]
+position = Vector2(88, -4344)
+shape = SubResource("Rect_16_688")
+
+[node name="Wall14Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(80, -4688, 96, -4688, 96, -4000, 80, -4000)
+
+[node name="Wall15" type="CollisionShape2D" parent="Walls"]
+position = Vector2(440, -4552)
+shape = SubResource("Rect_16_272")
+
+[node name="Wall15Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(432, -4688, 448, -4688, 448, -4416, 432, -4416)
+
+[node name="Wall16" type="CollisionShape2D" parent="Walls"]
+position = Vector2(2176, -4616)
+shape = SubResource("Rect_288_16")
+
+[node name="Wall16Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(2032, -4624, 2320, -4624, 2320, -4608, 2032, -4608)
+
+[node name="Wall17" type="CollisionShape2D" parent="Walls"]
+position = Vector2(2040, -4584)
+shape = SubResource("Rect_16_48")
+
+[node name="Wall17Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(2032, -4608, 2048, -4608, 2048, -4560, 2032, -4560)
+
+[node name="Wall18" type="CollisionShape2D" parent="Walls"]
+position = Vector2(2312, -4480)
+shape = SubResource("Rect_16_256")
+
+[node name="Wall18Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(2304, -4608, 2320, -4608, 2320, -4352, 2304, -4352)
+
+[node name="Wall19" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1856, -4552)
+shape = SubResource("Rect_384_16")
+
+[node name="Wall19Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(1664, -4560, 2048, -4560, 2048, -4544, 1664, -4544)
+
+[node name="Wall20" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1856, -4440)
+shape = SubResource("Rect_384_16")
+
+[node name="Wall20Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(1664, -4448, 2048, -4448, 2048, -4432, 1664, -4432)
+
+[node name="Wall21" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1672, -4424)
+shape = SubResource("Rect_16_16")
+
+[node name="Wall21Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(1664, -4432, 1680, -4432, 1680, -4416, 1664, -4416)
+
+[node name="Wall22" type="CollisionShape2D" parent="Walls"]
+position = Vector2(2040, -4392)
+shape = SubResource("Rect_16_80")
+
+[node name="Wall22Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(2032, -4432, 2048, -4432, 2048, -4352, 2032, -4352)
+
+[node name="Wall23" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1056, -4408)
+shape = SubResource("Rect_1248_16")
+
+[node name="Wall23Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(432, -4416, 1680, -4416, 1680, -4400, 432, -4400)
+
+[node name="Wall24" type="CollisionShape2D" parent="Walls"]
+position = Vector2(2176, -4344)
+shape = SubResource("Rect_288_16")
+
+[node name="Wall24Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(2032, -4352, 2320, -4352, 2320, -4336, 2032, -4336)
+
+[node name="Wall25" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, -3992)
+shape = SubResource("Rect_192_16")
+
+[node name="Wall25Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.3, 0.28, 0.26, 1)
+polygon = PackedVector2Array(-96, -4000, 96, -4000, 96, -3984, -96, -3984)
+
+[node name="Pillar1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1056, -4736)
+shape = SubResource("Circle_40")
+
+[node name="Pillar1Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(1093, -4720.7, 1071.3, -4699, 1040.7, -4699, 1019, -4720.7, 1019, -4751.3, 1040.7, -4773, 1071.3, -4773, 1093, -4751.3)
+
+[node name="Pillar2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(624, -4920)
+shape = SubResource("Circle_20")
+
+[node name="Pillar2Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(642.5, -4912.3, 631.7, -4901.5, 616.3, -4901.5, 605.5, -4912.3, 605.5, -4927.7, 616.3, -4938.5, 631.7, -4938.5, 642.5, -4927.7)
+
+[node name="Pillar3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(824, -4560)
+shape = SubResource("Circle_20")
+
+[node name="Pillar3Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(842.5, -4552.3, 831.7, -4541.5, 816.3, -4541.5, 805.5, -4552.3, 805.5, -4567.7, 816.3, -4578.5, 831.7, -4578.5, 842.5, -4567.7)
+
+[node name="Pillar4" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1304, -4920)
+shape = SubResource("Circle_20")
+
+[node name="Pillar4Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(1322.5, -4912.3, 1311.7, -4901.5, 1296.3, -4901.5, 1285.5, -4912.3, 1285.5, -4927.7, 1296.3, -4938.5, 1311.7, -4938.5, 1322.5, -4927.7)
+
+[node name="Pillar5" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1480, -4560)
+shape = SubResource("Circle_20")
+
+[node name="Pillar5Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(1498.5, -4552.3, 1487.7, -4541.5, 1472.3, -4541.5, 1461.5, -4552.3, 1461.5, -4567.7, 1472.3, -4578.5, 1487.7, -4578.5, 1498.5, -4567.7)
+
+[node name="Pillar6" type="CollisionShape2D" parent="Walls"]
+position = Vector2(704, -4704)
+shape = SubResource("Circle_20")
+
+[node name="Pillar6Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(722.5, -4696.3, 711.7, -4685.5, 696.3, -4685.5, 685.5, -4696.3, 685.5, -4711.7, 696.3, -4722.5, 711.7, -4722.5, 722.5, -4711.7)
+
+[node name="Pillar7" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1424, -4704)
+shape = SubResource("Circle_20")
+
+[node name="Pillar7Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.36, 0.34, 0.3, 1)
+polygon = PackedVector2Array(1442.5, -4696.3, 1431.7, -4685.5, 1416.3, -4685.5, 1405.5, -4696.3, 1405.5, -4711.7, 1416.3, -4722.5, 1431.7, -4722.5, 1442.5, -4711.7)
 
 [node name="Player" parent="." instance=ExtResource("r1")]
-position = Vector2(0, -2640)
+position = Vector2(0, -4070)
 
 [node name="CastleDoor" type="Area2D" parent="."]
-position = Vector2(0, -2598)
+position = Vector2(0, -4006)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("r2")
 target_scene = "res://scenes/areas/castle_ground.tscn"
-target_spawn = Vector2(-96, -2588)
+target_spawn = Vector2(0, -3930)
 label_text = "Castle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CastleDoor"]
 shape = SubResource("Rect_64_12")
 
-[node name="Fragment2" parent="." instance=ExtResource("r3")]
-position = Vector2(88, -3256)
+[node name="RoyalPortcullis" type="StaticBody2D" parent="."]
+position = Vector2(0, -4020)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("r3")
+open_id = "royal_portcullis"
+
+[node name="Visual" type="Polygon2D" parent="RoyalPortcullis"]
+color = Color(0.45, 0.42, 0.38, 1)
+polygon = PackedVector2Array(-48, -4, 48, -4, 48, 4, -48, 4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoyalPortcullis"]
+shape = SubResource("Rect_96_8")
+
+[node name="PortcullisWinch" type="Area2D" parent="."]
+position = Vector2(48, -4112)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("r4")
+open_id = "royal_portcullis"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PortcullisWinch"]
+shape = SubResource("Circle_24")
+
+[node name="TowerStairsDoor" type="Area2D" parent="."]
+position = Vector2(2176, -4576)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("r2")
+target_scene = "res://scenes/areas/castle_ramparts.tscn"
+target_spawn = Vector2(2176, -4200)
+label_text = "Ramparts"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TowerStairsDoor"]
+shape = SubResource("Rect_96_48")
+
+[node name="CloisterZone" type="Area2D" parent="."]
+position = Vector2(1056, -4736)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CloisterZone"]
+shape = SubResource("Rect_1216_640")
+
+[node name="CloisterOrcA" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("r5")]
+position = Vector2(864, -4896)
+aggro_zone = NodePath("../CloisterZone")
+
+[node name="CloisterOrcB" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("r5")]
+position = Vector2(1256, -4896)
+aggro_zone = NodePath("../CloisterZone")
+
+[node name="CloisterMutatedA" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("r6")]
+position = Vector2(760, -4560)
+aggro_zone = NodePath("../CloisterZone")
+
+[node name="CloisterMutatedB" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("r6")]
+position = Vector2(1360, -4560)
+aggro_zone = NodePath("../CloisterZone")
+
+[node name="CloisterCrossbowA" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("r7")]
+position = Vector2(520, -5000)
+aggro_zone = NodePath("../CloisterZone")
+
+[node name="CloisterCrossbowB" parent="." node_paths=PackedStringArray("aggro_zone") instance=ExtResource("r7")]
+position = Vector2(1600, -5000)
+aggro_zone = NodePath("../CloisterZone")
+
+[node name="Fragment2" parent="." instance=ExtResource("r8")]
+position = Vector2(128, -5072)
 id = &"castle_fragment_2"
 
-[node name="BossFogGate" parent="." instance=ExtResource("r4")]
-position = Vector2(0, -3304)
+[node name="BossFogGate" parent="." instance=ExtResource("r9")]
+position = Vector2(0, -5128)
 target_scene = "res://scenes/areas/orc_king_arena.tscn"
 target_spawn = Vector2(0, -32)
 boss_id = &"fallen_orc_king"
@@ -194,9 +576,9 @@ walk_dir = Vector2(0, -1)
 position = Vector2(0, 24)
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r6")
+script = ExtResource("r11")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r7")]
+[node name="DeathScreen" parent="." instance=ExtResource("r12")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r8")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r13")]
 player = NodePath("../Player")
