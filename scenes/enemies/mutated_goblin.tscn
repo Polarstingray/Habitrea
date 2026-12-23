@@ -13,6 +13,7 @@ collision_layer = 4
 collision_mask = 1
 motion_mode = 1
 script = ExtResource("1")
+drops = Array[Dictionary]([{"chance": 0.15, "item": &"faded_coin"}, {"chance": 0.025, "item": &"shard_of_sacrifice"}, {"chance": 0.025, "item": &"shard_of_light"}])
 chase_speed = 100.0
 windup_time = 0.4
 lunge_time = 0.5

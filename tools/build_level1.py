@@ -631,6 +631,8 @@ def east_grounds():
                         ("M", 2600, -1656), ("M", 2664, -1696)])
     zoned(r, "ChiefZone", (2560, -2752, 576, 400), [("ChiefOrc", ORC, 2680, -2440), ("ChiefMutated", MUTATED, 3000, -2440)])
     r.item("RustedBoots", 1820, -1180, "rusted_boots")  # stable yard, south-east corner
+    r.item("BarracksPurse", 1800, -2510, "nobles_purse")  # barracks yard, north-east corner
+    r.item("OrchardShard", 1910, -340, "shard_of_discipline")  # orchard, south-east corner
     r.pedestal("ChiefFutureItem", 2880, -2624)
 
     r.door("CourtyardArchDoor", 624, -1926, 96, 12, "castle_courtyard", (624, -1830), "Courtyard")
@@ -793,6 +795,7 @@ def west_wing():
     enemies(r, "Scullery", [("M", -800, -3704)])
 
     r.item("RustedLeggings", -1824, -2720, "rusted_leggings")  # larders, behind the last shelf
+    r.item("WellCoin", -1820, -3936, "faded_coin")  # well court, north-west corner
 
     r.door("KeepDoor", -550, -2952, 12, 96, "castle_ground", (-490, -2960), "Castle")
     r.door("PosternDoor", -1000, -2694, 96, 12, "west_grounds", (-1000, -2560), "Graveyard",
@@ -901,6 +904,9 @@ def upper():
     enemies(r, "Ring", [("g", -520, -3600), ("c", 520, -3704), ("g", 304, -3944), ("g", 368, -3944)])
 
     r.item("SilverNecklace", -400, -3040, "silver_necklace")  # U1, behind the orc
+    r.item("U2Shard", 400, -3040, "shard_of_sacrifice")
+    r.item("U3Coin", -400, -3300, "faded_coin")
+    r.item("U4Shard", 400, -3300, "shard_of_light")
 
     # Ambush 2: the south hall between the corner columns.
     r.gate("SouthHallWestGate", -456, -2680, 8, 112)
@@ -938,6 +944,8 @@ def library():
                            ("g", -1344, -3424), ("g", -1080, -3704), ("g", -824, -3304), ("M", -1360, -3712), ("M", -1104, -3296)])
     enemies(r, "Scriptorium", [("g", -1504, -2760), ("g", -1304, -2880)])
     enemies(r, "MapRoom", [("M", -904, -2736)])
+    r.item("ScriptoriumPurse", -1760, -2720, "nobles_purse")  # scriptorium, south-west corner
+    r.item("MapRoomShard", -760, -2720, "shard_of_discipline")  # map room, south-east corner
     r.pedestal("LibraryFutureItem", -1248, -3872)
     r.door("UpperDoor", -582, -3280, 12, 96, "castle_upper", (-520, -3280), "Upper floor")
     r.write()

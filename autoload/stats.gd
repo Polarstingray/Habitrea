@@ -43,6 +43,10 @@ const DERIVED := {
 	# Perfect-block window in physics ticks: +1 per 4 points, 9 at Discipline 17.
 	&"parry_frames": {"attribute": &"discipline", "base": 5.0, "per_point": 0.25, "soft_cap": 17, "per_point_after": 0.0,
 		"min": 3.0, "max": 9.0, "whole": true, "text": "Parry window %d frames"},
+	# Plain multipliers, only changed by modifiers (draught, Shard of Light).
+	&"stamina_regen": {"base": 1.0, "min": 0.0, "max": INF, "whole": false, "text": "Stamina regen x%.2f"},
+	&"stamina_delay": {"base": 1.0, "min": 0.0, "max": INF, "whole": false, "text": "Stamina regen delay x%.2f"},
+	&"weapon_power": {"base": 1.0, "min": 0.0, "max": INF, "whole": false, "text": "Weapon damage x%.2f"},
 }
 
 ## Level-up cost from level L to L+1 = COST_BASE * COST_GROWTH^(L-1).
@@ -50,6 +54,7 @@ const COST_BASE := 80.0
 const COST_GROWTH := 1.15
 
 const PERMANENT := -1.0  ## a modifier's `time_left` when it never runs out
+const ITEM_SOURCE := "item:"  ## source of a used item's buff: this + the item id
 
 var level: int = START
 var attributes: Dictionary = {}  ## StringName -> int, bought points only (no modifiers)
@@ -103,10 +108,10 @@ func equip_load_capacity(staged: Dictionary = {}) -> float:
 func parry_frames(staged: Dictionary = {}) -> int:
 	return int(derived(&"parry_frames", staged))
 
-## Damage of one hit with `weapon` (weapon_def.gd) after Strength scaling.
+## Damage of one hit with `weapon` (weapon_def.gd) after Strength scaling and weapon buffs.
 func weapon_damage(weapon: Resource, heavy: bool, staged: Dictionary = {}) -> float:
 	var base: float = weapon.heavy_damage if heavy else weapon.light_damage
-	return base * (1.0 + weapon.str_scaling * derived(&"strength_bonus", staged))
+	return base * (1.0 + weapon.str_scaling * derived(&"strength_bonus", staged)) * derived(&"weapon_power", staged)
 
 ## What an attribute does right now, for menus: "Max HP 24".
 func effect_text(attr: StringName, staged: Dictionary = {}) -> String:
@@ -181,6 +186,38 @@ func time_left(source: String) -> float:
 				return PERMANENT
 			t = maxf(t, m.time_left)
 	return t
+
+## What's running on a timer, one entry per source, oldest first:
+## {source: String, label: String, time_left: float}. The HUD lists these.
+func timed_effects() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seen := {}
+	for m in modifiers:
+		if m.time_left == PERMANENT or seen.has(m.source):
+			continue
+		seen[m.source] = true
+		out.append({"source": m.source, "label": m.label if m.label != "" else m.source, "time_left": time_left(m.source)})
+	return out
+
+## "0:42", or "1:05:00" from an hour up.
+func time_text(seconds: float) -> String:
+	var s := ceili(seconds)
+	if s >= 3600:
+		return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60]
+	return "%d:%02d" % [s / 60, s % 60]
+
+## Start the buff of a used item (consumable_def.gd). Using the same item
+## again restarts its timer; different items run side by side.
+func apply_item_buff(def: Resource) -> void:
+	for m in def.modifiers:
+		add_modifier(ITEM_SOURCE + def.id, m.stat, m.get("add", 0.0), m.get("mult", 1.0), def.duration, def.display_name)
+
+## Death and Fragment travel end item buffs. Other sources keep running.
+func clear_item_buffs() -> void:
+	var before := modifiers.size()
+	modifiers = modifiers.filter(func(m): return not m.source.begins_with(ITEM_SOURCE))
+	if modifiers.size() != before:
+		changed.emit()
 
 ## Add `seconds` to `source`'s timed modifiers, up to `max_left` in total.
 ## False if it has none running (add_modifier starts one).

@@ -39,8 +39,6 @@ var pending_hp: float = 0.0   ## carried through a door so rooms don't heal you
 var has_pending_hp: bool = false
 var pending_stamina: float = 0.0  ## carried too (playtest 1, R14): doors don't refill it
 var has_pending_stamina: bool = false
-var pending_boost: float = 0.0  ## Stamina Draught boost left, carried through doors too
-var pending_boost_item: StringName = &""  ## which item gave that boost
 
 ## Death penalty: one reclaim chance. A new death replaces (permanently
 ## loses) any unreclaimed drop, even if the new drop is 0.
@@ -105,8 +103,21 @@ var collected_pickups: Dictionary = {}
 ## and rest; saved. Fog gates with a matching `boss_id` stay gone.
 var defeated_bosses: Dictionary = {}
 
+## Loot enemies dropped since the last death or rest and nobody has taken:
+## {item: StringName, pos: Vector2, scene: String}. It waits when the player
+## leaves the room (its enemy stays dead too). Session-only, never saved.
+signal item_dropped(drop: Dictionary)
+var dropped_items: Array[Dictionary] = []
+
+## Leave `item` on the floor of the current room, which spawns the pickup.
+func drop_item(item: StringName, pos: Vector2) -> void:
+	var drop := {"item": item, "pos": pos, "scene": get_tree().current_scene.scene_file_path}
+	dropped_items.append(drop)
+	item_dropped.emit(drop)
+
 ## Call on death respawn and on rest.
 func reset_world() -> void:
+	dropped_items.clear()
 	cleared_encounters.clear()
 	killed_enemies.clear()
 	enemy_states.clear()
@@ -126,7 +137,7 @@ func reset_progress() -> void:
 	has_pending_spawn = false
 	has_pending_hp = false
 	has_pending_stamina = false
-	pending_boost = 0.0
+	dropped_items.clear()
 	lost_currency = 0
 	lost_pos = Vector2.ZERO
 	lost_scene = ""
@@ -138,12 +149,11 @@ func reset_progress() -> void:
 	broken_levers.clear()
 	opened_doors.clear()
 	pending_checkpoint = &""
-	pending_boost_item = &""
 	Inventory.reset()
 	Stats.reset()
 
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
-## player's HP and stamina, and remembers where the room's living enemies
+## player's HP and stamina (buffs live in Stats), and remembers where the room's living enemies
 ## are (doors and fog gates use this).
 func travel(player: Node, scene: String, spawn: Vector2) -> void:
 	pending_spawn = spawn
@@ -155,8 +165,6 @@ func travel(player: Node, scene: String, spawn: Vector2) -> void:
 	if "stamina" in player:
 		pending_stamina = player.stamina
 		has_pending_stamina = true
-	pending_boost = player.get(&"_boost_t") if player.get(&"_boost_t") != null else 0.0
-	pending_boost_item = player.get(&"_boost_item") if player.get(&"_boost_item") != null else &""
 	player.get_tree().call_group(&"enemies", &"remember_state")
 	player.get_tree().change_scene_to_file.call_deferred(scene)
 
@@ -186,8 +194,7 @@ func travel_to_fragment(id: StringName) -> bool:
 	pending_checkpoint = id
 	has_pending_hp = false
 	has_pending_stamina = false
-	pending_boost = 0.0
-	pending_boost_item = &""
+	Stats.clear_item_buffs()
 	reset_world()
 	SaveSystem.save_game()
 	get_tree().change_scene_to_file(f.scene)

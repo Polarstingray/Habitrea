@@ -911,6 +911,14 @@ aggro_zone = NodePath("../ChiefZone")
 position = Vector2(1820, -1180)
 item = "rusted_boots"
 
+[node name="BarracksPurse" parent="." instance=ExtResource("r6")]
+position = Vector2(1800, -2510)
+item = "nobles_purse"
+
+[node name="OrchardShard" parent="." instance=ExtResource("r6")]
+position = Vector2(1910, -340)
+item = "shard_of_discipline"
+
 [node name="CourtyardArchDoor" type="Area2D" parent="."]
 position = Vector2(624, -1926)
 collision_layer = 0

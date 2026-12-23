@@ -561,6 +561,18 @@ position = Vector2(368, -3944)
 position = Vector2(-400, -3040)
 item = "silver_necklace"
 
+[node name="U2Shard" parent="." instance=ExtResource("r7")]
+position = Vector2(400, -3040)
+item = "shard_of_sacrifice"
+
+[node name="U3Coin" parent="." instance=ExtResource("r7")]
+position = Vector2(-400, -3300)
+item = "faded_coin"
+
+[node name="U4Shard" parent="." instance=ExtResource("r7")]
+position = Vector2(400, -3300)
+item = "shard_of_light"
+
 [node name="SouthHallWestGate" type="StaticBody2D" parent="."]
 position = Vector2(-456, -2680)
 collision_layer = 1

@@ -10,6 +10,7 @@ extends Node2D
 ## corners instead of clipping them; `nav_map_for(radius)` picks the map.
 
 const MARKER_SCENE := preload("res://scenes/areas/lost_currency_marker.tscn")
+const PICKUP_SCENE := preload("res://scenes/areas/shard_pickup.tscn")
 const CHECKPOINT_SCRIPT := preload("res://scripts/areas/checkpoint.gd")
 
 @onready var player: Player = $Player
@@ -53,11 +54,24 @@ func _ready() -> void:
 		player.stamina = minf(GameState.pending_stamina, player.max_stamina)
 		player.stamina_changed.emit(player.stamina, player.max_stamina)
 		GameState.has_pending_stamina = false
-	if GameState.pending_boost > 0.0:
-		player.set_boost(GameState.pending_boost, GameState.pending_boost_item)
-		GameState.pending_boost = 0.0
 	player.health.died.connect(_on_player_died)
 	_spawn_marker()
+	for drop in GameState.dropped_items:
+		_spawn_drop(drop)
+	GameState.item_dropped.connect(_on_item_dropped)
+
+## Deferred: enemies die inside physics callbacks, where areas can't be added.
+func _on_item_dropped(drop: Dictionary) -> void:
+	_spawn_drop.call_deferred(drop)
+
+func _spawn_drop(drop: Dictionary) -> void:
+	if drop.scene != scene_file_path:
+		return
+	var pickup := PICKUP_SCENE.instantiate()
+	pickup.item = String(drop.item)
+	pickup.drop = drop
+	pickup.position = to_local(drop.pos)
+	add_child(pickup)
 
 ## Launched from a save, or travelled here: stand at the Fragment with `id` in this room, not
 ## at the saved position (Fragments move when a level is rebuilt).

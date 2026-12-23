@@ -8,6 +8,9 @@ extends CharacterBody2D
 ## Scene contract: a `Health` child, a `Hurtbox` child wired to it.
 
 @export var reward: int = 10  ## currency on death ("small currency")
+## Loot table: {"item": id from autoload/items.gd, "chance": 0 to 1}. Each
+## entry is rolled on its own at death. Set in the enemy's .tscn.
+@export var drops: Array[Dictionary] = []
 ## Optional: only notice the player while they stand inside this area
 ## (Area2D, mask = player). Lets a room have "sides" that each wake their
 ## own enemy. Once aware, the enemy keeps chasing as usual.
@@ -352,6 +355,9 @@ func _die() -> void:
 	_crit_mark.visible = false
 	_on_death()
 	GameState.currency += reward
+	var loot := roll_drops()
+	for i in loot.size():
+		GameState.drop_item(loot[i], global_position + Vector2(12.0 * i, 0))
 	if _persists():
 		GameState.killed_enemies[GameState.encounter_id(self)] = true
 	hurtbox.set_deferred("monitorable", false)
@@ -359,6 +365,14 @@ func _die() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(hide)
+
+## The items this death drops, usually none.
+func roll_drops() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for d in drops:
+		if randf() < d.chance:
+			out.append(StringName(d.item))
+	return out
 
 ## Checkpoint rest / player respawn: enemies come back at their spawn.
 func reset() -> void:

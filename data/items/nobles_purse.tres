@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/consumable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nobles_purse"
+display_name = "Noble's Purse"
+category = 3
+description = "Fine leather, a cut drawstring, still heavy. Unlike loose currency, it stays with you when you die."
+icon_color = Color(0.7, 0.45, 0.75, 1)
+icon_points = PackedVector2Array(-3, -9, 3, -9, 2, -5, 7, 1, 6, 8, -6, 8, -7, 1, -2, -5)
+effect = 2
+slot = 0
+use_frames = 20
+apply_frame = 10
+move_mult = 0.4
+power = 200.0

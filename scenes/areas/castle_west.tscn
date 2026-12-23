@@ -719,6 +719,10 @@ position = Vector2(-800, -3704)
 position = Vector2(-1824, -2720)
 item = "rusted_leggings"
 
+[node name="WellCoin" parent="." instance=ExtResource("r6")]
+position = Vector2(-1820, -3936)
+item = "faded_coin"
+
 [node name="KeepDoor" type="Area2D" parent="."]
 position = Vector2(-550, -2952)
 collision_layer = 0

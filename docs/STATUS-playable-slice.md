@@ -2,6 +2,53 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 5, consumables, timed buffs and enemy loot (headless-verified, untested by hand)
+
+**Built**
+- Five new items, all used from the hotbar (C / G):
+
+| Item | Effect | Time |
+|---|---|---|
+| Shard of Discipline | +4 Vitality (+8 max HP), +4 Endurance (+6 equip load) | 60 s |
+| Shard of Sacrifice | +8 Strength (+32% sword damage at Strength 1), -3 Vitality (-6 max HP) | 45 s |
+| Shard of Light | +20% weapon damage, golden and thicker slash | 45 s |
+| Faded Coin | 50 currency | instant |
+| Noble's Purse | 200 currency | instant |
+
+- All timed effects, the Stamina Draught included, are now modifiers in `autoload/stats.gd`. Their timers stop in menus, while paused and while the game is closed, and are saved with the time left. Before, the draught kept counting in the inventory and was lost on quitting.
+- The same item again restarts its timer and isn't stronger; different items stack. Death and Fragment travel end item buffs. A rest doesn't, as before.
+- A hit before the effect lands wastes the item, relics too, as with every other item.
+- HUD: name and time left of each running effect, under the currency. The inventory's Stats tab lists them too.
+- Enemy loot: each enemy scene has a `drops` table. Loot waits if you leave the room, isn't saved, and vanishes on rest or death.
+
+| Enemy | Faded Coin | Noble's Purse | Shard |
+|---|---|---|---|
+| Drunk, Crossbow Goblin | 8% | - | - |
+| Mutated Goblin | 15% | - | Sacrifice 2.5%, Light 2.5% |
+| Mutated Orc | 10% | 5% | Discipline 5% |
+
+- For Task 7: over a full clear (about 3,100 currency) loot adds about 1,050 currency on average, and the placed relics 500 once.
+- Dev mode: "give all items" gives three of each new consumable.
+- Not built: the throwable (optional in the spec).
+- The hotbar has 5 slots and there are now 6 hotbar items. New items take the first free slot; swap them in the inventory.
+
+**Where the pickups are (please review).** All are loot spots already planned in `docs/level1-x10-layout.html`. G4 and the north-west tower are still free, for the Task 6 weapons.
+
+| Pickup | Spot | Position |
+|---|---|---|
+| Noble's Purse | East grounds: barracks yard, north-east corner | (1800, -2510) |
+| Shard of Discipline | East grounds: orchard, south-east corner | (1910, -340) |
+| Faded Coin | West wing: well court, north-west corner | (-1820, -3936) |
+| Shard of Sacrifice | Upper floor: room U2 | (400, -3040) |
+| Faded Coin | Upper floor: room U3 | (-400, -3300) |
+| Shard of Light | Upper floor: room U4 | (400, -3300) |
+| Noble's Purse | Library: scriptorium, south-west corner | (-1760, -2720) |
+| Shard of Discipline | Library: map room, south-east corner | (-760, -2720) |
+
+**Verified headless:** `tools/test_consumables.gd` (new), `tools/test_armor.gd`, `tools/test_stats.gd`, `tools/test_fragment_menu.gd`, `tools/test_travel.gd`, `tools/test_level1.gd`, `tools/build_level1.py`. `test_travel.gd` was edited in two places because the player's own boost timer is gone; it checks the same thing.
+
+**Untested by hand:** how the icons, HUD timers, golden slash and loot on the floor look, and whether the buff strengths and drop rates feel right.
+
 ## 2026-12-23: Task 4, armor, accessories and equip load (headless-verified, untested by hand)
 
 **Built**

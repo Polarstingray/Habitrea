@@ -24,6 +24,11 @@ const DEFS: Array[Resource] = [
 	preload("res://data/items/silver_necklace.tres"),
 	preload("res://data/items/health_shard.tres"),
 	preload("res://data/items/stamina_draught.tres"),
+	preload("res://data/items/shard_of_discipline.tres"),
+	preload("res://data/items/shard_of_sacrifice.tres"),
+	preload("res://data/items/shard_of_light.tres"),
+	preload("res://data/items/faded_coin.tres"),
+	preload("res://data/items/nobles_purse.tres"),
 	preload("res://data/items/rampart_key.tres"),
 ]
 

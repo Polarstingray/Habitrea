@@ -536,6 +536,8 @@ func _stats_text() -> String:
 		var diff := Stats.attribute(a) - bought  # active buffs and penalties
 		var mod := " (%+.1f)" % diff if not is_zero_approx(diff) else ""
 		lines.append("%s %d%s:  %s" % [Stats.ATTRIBUTES[a], bought, mod, Stats.effect_text(a)])
+	for e in Stats.timed_effects():
+		lines.append("%s:  %s left" % [e.label, Stats.time_text(e.time_left)])
 	lines.append("")
 	lines.append(_load_text())
 	lines.append("Armor absorbs %d%% of damage" % roundi(Inventory.absorption() * 100.0))

@@ -6,7 +6,6 @@ extends CharacterBody2D
 
 signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
-signal boost_changed(active: bool)  ## Stamina Draught boost started / ran out
 
 @export var move_speed: float = 96.0  ## walk: 3 units/s, 1 unit = 32 px. Playtest 3: 128 -> 68 -> 96; beats goblins (84), not mutated goblins (100)
 ## Sprint (playtest 2): hold Space while moving. A tap (released before
@@ -65,12 +64,6 @@ var _use_tick: int = 0     ## ticks left in the current use; 0 = not using
 var _using: Resource       ## consumable_def.gd being used
 var using_item: bool:
 	get: return _use_tick > 0
-var _boost_t: float = 0.0  ## Stamina Draught boost left, sec
-var _boost_item: StringName = &""  ## the item whose boost is running
-var _boost_regen_mult: float = 1.0
-var _boost_delay_mult: float = 1.0
-var boosted: bool:
-	get: return _boost_t > 0.0
 var _regen_timer: float = 0.0
 var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
@@ -97,6 +90,8 @@ var _sprint_locked: bool = false  ## ran dry: no sprint until Space is pressed a
 var sprinting: bool = false
 var _sprint_ticks: int = 0      ## ticks this hold actually sprinted (playtest 3)
 var _drop_frame: int = -1       ## physics frame of the last drop_input()
+const SWING := Color(1, 1, 1, 0.85)
+const EMPOWERED_SWING := Color(1.0, 0.85, 0.3, 0.95)
 const GUARD_TINT := Color(0.6, 0.8, 1.0)
 const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
 const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
@@ -123,7 +118,7 @@ func _ready() -> void:
 	_attack_shape.shape = ConvexPolygonShape2D.new()  # own shape (the scene shares the body circle)
 	_swing = Line2D.new()
 	_swing.width = 2.0
-	_swing.default_color = Color(1, 1, 1, 0.85)
+	_swing.default_color = SWING
 	_swing.visible = false
 	add_child(_swing)
 	_cache_move_keys()
@@ -528,10 +523,13 @@ func _apply_item(def: Resource) -> void:
 			DamageNumber.spawn(global_position, "+%d" % roundi(health.hp - before), Color(0.5, 1.0, 0.55), true)
 			sprite.modulate = Color(1.6, 2.4, 1.6)
 			create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25)
-		ConsumableDef.Effect.STAMINA_BOOST:
-			set_boost(def.duration, def.id)
-			_regen_timer = minf(_regen_timer, regen_delay * _boost_delay_mult)
-			DamageNumber.spawn(global_position, "Stamina+", Color(0.55, 1.0, 0.75), true)
+		ConsumableDef.Effect.STAT_BUFF:
+			Stats.apply_item_buff(def)
+			_regen_timer = minf(_regen_timer, regen_delay * Stats.derived(&"stamina_delay"))
+			DamageNumber.spawn(global_position, def.display_name, def.icon_color, true)
+		ConsumableDef.Effect.CURRENCY:
+			GameState.currency += roundi(def.power)
+			DamageNumber.spawn(global_position, "+%d currency" % roundi(def.power), def.icon_color, true)
 
 ## Ends an item use (finished, or cut short by a hit).
 func _end_use() -> void:
@@ -557,25 +555,24 @@ func _end_attack() -> void:
 func _show_swing(on: bool) -> void:
 	if on and not _swing.visible:
 		var heavy := _attack_kind == &"heavy"
-		_swing.width = 4.0 if heavy else 2.0
+		# A weapon buff (Shard of Light) shows as a thicker, golden slash.
+		var empowered := Stats.derived(&"weapon_power") > 1.0
+		_swing.width = (4.0 if heavy else 2.0) + (2.0 if empowered else 0.0)
+		_swing.default_color = EMPOWERED_SWING if empowered else SWING
 		_swing.points = _arc_points(heavy)
 		_swing.rotation = _facing.angle()
 	_swing.visible = on
 
 func _spend(amount: float) -> void:
 	stamina = max(stamina - amount, 0.0)
-	_regen_timer = regen_delay * (_boost_delay_mult if boosted else 1.0)
+	_regen_timer = regen_delay * Stats.derived(&"stamina_delay")
 	stamina_changed.emit(stamina, max_stamina)
 
 func _regen(delta: float) -> void:
-	if _boost_t > 0.0:
-		_boost_t -= delta
-		if _boost_t <= 0.0:
-			set_boost(0.0)
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
-		stamina = min(stamina + stamina_regen * Inventory.load_tier().regen * (_boost_regen_mult if boosted else 1.0) * delta, max_stamina)
+		stamina = min(stamina + stamina_regen * Inventory.load_tier().regen * Stats.derived(&"stamina_regen") * delta, max_stamina)
 		stamina_changed.emit(stamina, max_stamina)
 
 func _on_hit_taken(_amount: float, source: Node) -> void:
@@ -628,6 +625,7 @@ func _on_guarded(perfect: bool, source: Node) -> void:
 
 func _on_died() -> void:
 	dead = true
+	Stats.clear_item_buffs()
 	Feel.impact(&"death")
 	velocity = Vector2.ZERO
 	_roll_tick = 0
@@ -651,24 +649,6 @@ func respawn(pos: Vector2) -> void:
 	health.reset()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
-	set_boost(0.0)
-
-## Stamina boost from `item` with `t` seconds left (a draught, or carried
-## through a door). t = 0 ends it.
-func set_boost(t: float, item: StringName = &"") -> void:
-	var was := boosted
-	_boost_t = maxf(t, 0.0)
-	var def := Items.get_def(item) if item != &"" else null
-	if boosted and def != null:
-		_boost_item = item
-		_boost_regen_mult = def.power
-		_boost_delay_mult = def.delay_mult
-	elif not boosted:
-		_boost_item = &""
-		_boost_regen_mult = 1.0
-		_boost_delay_mult = 1.0
-	if boosted != was:
-		boost_changed.emit(boosted)
 
 ## Checkpoint rest: full heal and stamina.
 func rest() -> void:

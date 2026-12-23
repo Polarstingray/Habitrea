@@ -142,7 +142,7 @@ func _run() -> void:
 	var p = under.get_node("Player")
 	p.health.damage(7.0)
 	p.stamina = 1.0
-	p.set_boost(20.0, &"stamina_draught")
+	root.get_node("Stats").apply_item_buff(root.get_node("Items").get_def(&"stamina_draught"))
 	gs.pending_hp = 3.0
 	gs.has_pending_hp = true
 	gs.pending_stamina = 2.0
@@ -159,7 +159,7 @@ func _run() -> void:
 	check(p.global_position.distance_to(all[COURTYARD].spawn) < 1.0, "player stands at the Fragment (%s)" % p.global_position)
 	check(not menu.is_open and not paused, "menu closed, game running")
 	check(resets == 1 and gs.killed_enemies.is_empty() and gs.enemy_states.is_empty() and gs.cleared_encounters.is_empty(), "world reset once")
-	check(p.health.hp == p.health.max_hp and p.stamina == p.max_stamina and not p.boosted, "full HP and stamina, no boost carried")
+	check(p.health.hp == p.health.max_hp and p.stamina == p.max_stamina and not root.get_node("Stats").has_modifiers("item:stamina_draught"), "full HP and stamina, no boost carried")
 	check(not gs.has_pending_hp and not gs.has_pending_stamina and not gs.has_pending_spawn and gs.pending_checkpoint == &"", "nothing left pending")
 	check(gs.last_checkpoint_id == COURTYARD and gs.checkpoint_scene == current_scene.scene_file_path, "it is the checkpoint now")
 	var d := read_save(path)

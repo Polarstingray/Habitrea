@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Minimal HUD: HP + stamina bars, player level and currency (top left; the stamina bar
-## turns green while a Stamina Draught's boost runs), and the Dark Souls
+## turns green while stamina regen is boosted), what's running on a timer in
+## Stats (buffs and penalties, any source), and the Dark Souls
 ## style quick slots (bottom left): weapon in hand (X switches), shard
 ## slot (F, charges left / owned), selected hotbar item (G uses, C cycles;
 ## the dots show the 5 hotbar slots). Shard and hotbar slots stay hidden
@@ -19,6 +20,10 @@ var _hotbar_box: Control
 var _hotbar_icon: Control
 var _hotbar_name: Label
 var _hotbar_dots: Label
+var _effects_box: VBoxContainer
+var _stamina_color: Color  ## the bar's own tint, from hud.tscn
+const BOOSTED_STAMINA := Color(0.6, 1.6, 0.8)
+var _effect_labels: Dictionary = {}  ## Stats source -> Label
 
 func _ready() -> void:
 	player.health.changed.connect(func(hp, m): hp_bar.max_value = m; hp_bar.value = hp)
@@ -28,14 +33,50 @@ func _ready() -> void:
 	hp_bar.max_value = player.health.max_hp; hp_bar.value = player.health.max_hp
 	stamina_bar.max_value = player.max_stamina; stamina_bar.value = player.max_stamina
 	_refresh_currency()
-	player.boost_changed.connect(func(on: bool):
-		stamina_bar.modulate = Color(0.6, 1.6, 0.8) if on else Color.WHITE)
+	_stamina_color = stamina_bar.modulate
+	_effects_box = VBoxContainer.new()
+	_effects_box.add_theme_constant_override("separation", 1)
+	currency_label.add_sibling(_effects_box)
+	Stats.changed.connect(_refresh_effects)
+	_refresh_effects()
 	_build_quick_slots()
 	Inventory.changed.connect(_refresh_slots)
 	_refresh_slots()
 
 func _refresh_currency() -> void:
 	currency_label.text = "Lv %d   Currency: %d" % [Stats.level, GameState.currency]
+
+## One row per timed source: the item's icon (if it came from one), name, time left.
+func _refresh_effects() -> void:
+	stamina_bar.modulate = BOOSTED_STAMINA if Stats.derived(&"stamina_regen") > 1.0 else _stamina_color
+	for c in _effects_box.get_children():
+		_effects_box.remove_child(c)
+		c.queue_free()
+	_effect_labels.clear()
+	for e in Stats.timed_effects():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		_effects_box.add_child(row)
+		var def := Items.get_def(StringName(e.source.trim_prefix(Stats.ITEM_SOURCE)))
+		if def:
+			var icon := ItemIcon.new()
+			icon.custom_minimum_size = Vector2(12, 12)
+			icon.def = def
+			row.add_child(icon)
+		var label := Label.new()
+		label.add_theme_font_size_override("font_size", 8)
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 3)
+		row.add_child(label)
+		_effect_labels[e.source] = label
+	_process(0.0)
+
+func _process(_delta: float) -> void:
+	if _effect_labels.is_empty():
+		return
+	for e in Stats.timed_effects():
+		if _effect_labels.has(e.source):
+			_effect_labels[e.source].text = "%s  %s" % [e.label, Stats.time_text(e.time_left)]
 
 func _build_quick_slots() -> void:
 	var row := HBoxContainer.new()
