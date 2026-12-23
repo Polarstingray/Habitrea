@@ -33,6 +33,7 @@ var has_pending_hp: bool = false
 var pending_stamina: float = 0.0  ## carried too (playtest 1, R14): doors don't refill it
 var has_pending_stamina: bool = false
 var pending_boost: float = 0.0  ## Stamina Draught boost left, carried through doors too
+var pending_boost_item: StringName = &""  ## which item gave that boost
 
 ## Death penalty: one reclaim chance. A new death replaces (permanently
 ## loses) any unreclaimed drop, even if the new drop is 0.
@@ -72,13 +73,7 @@ func mark_cleared(node: Node) -> void:
 func is_cleared(node: Node) -> bool:
 	return cleared_encounters.has(encounter_id(node))
 
-## Health Shards (design doc §8): each shard owned is one heal per
-## checkpoint reset. Charges refill on rest and on death (reset_world).
-signal shards_changed(charges: int, owned: int)
-var shards: int = 0          ## shards owned
-var shard_charges: int = 0   ## heals left until the next rest / death
-
-## Pickups taken (shards, later other items), keyed by `encounter_id()`.
+## Pickups taken (any item), keyed by `encounter_id()`.
 ## Unlike cleared_encounters, this survives death and rest.
 var collected_pickups: Dictionary = {}
 
@@ -86,45 +81,12 @@ var collected_pickups: Dictionary = {}
 ## and rest; saved. Fog gates with a matching `boss_id` stay gone.
 var defeated_bosses: Dictionary = {}
 
-## Stamina Draughts (playtest 2): consumables (the merchant will sell them).
-## Not refilled by rest; saved.
-signal draughts_changed(count: int)
-var stamina_draughts: int = 0
-
-func add_draught() -> void:
-	stamina_draughts += 1
-	draughts_changed.emit(stamina_draughts)
-
-func use_draught() -> bool:
-	if stamina_draughts <= 0:
-		return false
-	stamina_draughts -= 1
-	draughts_changed.emit(stamina_draughts)
-	return true
-
-func add_shard() -> void:
-	shards += 1
-	shard_charges += 1
-	shards_changed.emit(shard_charges, shards)
-
-## Spend one charge. False if none left.
-func use_shard() -> bool:
-	if shard_charges <= 0:
-		return false
-	shard_charges -= 1
-	shards_changed.emit(shard_charges, shards)
-	return true
-
-func refill_shards() -> void:
-	shard_charges = shards
-	shards_changed.emit(shard_charges, shards)
-
 ## Call on death respawn and on rest.
 func reset_world() -> void:
 	cleared_encounters.clear()
 	killed_enemies.clear()
 	enemy_states.clear()
-	refill_shards()
+	Inventory.refill_charges()  # Health Shards (design doc §8)
 	world_reset.emit()
 
 ## Reset save (T menu, Game tab): back to a fresh game. Tasks are not
@@ -149,10 +111,8 @@ func reset_progress() -> void:
 	collected_pickups.clear()
 	defeated_bosses.clear()
 	broken_levers.clear()
-	shards = 0
-	refill_shards()
-	stamina_draughts = 0
-	draughts_changed.emit(0)
+	pending_boost_item = &""
+	Inventory.reset()
 
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
 ## player's HP and stamina, and remembers where the room's living enemies
@@ -168,6 +128,7 @@ func travel(player: Node, scene: String, spawn: Vector2) -> void:
 		pending_stamina = player.stamina
 		has_pending_stamina = true
 	pending_boost = player.get(&"_boost_t") if player.get(&"_boost_t") != null else 0.0
+	pending_boost_item = player.get(&"_boost_item") if player.get(&"_boost_item") != null else &""
 	player.get_tree().call_group(&"enemies", &"remember_state")
 	player.get_tree().change_scene_to_file.call_deferred(scene)
 

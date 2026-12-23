@@ -27,7 +27,3 @@ show_percentage = false
 unique_name_in_owner = true
 text = "Currency: 0"
 
-[node name="Shards" type="Label" parent="Box"]
-unique_name_in_owner = true
-visible = false
-text = "Health Shards: 0/0 (F)"

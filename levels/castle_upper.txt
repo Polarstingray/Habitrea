@@ -28,7 +28,7 @@ World x -336..336, y -2608..-1984 px. North is up.
  22  ##..........##                                                        ##..........##
  23  ##..........#####################                  #####################..........##
  24  ##..........#..................##                  ##..................#..........##
- 25  ##..........#..................##                  ##..................#..........##
+ 25  ##..........#..i...............##                  ##..................#..........##
  26  ##...........~.................##                  ##.................~...........##
  27  ##...........~.................##                  ##.................~...........##
  28  ##...........~........O........##                  ##.........M.......~...........##
@@ -55,6 +55,7 @@ Legend
   M  Mutated Goblin
   g  Drunk Goblin
   c  Crossbow Goblin
+  i  Item pickup (weapon or other item; see notes)
   /  Ambush lever (goblins pull it to shut the gates; break it after a clear)
 
 Notes
@@ -69,3 +70,4 @@ Notes
   - Aggro line U2Line at col 70, row 28 unlocks: U2Mutated
   - Aggro line U3Line at col 13, row 14 unlocks: U3GoblinA, U3GoblinB, U3GoblinC
   - Aggro line U4Line at col 70, row 14 unlocks: U4GoblinA, U4GoblinB, U4Crossbow
+  - Item pickup ArmingSword (arming_sword) at col 15, row 25

@@ -1,6 +1,8 @@
 extends SceneTree
 ## One-shot: writes input map, layer names, autoloads, main scene into
-## project.godot. Run: godot --headless --path . --script tools/setup_project.gd
+## project.godot. Autoload order matters: Items and Inventory must load
+## before SaveSystem (it fills the inventory in its _ready); check the
+## [autoload] section after a rerun. Run: godot --headless --path . --script tools/setup_project.gd
 
 func _key(code: Key, shift := false) -> InputEventKey:
 	var e := InputEventKey.new()
@@ -28,8 +30,11 @@ func _init() -> void:
 		"block": [_mouse(MOUSE_BUTTON_RIGHT, true)],
 		"lock_on": [_key(KEY_R)],
 		"lock_switch": [_key(KEY_TAB)],
-		"use_item": [_key(KEY_F)],
-		"use_stamina_item": [_key(KEY_G)],
+		"use_shard": [_key(KEY_F)],
+		"use_hotbar": [_key(KEY_G)],
+		"cycle_hotbar": [_key(KEY_C)],
+		"switch_weapon": [_key(KEY_X)],
+		"inventory": [_key(KEY_I)],
 		"interact": [_key(KEY_E)],
 		"task_menu": [_key(KEY_T)],
 	}
@@ -42,10 +47,13 @@ func _init() -> void:
 
 	ProjectSettings.set_setting("autoload/GameState", "*res://autoload/game_state.gd")
 	ProjectSettings.set_setting("autoload/Tasks", "*res://autoload/tasks.gd")
+	ProjectSettings.set_setting("autoload/Items", "*res://autoload/items.gd")
+	ProjectSettings.set_setting("autoload/Inventory", "*res://autoload/inventory.gd")
 	ProjectSettings.set_setting("autoload/SaveSystem", "*res://autoload/save_system.gd")
 	ProjectSettings.set_setting("autoload/DevMode", "*res://autoload/dev_mode.gd")
 	ProjectSettings.set_setting("autoload/TaskMenu", "*res://autoload/task_menu.gd")
 	ProjectSettings.set_setting("autoload/Feel", "*res://autoload/feel.gd")
+	ProjectSettings.set_setting("autoload/InventoryMenu", "*res://autoload/inventory_menu.gd")
 
 	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/castle_courtyard.tscn")
 	ProjectSettings.set_setting("display/window/size/viewport_width", 640)

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/consumable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"health_shard"
+display_name = "Health Shard"
+category = 3
+description = "A sliver of green light that knits flesh back together. Each one found is one more heal, renewed whenever you rest at a Fragment of Light."
+icon_color = Color(0.5, 1, 0.55, 1)
+icon_points = PackedVector2Array(0, -9, 4, -2, 3, 8, -3, 8, -4, -2)
+discardable = false
+effect = 0
+slot = 1
+refills_on_rest = true
+use_frames = 40
+apply_frame = 24
+move_mult = 0.4
+power = 10.0

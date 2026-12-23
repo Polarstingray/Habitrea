@@ -19,6 +19,7 @@ const ACTORS := {
 	"checkpoint": ["C", "Checkpoint (Fragment of Light)"],
 	"shard_pickup": ["H", "Health Shard pickup"],
 	"stamina_draught": ["h", "Stamina Draught pickup"],
+	"item_pickup": ["i", "Item pickup (weapon or other item; see notes)"],
 	"ambush_lever": ["/", "Ambush lever (goblins pull it to shut the gates; break it after a clear)"],
 	"lost_currency_marker": ["L", "Lost currency"],
 	"player": ["P", "Player start"],
@@ -209,6 +210,9 @@ func _export(room: Node, name: String) -> void:
 		var key: String = n.scene_file_path.get_file().get_basename()
 		if key == "shard_pickup" and n.get("item") == "stamina_draught":
 			key = "stamina_draught"
+		elif key == "shard_pickup" and not (n.get("item") in ["health_shard", "shard"]):
+			key = "item_pickup"
+			_notes.append("Item pickup %s (%s) at %s" % [n.name, n.get("item"), _cell_str(_xform(n).origin)])
 		if n != room and ACTORS.has(key):
 			var a: Array = ACTORS[key]
 			_put(_xform(n).origin, a[0])

@@ -190,6 +190,11 @@ class Room:
     def shard(self, name, x, y):
         self.add(node(name, parent=".", instance=self.res(AREAS + "shard_pickup.tscn"), props={"position": v2(x, y)}))
 
+    def item(self, name, x, y, item_id):
+        """Any item pickup (id from autoload/items.gd), e.g. a weapon."""
+        self.add(node(name, parent=".", instance=self.res(AREAS + "shard_pickup.tscn"),
+                      props={"position": v2(x, y), "item": '"%s"' % item_id}))
+
     def lever(self, name, x, y):
         self.add(node(name, parent=".", instance=self.res(AREAS + "ambush_lever.tscn"), props={"position": v2(x, y)}))
 
@@ -499,6 +504,8 @@ def upper():
         r.area(room + "Line", *line)
         for name, scene, x, y in enemies:
             r.enemy(room + name, scene, x, y, aggro_lines=[NP(room + "Line")])
+    # The Arming Sword: U1's reward, against the west wall behind the orc.
+    r.item("ArmingSword", -212, -2196, "arming_sword")
 
     # Ambush 2: south hallway between the corner pillars.
     r.gate("SouthHallWestGate", -236, -2040, 8, 80)

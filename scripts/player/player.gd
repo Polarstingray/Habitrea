@@ -6,7 +6,7 @@ extends CharacterBody2D
 
 signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
-signal draught_changed(active: bool)  ## Stamina Draught boost started / ran out
+signal boost_changed(active: bool)  ## Stamina Draught boost started / ran out
 
 @export var move_speed: float = 96.0  ## walk: 3 units/s, 1 unit = 32 px. Playtest 3: 128 -> 68 -> 96; beats goblins (84), not mutated goblins (100)
 ## Sprint (playtest 2): hold Space while moving. A tap (released before
@@ -47,53 +47,29 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var buffer_frames: int = 8         ## input buffer: presses this close to the end of an action still fire
 
 @export var use_mouse_aim: bool = true     ## attacks face the cursor (set false in tests)
-## Attack frame data, in physics ticks (60/sec). Placeholders, tune by playtest.
-## Light: fast punish, low commitment. Heavy: slow, telegraphed, big hit.
-@export_group("Light attack")
-@export var light_cost: float = 3.0
-@export var light_damage: float = 3.0
-@export var light_startup: int = 6       ## 0.10s
-@export var light_active: int = 4
-@export var light_recovery: int = 14     ## total 24 ticks = 0.4s
-@export var light_reach: float = 24.0    ## slash radius minus 10 px
-@export var light_arc_deg: float = 55.0  ## half-angle of the slash (hitbox = drawn arc)
+## Attacks come from the weapon in hand (`weapon`, a weapon_def.gd from the
+## Inventory autoload: Rusted Sword, Arming Sword, bare hands for an empty
+## slot). Their frame data lives in data/items/*.tres.
 @export_group("Debug smite")
 ## TESTING ONLY, remove before release: Q does a light swing that deals
 ## debug_damage and costs no stamina.
 @export var debug_damage: float = 100.0
-@export_group("Heavy attack")
-@export var heavy_cost: float = 5.0
-@export var heavy_damage: float = 6.0
-@export var heavy_startup: int = 24      ## 0.4s wind-up: the player's own tell
-@export var heavy_active: int = 6
-@export var heavy_recovery: int = 26     ## total 56 ticks = 0.93s: high risk
-@export var heavy_reach: float = 28.0
-@export var heavy_size: float = 1.4      ## arc radius scale (outer edge = reach + 10 * size)
-@export var heavy_arc_deg: float = 75.0  ## half-angle of the heavy slash
-@export var heavy_step: float = 90.0     ## px/sec forward drift during active frames
-@export_group("Health Shard")
-@export var shard_heal: float = 10.0     ## HP restored per use (half the starting pool)
-@export var heal_frames: int = 40        ## whole use animation, 0.67s
-@export var heal_apply_frame: int = 24   ## HP comes back here; a hit before it wastes the charge
-@export var heal_move_mult: float = 0.4  ## slow walk while using (~38 px/s)
-@export_group("Stamina Draught")
-@export var draught_frames: int = 30        ## drink animation, 0.5s
-@export var draught_apply_frame: int = 18   ## boost starts here; a hit before it wastes the draught
-@export var draught_time: float = 20.0      ## boost length, sec (a new draught restarts it)
-@export var draught_regen_mult: float = 2.5 ## stamina regen x this while boosted
-@export var draught_delay_mult: float = 0.4 ## regen delay x this while boosted
 @export_group("")
 
+var weapon: Resource  ## weapon_def.gd in hand; follows Inventory.weapon_changed
 var stamina: float
-var _drink_tick: int = 0   ## ticks left drinking a Stamina Draught; 0 = not drinking
-var drinking: bool:
-	get: return _drink_tick > 0
+## Item use (Health Shard on F, the hotbar item on G): the item is already
+## spent when the use starts; its effect lands at its apply_frame.
+var _use_tick: int = 0     ## ticks left in the current use; 0 = not using
+var _using: Resource       ## consumable_def.gd being used
+var using_item: bool:
+	get: return _use_tick > 0
 var _boost_t: float = 0.0  ## Stamina Draught boost left, sec
+var _boost_item: StringName = &""  ## the item whose boost is running
+var _boost_regen_mult: float = 1.0
+var _boost_delay_mult: float = 1.0
 var boosted: bool:
 	get: return _boost_t > 0.0
-var _heal_tick: int = 0    ## ticks left in the Health Shard use; 0 = not healing
-var healing: bool:
-	get: return _heal_tick > 0
 var _regen_timer: float = 0.0
 var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
@@ -121,6 +97,7 @@ const GUARD_TINT := Color(0.6, 0.8, 1.0)
 const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
 const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
 const DamageNumber := preload("res://scripts/combat/damage_number.gd")
+const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
 var blocking: bool:
 	get: return _guard_tick >= 0
 var _facing: Vector2 = Vector2.DOWN
@@ -145,6 +122,8 @@ func _ready() -> void:
 	add_child(_swing)
 	_cache_move_keys()
 	_build_dev_readout()
+	weapon = Inventory.active_weapon()
+	Inventory.weapon_changed.connect(_on_weapon_changed)
 	lock_on = preload("res://scripts/player/lock_on.gd").new()
 	lock_on.name = "LockOn"
 	lock_on.player = self
@@ -157,6 +136,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_unstick_move_actions()
 	_track_space()
+	if Input.is_action_just_pressed("cycle_hotbar") and not get_tree().paused:
+		Inventory.cycle_hotbar()
 	if delta == 0.0:
 		_record_buffer()  # but don't eat presses made during the freeze
 		return
@@ -185,14 +166,16 @@ func _physics_process(delta: float) -> void:
 			_drop_guard()
 			velocity = Vector2.ZERO
 			_process_attack()
-		elif healing:
+		elif using_item:
 			_drop_guard()
-			velocity = dir * move_speed * heal_move_mult
-			_process_heal()
-		elif drinking:
+			velocity = dir * move_speed * _using.move_mult
+			_process_use()
+		elif InventoryMenu.is_open:
+			# Menu open (it doesn't pause): walk only, like Dark Souls. The
+			# mouse is busy with the menu, so nothing else fires.
 			_drop_guard()
-			velocity = dir * move_speed * heal_move_mult
-			_process_drink()
+			_clear_buffer()
+			velocity = dir * move_speed
 		else:
 			_update_guard()
 			var speed := move_speed * (block_move_mult if blocking else 1.0)
@@ -209,7 +192,7 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_roll(dir if dir != Vector2.ZERO else _facing)
-			elif _wants("attack_heavy") and stamina >= heavy_cost:
+			elif _wants("attack_heavy") and stamina >= weapon.heavy_cost:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"heavy")
@@ -217,18 +200,18 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"debug")
-			elif _wants("attack_light") and stamina >= light_cost:
+			elif _wants("attack_light") and stamina >= weapon.light_cost:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"light")
-			elif _wants("use_item") and health.hp < health.max_hp and GameState.use_shard():
-				_drop_guard()
+			elif _wants("use_shard") and _try_use(Inventory.shard_slot):
+				pass
+			elif _wants("use_hotbar") and _try_use(Inventory.selected_hotbar()):
+				pass
+			elif _wants("switch_weapon"):
 				_clear_buffer()
-				_heal_tick = heal_frames
-			elif _wants("use_stamina_item") and GameState.use_draught():
-				_drop_guard()
-				_clear_buffer()
-				_drink_tick = draught_frames
+				if Inventory.switch_weapon():
+					DamageNumber.spawn(global_position, weapon.display_name, Color(0.9, 0.85, 0.7), false)
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
 	if not rolling:
@@ -274,9 +257,9 @@ func _build_dev_readout() -> void:
 func _process(_delta: float) -> void:
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f\nstagger %d roll %d atk %d heal %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d" % [
-			dir.snappedf(0.01), velocity.snappedf(1.0), stamina,
-			_stagger_tick, _roll_tick, _attack_tick, _heal_tick,
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d" % [
+			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
+			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
 			_space_hold, _sprint_ticks, _buffered, _buffer_tick]
 
@@ -300,7 +283,9 @@ func _enemy_push() -> Vector2:
 func _record_buffer() -> void:
 	# Shift+LMB also matches attack_light; heavy comes later so it wins.
 	# Dodge isn't here: Space rolls on a short release (_track_space).
-	for action: StringName in [&"attack_light", &"attack_heavy", &"block", &"use_item", &"use_stamina_item", &"debug_smite"]:
+	if InventoryMenu.is_open:
+		return
+	for action: StringName in [&"attack_light", &"attack_heavy", &"block", &"use_shard", &"use_hotbar", &"switch_weapon", &"debug_smite"]:
 		if Input.is_action_just_pressed(action):
 			_buffered = action
 			_buffer_tick = buffer_frames
@@ -339,8 +324,9 @@ func _drop_guard() -> void:
 	_was_blocking = false
 
 ## Raise on press (costs stamina, opens the parry window), hold to keep up.
+## Not with a weapon that can't block (bows).
 func _update_guard() -> void:
-	if not Input.is_action_pressed("block"):
+	if not Input.is_action_pressed("block") or not weapon.can_block:
 		_guard_tick = -1
 	elif _guard_tick >= 0:
 		_guard_tick += 1
@@ -410,9 +396,9 @@ func _start_attack(kind: StringName) -> void:
 	var heavy := kind == &"heavy"
 	var debug := kind == &"debug"  # TESTING ONLY: light swing, free, debug_damage
 	if not debug:
-		_spend(heavy_cost if heavy else light_cost)
+		_spend(weapon.heavy_cost if heavy else weapon.light_cost)
 	_attack_tick = _attack_total()
-	attack_hitbox.damage = debug_damage if debug else (heavy_damage if heavy else light_damage)
+	attack_hitbox.damage = debug_damage if debug else (weapon.heavy_damage if heavy else weapon.light_damage)
 	# Hitbox = the slash you see (playtest 2: swings that looked like hits
 	# missed, the old hitbox was a 20 px circle under a 52 px arc).
 	attack_hitbox.position = Vector2.ZERO
@@ -425,8 +411,8 @@ func _start_attack(kind: StringName) -> void:
 ## Outer edge of the slash, around +x (rotate by the facing angle). Shared by
 ## the hitbox wedge and the drawn arc so they always match.
 func _arc_points(heavy: bool) -> PackedVector2Array:
-	var r := (heavy_reach + 10.0 * heavy_size) if heavy else (light_reach + 10.0)
-	var half := deg_to_rad(heavy_arc_deg if heavy else light_arc_deg)
+	var r: float = (weapon.heavy_reach + 10.0 * weapon.heavy_size) if heavy else (weapon.light_reach + 10.0)
+	var half := deg_to_rad(weapon.heavy_arc_deg if heavy else weapon.light_arc_deg)
 	var pts := PackedVector2Array()
 	for i in 9:
 		pts.append(Vector2.from_angle(-half + 2.0 * half * i / 8.0) * r)
@@ -434,8 +420,8 @@ func _arc_points(heavy: bool) -> PackedVector2Array:
 
 func _attack_frames() -> Vector3i:  ## startup, active, recovery
 	if _attack_kind == &"heavy":
-		return Vector3i(heavy_startup, heavy_active, heavy_recovery)
-	return Vector3i(light_startup, light_active, light_recovery)
+		return Vector3i(weapon.heavy_startup, weapon.heavy_active, weapon.heavy_recovery)
+	return Vector3i(weapon.light_startup, weapon.light_active, weapon.light_recovery)
 
 func _attack_total() -> int:
 	var f := _attack_frames()
@@ -453,52 +439,67 @@ func _process_attack() -> void:
 		else:
 			sprite.scale = Vector2.ONE
 		if in_active:
-			velocity = _facing * heavy_step
+			velocity = _facing * weapon.heavy_step
 	_show_swing(in_active)
 	_attack_tick -= 1
 	if _attack_tick == 0:
 		_end_attack()
 
-## Health Shard use: the charge is already spent. Shrinks slightly while
-## drawing on the shard (shape tell), HP returns at heal_apply_frame.
-func _process_heal() -> void:
-	var elapsed := heal_frames - _heal_tick
-	if elapsed < heal_apply_frame:
-		sprite.scale = Vector2.ONE * (1.0 - 0.15 * float(elapsed) / heal_apply_frame)
-	elif elapsed == heal_apply_frame:
-		sprite.scale = Vector2.ONE
-		var before := health.hp
-		health.heal(shard_heal)
-		DamageNumber.spawn(global_position, "+%d" % roundi(health.hp - before), Color(0.5, 1.0, 0.55), true)
-		sprite.modulate = Color(1.6, 2.4, 1.6)
-		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25)
-	_heal_tick -= 1
-	if _heal_tick == 0:
-		_end_heal()
+## Start using `id` (spends it). A heal at full HP does nothing.
+func _try_use(id: StringName) -> bool:
+	var def := Items.get_def(id) if id != &"" else null
+	if def == null or not Inventory.can_use(id):
+		return false
+	if def.effect == ConsumableDef.Effect.HEAL and health.hp >= health.max_hp:
+		return false
+	Inventory.consume(id)
+	_drop_guard()
+	_clear_buffer()
+	_using = def
+	_use_tick = def.use_frames
+	return true
 
-## Ends a Health Shard use or a Stamina Draught drink (whichever is running).
-func _end_heal() -> void:
-	_heal_tick = 0
-	_drink_tick = 0
+## Item use in progress. Shape tell (not color-only): a heal shrinks the
+## player slightly (drawing on the shard), a draught tips them back. The
+## effect lands at apply_frame; a hit before it wastes the item.
+func _process_use() -> void:
+	var elapsed: int = _using.use_frames - _use_tick
+	var apply: int = _using.apply_frame
+	var t := float(elapsed) / apply
+	if elapsed < apply:
+		match _using.effect:
+			ConsumableDef.Effect.HEAL:
+				sprite.scale = Vector2.ONE * (1.0 - 0.15 * t)
+			_:
+				sprite.scale = Vector2(1.0 - 0.1 * t, 1.0 + 0.1 * t)
+	elif elapsed == apply:
+		sprite.scale = Vector2.ONE
+		_apply_item(_using)
+	_use_tick -= 1
+	if _use_tick == 0:
+		_end_use()
+
+func _apply_item(def: Resource) -> void:
+	match def.effect:
+		ConsumableDef.Effect.HEAL:
+			var before := health.hp
+			health.heal(def.power)
+			DamageNumber.spawn(global_position, "+%d" % roundi(health.hp - before), Color(0.5, 1.0, 0.55), true)
+			sprite.modulate = Color(1.6, 2.4, 1.6)
+			create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25)
+		ConsumableDef.Effect.STAMINA_BOOST:
+			set_boost(def.duration, def.id)
+			_regen_timer = minf(_regen_timer, regen_delay * _boost_delay_mult)
+			DamageNumber.spawn(global_position, "Stamina+", Color(0.55, 1.0, 0.75), true)
+
+## Ends an item use (finished, or cut short by a hit).
+func _end_use() -> void:
+	_use_tick = 0
+	_using = null
 	sprite.scale = Vector2.ONE
 
-## Stamina Draught: already spent from the inventory. Tips back (shape tell),
-## and the regen boost starts at draught_apply_frame.
-func _process_drink() -> void:
-	var elapsed := draught_frames - _drink_tick
-	if elapsed < draught_apply_frame:
-		sprite.scale = Vector2(1.0 - 0.1 * float(elapsed) / draught_apply_frame, 1.0 + 0.1 * float(elapsed) / draught_apply_frame)
-	elif elapsed == draught_apply_frame:
-		sprite.scale = Vector2.ONE
-		var was := boosted
-		_boost_t = draught_time
-		_regen_timer = minf(_regen_timer, regen_delay * draught_delay_mult)
-		DamageNumber.spawn(global_position, "Stamina+", Color(0.55, 1.0, 0.75), true)
-		if not was:
-			draught_changed.emit(true)
-	_drink_tick -= 1
-	if _drink_tick == 0:
-		_end_heal()
+func _on_weapon_changed(def: Resource) -> void:
+	weapon = def
 
 func _on_attack_landed(_target: Hurtbox) -> void:
 	Feel.impact(&"heavy_hit" if _attack_kind == &"heavy" else &"land_hit")
@@ -522,19 +523,18 @@ func _show_swing(on: bool) -> void:
 
 func _spend(amount: float) -> void:
 	stamina = max(stamina - amount, 0.0)
-	_regen_timer = regen_delay * (draught_delay_mult if boosted else 1.0)
+	_regen_timer = regen_delay * (_boost_delay_mult if boosted else 1.0)
 	stamina_changed.emit(stamina, max_stamina)
 
 func _regen(delta: float) -> void:
 	if _boost_t > 0.0:
 		_boost_t -= delta
 		if _boost_t <= 0.0:
-			_boost_t = 0.0
-			draught_changed.emit(false)
+			set_boost(0.0)
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
-		stamina = min(stamina + stamina_regen * (draught_regen_mult if boosted else 1.0) * delta, max_stamina)
+		stamina = min(stamina + stamina_regen * (_boost_regen_mult if boosted else 1.0) * delta, max_stamina)
 		stamina_changed.emit(stamina, max_stamina)
 
 func _on_hit_taken(_amount: float, source: Node) -> void:
@@ -548,10 +548,10 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	_drop_guard()
 	Feel.impact(&"take_hit")
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
-	# A hit before the shard's heal lands wastes the charge (it was spent on use).
+	# A hit before an item's effect lands wastes it (it was spent on use).
 	_roll_tick = 0
 	_end_attack()
-	_end_heal()
+	_end_use()
 	hurtbox.set_deferred("monitorable", true)
 	# Heavy enemy attacks can stagger longer / knock back harder (Hitbox exports).
 	var hb = hurtbox.last_hitbox  # untyped: Hitbox exports, null for bolts
@@ -591,7 +591,7 @@ func _on_died() -> void:
 	velocity = Vector2.ZERO
 	_roll_tick = 0
 	_end_attack()
-	_end_heal()
+	_end_use()
 	_drop_guard()
 	_clear_buffer()
 	lock_on.release()
@@ -602,7 +602,7 @@ func respawn(pos: Vector2) -> void:
 	global_position = pos
 	dead = false
 	_stagger_tick = 0
-	_end_heal()
+	_end_use()
 	_drop_guard()
 	_regen_timer = 0.0
 	hurtbox.monitorable = true
@@ -612,12 +612,22 @@ func respawn(pos: Vector2) -> void:
 	stamina_changed.emit(stamina, max_stamina)
 	set_boost(0.0)
 
-## Stamina Draught boost with `t` seconds left (carried through a door).
-func set_boost(t: float) -> void:
+## Stamina boost from `item` with `t` seconds left (a draught, or carried
+## through a door). t = 0 ends it.
+func set_boost(t: float, item: StringName = &"") -> void:
 	var was := boosted
-	_boost_t = t
+	_boost_t = maxf(t, 0.0)
+	var def := Items.get_def(item) if item != &"" else null
+	if boosted and def != null:
+		_boost_item = item
+		_boost_regen_mult = def.power
+		_boost_delay_mult = def.delay_mult
+	elif not boosted:
+		_boost_item = &""
+		_boost_regen_mult = 1.0
+		_boost_delay_mult = 1.0
 	if boosted != was:
-		draught_changed.emit(boosted)
+		boost_changed.emit(boosted)
 
 ## Checkpoint rest: full heal and stamina.
 func rest() -> void:

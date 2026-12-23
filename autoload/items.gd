@@ -1,0 +1,46 @@
+extends Node
+## Item registry: every item definition (data/items/*.tres), by id.
+## Add a new item's .tres to DEFS. Definitions are read-only data; what the
+## player owns and has equipped lives in the `Inventory` autoload.
+
+const ItemDef := preload("res://scripts/items/item_def.gd")
+const WeaponDef := preload("res://scripts/items/weapon_def.gd")
+const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
+
+const DEFS: Array[Resource] = [
+	preload("res://data/items/rusted_sword.tres"),
+	preload("res://data/items/arming_sword.tres"),
+	preload("res://data/items/fists.tres"),
+	preload("res://data/items/health_shard.tres"),
+	preload("res://data/items/stamina_draught.tres"),
+]
+
+var _by_id: Dictionary = {}
+
+func _init() -> void:
+	for d in DEFS:
+		assert(not _by_id.has(d.id), "duplicate item id %s" % d.id)
+		_by_id[d.id] = d
+
+## The definition for `id`, or null if there's no such item.
+func get_def(id: StringName) -> Resource:
+	return _by_id.get(id)
+
+func has(id: StringName) -> bool:
+	return _by_id.has(id)
+
+func is_weapon(id: StringName) -> bool:
+	var d := get_def(id)
+	return d != null and d is WeaponDef
+
+func is_consumable(id: StringName) -> bool:
+	var d := get_def(id)
+	return d != null and d is ConsumableDef
+
+## Every listed (non-hidden) item id, in registry order.
+func all_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for d in DEFS:
+		if not d.hidden:
+			out.append(d.id)
+	return out

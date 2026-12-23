@@ -134,7 +134,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _used or target_scene == "" or _player.dead:
 		return
-	if _player.rolling or _player.attacking or _player.healing or _player.drinking:
+	if _player.rolling or _player.attacking or _player.using_item:
 		return
 	get_viewport().set_input_as_handled()
 	_enter()
