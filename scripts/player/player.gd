@@ -289,6 +289,10 @@ func _enemy_push() -> Vector2:
 			continue
 		# The enemy's share is 1/(1+m); the player's is m/(1+m), the other way.
 		push -= e.push_from(global_position, 10.0, 1.0) * e.push_mass
+	for e in get_tree().get_nodes_in_group(&"anchored"):  # seated king: all the push is ours
+		if e.dead or e.is_in_group(&"enemies"):
+			continue
+		push -= e.push_from(global_position, 10.0, 1.0, 0.0)
 	return push
 
 ## Remember the latest action press so it fires the moment the current

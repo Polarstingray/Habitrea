@@ -16,5 +16,5 @@ parry window, orc slam, mutated goblin crits, phase 1 difficulty, lever retries 
 - [x] F3 readout shows the Space hold and sprint ticks
 
 ## C. King anchored on the throne
-- [ ] Seated king doesn't move from separation; orcs and the player are pushed off him instead
-- [ ] After rise() he separates normally
+- [x] Seated king doesn't move from separation; orcs and the player are pushed off him instead
+- [x] After rise() he separates normally

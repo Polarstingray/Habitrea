@@ -46,6 +46,10 @@ var _force_nav_t: float = 0.0
 ## overlapping enemies (and the player) push apart, heavier ones less.
 @export var push_mass: float = 1.0          ## goblins 1, orcs 3, king 6
 @export var separation_speed: float = 120.0 ## push at full overlap, px/s
+## Playtest 3: an anchored body (the seated king) is never pushed; bodies
+## in group `anchored` push others with all of the overlap instead.
+var anchored: bool = false
+const ANCHORED_MASS := 1e6
 ## Riposte (playtest 2): after the player parries this enemy, its stun is a
 ## crit window: the player's first hit in it deals x their crit_multiplier.
 var _riposte_t: float = 0.0
@@ -166,10 +170,16 @@ func _physics_process(delta: float) -> void:
 ## roll: rolls pass through). Split by mass: a goblin moves off an orc.
 func _separation() -> Vector2:
 	var push := Vector2.ZERO
+	if anchored:
+		return push
 	for other in get_tree().get_nodes_in_group(&"enemies"):
 		if other == self or not (other is CharacterBody2D) or other.dead:
 			continue
 		push += push_from(other.global_position, other._body_radius, other.push_mass)
+	for other in get_tree().get_nodes_in_group(&"anchored"):
+		if other == self or other.dead or other.is_in_group(&"enemies"):
+			continue
+		push += push_from(other.global_position, other._body_radius, ANCHORED_MASS)
 	if not _player.dead and not _player.rolling:
 		push += push_from(_player.global_position, 10.0, 1.0)
 	return push

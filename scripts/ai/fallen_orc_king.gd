@@ -45,10 +45,14 @@ func _debug_text() -> String:
 func _sit() -> void:
 	phase = 1
 	remove_from_group(&"enemies")  # no lock-on, no reset() calls
+	anchored = true  # playtest 3: orcs can't shove him off the throne
+	add_to_group(&"anchored")
 	hurtbox.set_deferred("monitorable", false)
 
 ## Phase 1 -> 2: stand up, step off the throne, fight.
 func rise() -> void:
+	anchored = false
+	remove_from_group(&"anchored")
 	_show_tell("!!")
 	var tw := create_tween()
 	tw.tween_property(sprite, "scale", Vector2(1.3, 1.3), 0.45)
