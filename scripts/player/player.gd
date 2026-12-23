@@ -116,6 +116,7 @@ var _was_blocking: bool = false
 var _space_hold: int = -1       ## ticks Space has been held; -1 = up
 var _sprint_locked: bool = false  ## ran dry: no sprint until Space is pressed again
 var sprinting: bool = false
+var _sprint_ticks: int = 0      ## ticks this hold actually sprinted (playtest 3)
 const GUARD_TINT := Color(0.6, 0.8, 1.0)
 const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
 const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
@@ -161,7 +162,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if _stagger_tick > 0:
 		_drop_guard()
-		_clear_buffer()
+		# Playtest 3: a roll released in the stagger's last buffer_frames
+		# ticks survives it; anything else pressed while reeling is dropped.
+		if _buffered == &"dodge" and _buffer_tick > 0:
+			_buffer_tick -= 1
+		else:
+			_clear_buffer()
 		velocity = _knockback * (float(_stagger_tick) / _stagger_total)
 		_stagger_tick -= 1
 		move_and_slide()
@@ -194,6 +200,7 @@ func _physics_process(delta: float) -> void:
 					and not blocking and not _sprint_locked and stamina > 0.0
 			if sprinting:
 				speed = sprint_speed
+				_sprint_ticks += 1
 				_spend(sprint_cost * delta)
 				if stamina <= 0.0:
 					_sprint_locked = true
@@ -267,10 +274,11 @@ func _build_dev_readout() -> void:
 func _process(_delta: float) -> void:
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f\nstagger %d roll %d atk %d heal %d  ts %.1f  phys %s" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f\nstagger %d roll %d atk %d heal %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina,
 			_stagger_tick, _roll_tick, _attack_tick, _heal_tick,
-			Engine.time_scale, is_physics_processing()]
+			Engine.time_scale, is_physics_processing(),
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -295,14 +303,18 @@ func _record_buffer() -> void:
 
 ## Space: tap = roll (fires on release, through the buffer), hold = sprint.
 ## Tracked every tick, hitstop and stagger included, so a hold isn't lost.
+## Playtest 3: a release rolls unless the hold really sprinted for
+## sprint_hold_frames ticks, so holding Space while standing, attacking,
+## staggered or frozen in hitstop no longer eats the roll.
 func _track_space() -> void:
 	if Input.is_action_just_pressed("dodge"):
 		_space_hold = 0
+		_sprint_ticks = 0
 		_sprint_locked = false
 	elif _space_hold >= 0 and Input.is_action_pressed("dodge"):
 		_space_hold += 1
 	if _space_hold >= 0 and not Input.is_action_pressed("dodge"):
-		if _space_hold < sprint_hold_frames:
+		if _sprint_ticks < sprint_hold_frames:
 			_buffered = &"dodge"
 			_buffer_tick = buffer_frames
 		_space_hold = -1

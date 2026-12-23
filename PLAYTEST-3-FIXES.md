@@ -10,10 +10,10 @@ parry window, orc slam, mutated goblin crits, phase 1 difficulty, lever retries 
 - [x] Slow-walk mults keep their old feel: heal/drink 0.55 (~37 px/s), block 0.75 (~51 px/s)
 
 ## B. Forgiving roll release
-- [ ] A Space release rolls unless the hold actually sprinted for `sprint_hold_frames` ticks
+- [x] A Space release rolls unless the hold actually sprinted for `sprint_hold_frames` ticks
       (holding while standing, attacking, staggered or in hitstop no longer eats the roll)
-- [ ] A dodge released at the end of a stagger survives it
-- [ ] F3 readout shows the Space hold and sprint ticks
+- [x] A dodge released at the end of a stagger survives it
+- [x] F3 readout shows the Space hold and sprint ticks
 
 ## C. King anchored on the throne
 - [ ] Seated king doesn't move from separation; orcs and the player are pushed off him instead
