@@ -28,7 +28,7 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export_group("Close heavy")
 @export var heavy_windup: float = 0.8
 @export var slam_time: float = 0.15
-@export var slam_damage: float = 7.0
+@export var slam_damage: float = 8.0
 @export var slam_stagger_frames: int = 30  ## 0.5s
 @export var slam_knockback: float = 260.0
 @export var heavy_recover: float = 0.75

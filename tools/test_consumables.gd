@@ -189,14 +189,14 @@ func _test_buffs(p: Node) -> void:
 	# Relics.
 	var had: int = gs.currency
 	use(p, &"faded_coin")
-	check(gs.currency == had + 50, "Faded Coin gives 50")
+	check(gs.currency == had + 40, "Faded Coin gives 40")
 	use(p, &"nobles_purse")
-	check(gs.currency == had + 250, "Noble's Purse gives 200")
+	check(gs.currency == had + 240, "Noble's Purse gives 200")
 	inv.add(&"faded_coin")
 	p._try_use(&"faded_coin")
 	p._process_use()
 	p._end_use()  # what a hit does
-	check(gs.currency == had + 250 and inv.count(&"faded_coin") == 0, "a hit before it lands wastes it, like any item")
+	check(gs.currency == had + 240 and inv.count(&"faded_coin") == 0, "a hit before it lands wastes it, like any item")
 
 func _test_doors_and_saves() -> void:
 	print("--- doors, saves, death")

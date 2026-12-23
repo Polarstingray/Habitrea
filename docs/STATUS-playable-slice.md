@@ -2,6 +2,24 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 7, economy and difficulty pass (headless-verified, untested by hand)
+
+**Built:** `tools/balance_sim.py` reads the real game numbers and prints currency and level per route, hits to kill, hits survived and each target. `--ref REV` does the same for an older revision. Reasoning and full tables: `docs/balance.md`.
+
+| Changed | Before | After | Why |
+|---|---|---|---|
+| King's lunge (x3) | 7 | 9 | A level 10 explorer in the Rusted set now survives a combo with 21% HP instead of 39% |
+| Orc slam | 7 | 8 | Keeps phase 1 (2 orcs) the hardest part next to the stronger king |
+| Faded Coin | 50 | 40 | Critical path + side areas now gives level 12, not 13. The critical path alone gives 8 |
+
+- All six targets are met in the simulation. The cost curve, kill rewards, stats, armor, weapons and task rewards didn't need to change.
+- **Please check:** without armor, a level 8 player who dodges none of the king's three lunges now dies (27 damage, 26 HP). Lunge 8 is the softer option: they survive with 2 HP, and the explorer keeps 30%.
+- Task 7 mentions 3 orc adds; the fight has 2, and that is what was tuned.
+
+**Verified headless:** all seven `tools/test_*.gd` and `tools/build_level1.py`. `test_consumables.gd` now expects the 40-currency coin.
+
+**Untested by hand:** how the king, the two orcs and the leveling pace feel. The simulation doesn't model dodging, stampedes or the phase 3 fog.
+
 ## 2026-12-23: Task 6, Estoc, Crossbow and Hunting Bow (headless-verified, untested by hand)
 
 **Built**
