@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Habitrea"
-run/main_scene="res://scenes/areas/test_room.tscn"
+run/main_scene="res://scenes/areas/castle_courtyard.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 

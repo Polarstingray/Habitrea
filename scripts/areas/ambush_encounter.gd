@@ -12,6 +12,8 @@ extends Area2D
 ## do the gates shut. Kill it on the way and they stay open this time. Once
 ## cleared the player can break the lever for good: from then on the ambush
 ## still spawns but nobody goes for the lever and the gates stay open.
+## Optional `reward_gate`: the opposite of the others: shut until the gang
+## is beaten, open once cleared (e.g. a Health Shard behind the fight).
 
 signal started
 signal finished
@@ -21,6 +23,7 @@ signal finished
 @export var gate: StaticBody2D       ## shut while the fight runs
 @export var exit_gate: StaticBody2D  ## optional second gate, same behavior
 @export var lever: Area2D            ## optional ambush_lever.gd
+@export var reward_gate: StaticBody2D  ## optional: shut until cleared
 @export var spawn_delay: float = 0.4
 @export var alert_range: float = 600.0
 
@@ -34,7 +37,10 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	GameState.world_reset.connect(_rearm)
 	_triggered = GameState.is_cleared(self)  # already beaten: stay quiet
-	_set_gates(false)
+	# Immediately, not deferred: the room bakes its navmesh right after this
+	# _ready, and an open gate must not be baked in as a wall.
+	_set_gates(false, true)
+	_set_reward_gate(not _triggered, true)
 	if lever:
 		lever.set_breakable(_triggered)
 
@@ -50,6 +56,7 @@ func _rearm() -> void:
 	_all_spawned = false
 	_triggered = false
 	_set_gates(false)
+	_set_reward_gate(true)
 	if lever:
 		lever.rearm()
 
@@ -130,16 +137,24 @@ func _on_enemy_died() -> void:
 func _check_done() -> void:
 	if _all_spawned and _alive <= 0:
 		_set_gates(false)
+		_set_reward_gate(false)
 		GameState.mark_cleared(self)
 		if lever:
 			lever.set_breakable(true)
 		finished.emit()
 
-func _set_gates(closed: bool) -> void:
-	_set_closed(gate, closed)
+func _set_gates(closed: bool, now: bool = false) -> void:
+	_set_closed(gate, closed, now)
 	if exit_gate:
-		_set_closed(exit_gate, closed)
+		_set_closed(exit_gate, closed, now)
 
-func _set_closed(body: StaticBody2D, closed: bool) -> void:
+func _set_reward_gate(closed: bool, now: bool = false) -> void:
+	if reward_gate:
+		_set_closed(reward_gate, closed, now)
+
+func _set_closed(body: StaticBody2D, closed: bool, now: bool = false) -> void:
 	body.visible = closed
-	body.get_node("CollisionShape2D").set_deferred("disabled", not closed)
+	if now:
+		body.get_node("CollisionShape2D").disabled = not closed
+	else:
+		body.get_node("CollisionShape2D").set_deferred("disabled", not closed)

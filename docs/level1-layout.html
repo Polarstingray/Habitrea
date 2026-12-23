@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 1 layout: the broken castle</title>
+<meta name="claude:search" content="A top-down level layout map for the first area of a 2D action game: an outdoor tutorial strip, a crossroads with two side courtyards, a ruined castle with a ground floor and an upper gallery ring, and a royal corridor leading to the boss fog gate. Drawn like a dungeon blueprint with enemy markers, checkpoints, pickups and aggro zones, plus the route, legend and open design questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ece8df,#121317);--ink:light-dark(#1b1a18,#ece8df);--mute:light-dark(#5d5850,#a39e94);--card:light-dark(#f7f4ee,#1b1c21);--line:light-dark(#d3cdc1,#2c2d33);--fire:#e8841f;--blood:#c8312b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:28px 20px 8px;max-width:1240px;margin:auto}
+h1{font:700 clamp(30px,4.6vw,48px)/1.05 Cinzel,Georgia,serif;margin:0 0 10px}
+h2{font:700 20px/1.2 Cinzel,Georgia,serif;margin:28px 0 10px}
+header p{margin:0;max-width:70ch;color:var(--mute)}
+main{max-width:1240px;margin:auto;padding:12px 20px 48px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:#141519;border-radius:10px;padding:10px;color:#ece8df}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:#b3ada2;padding:8px 6px 2px}
+.scroll{overflow-x:auto}
+.mapwrap svg{min-width:560px}
+ol.route{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+ol.route li{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px}
+ol.route li.cp{border-color:var(--fire);color:light-dark(#9a4f06,#f5a656)}
+ol.route li.boss{border-color:var(--blood)}
+ul{padding-left:20px;margin:0}
+li{margin:4px 0}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;font-size:14px;list-style:none;padding:0}
+.legend li{display:flex;gap:8px;align-items:center;margin:0}
+.legend svg{flex:none;width:26px;height:26px;background:#141519;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:600}
+.q li{margin:8px 0}
+.q b{display:block}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<h1>Level 1: the broken castle</h1>
+<p>Draft layout for review before anything is built. You start at the bottom and work north: tutorial strip, first Fragment of Light, a crossroads with two optional courtyards, the gate orc, the castle, then the royal corridor to the second Fragment and the Orc King's fog gate. Scale is real game pixels, so the walk at 96 px/s crosses the tutorial strip in about 13 seconds.</p>
+</header>
+<main>
+<section>
+<figure class="mapwrap scroll">
+<svg id="map" role="img" aria-label="Level 1 ground plan from the tutorial strip in the south to the boss arena in the north" viewBox="-800 -3760 1720 3830"></svg>
+<figcaption>Ground plan, north up. Green is outdoors, grey stone is the castle, red is the royal corridor. Dashed red outlines are aggro zones: enemies inside only notice you once you step in.</figcaption>
+</figure>
+</section>
+<section>
+<figure>
+<svg id="upper" role="img" aria-label="Castle upper floor: a fenced walkway ring along the outer walls with four rooms inside it and pillars in the corners" viewBox="-390 -2660 780 720"></svg>
+<figcaption>Castle upper floor, same footprint as the ground floor and same scale ×1.8. The middle is open: you look down on the ground corridor over the railing (transparent later).</figcaption>
+</figure>
+
+<h2>Route</h2>
+<ol class="route">
+<li>Tutorial strip</li><li class="cp">Fragment 1</li><li>Crossroads</li><li>East courtyard (optional)</li><li>West courtyard + ambush 1 (optional)</li><li>Gate orc</li><li>Ground corridor</li><li>Upper ring + ambush 2 (optional)</li><li>Royal corridor</li><li class="cp">Fragment 2</li><li class="boss">Fog gate → Orc King</li>
+</ol>
+
+<h2>Legend</h2>
+<ul class="legend" id="legend"></ul>
+
+<h2>Who is where</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Place</th><th>Enemies</th><th>Pickups</th></tr></thead>
+<tbody>
+<tr><td>Tutorial strip</td><td>Dummy · 2 drunk · 1 crossbow (alone, behind cover) · 3 drunk</td><td>Health Shard (east alcove)</td></tr>
+<tr><td>East courtyard</td><td>4 drunk · 3 crossbow · mutated goblin walled into the north-east corner</td><td>Health Shard (south-east, behind rubble) · future item behind the mutated goblin</td></tr>
+<tr><td>West courtyard</td><td>3 mutated goblins in the south-west corner · ambush 1 in the gated walkway (north-west): 4 drunk + 1 crossbow, both ends</td><td>Future item behind the mutated goblins · Health Shard at the end of the walkway, behind a gate that opens when the ambush is cleared</td></tr>
+<tr><td>Gate plaza</td><td>Mutated Orc (wakes only in the plaza)</td><td></td></tr>
+<tr><td>Ground floor rooms</td><td>G1 orc + 2 mutated goblins · G2 2 orcs · G3 3 mutated goblins · G4 orc + mutated goblin + crossbow</td><td>Loot spots for later</td></tr>
+<tr><td>Upper floor rooms</td><td>U1 orc · U2 mutated goblin · U3 3 drunk · U4 2 drunk + crossbow</td><td>Loot spots for later</td></tr>
+<tr><td>Upper south hallway</td><td>Ambush 2: 4 drunk + 1 crossbow, trigger at either end, gates shut both ends</td><td>None for now</td></tr>
+<tr><td>Royal corridor</td><td>None, on purpose</td><td>Fragment 2 in the antechamber</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>How I read your notes</h2>
+<ul>
+<li><b>Scenes.</b> Everything outdoors is one scene so the courtyards flow into each other. The castle ground floor, the upper floor and the royal corridor are separate scenes joined by doors (the gate, a stairs door, the royal door), then the existing arena.</li>
+<li><b>Tutorial width</b> is 208 px, the height of the Goblin Large Corridor's hall.</li>
+<li><b>Keeping the guards asleep.</b> The east mutated goblin sits behind a broken wall with its own aggro zone about 450 px from the nearest crossbow, so fighting the others won't pull it. The west trio (now in the south-west corner, well away from the walkway gate) and the gate orc work the same way. Ground floor rooms wake when you step through their doorway, so the corridor itself is safe to walk.</li>
+<li><b>Upper floor rooms</b> sit inside the ring, above the ground floor rooms, and open onto the ring walkway. The rest of the middle is open gallery over the corridor and stair hall.</li>
+<li><b>Royal door</b> is on the ground floor behind the stairs, so the whole upper floor is optional.</li>
+<li><b>Future items</b> get an empty placeholder pedestal for now.</li>
+<li><b>Ambushes</b> reuse the existing system: a goblin runs for the lever to shut the gates, and the gates reopen when every spawn is dead. In the walkway, an inner gate keeps the shard shut away until the ambush is cleared. Upstairs, the south hallway has a trigger line and a gate at each end, so it fires from either direction.</li>
+<li><b>No Stamina Draughts</b> in this level; they come after the first boss.</li>
+<li><b>Old rooms</b> (test room, ambush room, Goblin Large Corridor) stay in the project for testing; the main scene becomes the tutorial. The arena's back door gets pointed at the new antechamber.</li>
+</ul>
+
+<h2>Still open</h2>
+<ol class="q">
+<li><b>Flip the arena?</b> Its door is in its north wall today, so you walk south to the throne. On this map you approach from the south, so I drew it mirrored (throne at the north). Mirror it for real, or leave the scene as it is?</li>
+</ol>
+<p class="note">Enemy positions are a first pass; they'll move during the build once real sight lines and pathing are in.</p>
+</section>
+</main>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const C={wall:'#4b4740',out:'#55633f',in:'#8a8378',royal:'#7b5352',carpet:'#5c2f30',arena:'#6e6458',rubble:'#3a372f',label:'#f2efe8',enemy:'#c8312b',fire:'#ff9a2e',shard:'#5fd3e6',gold:'#e2b93b',door:'#e8d36a',fog:'#dfe7ee',dummy:'#c9a46a'};
+const el=(tag,a,parent)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(parent)parent.appendChild(e);return e};
+const text=(g,x,y,s,size=36,anchor='middle',fill=C.label,weight=600)=>{const t=el('text',{x,y,'font-size':size,'text-anchor':anchor,fill,'font-family':'Inter,sans-serif','font-weight':weight,stroke:'#141519','stroke-width':size/5,'paint-order':'stroke','stroke-linejoin':'round'},g);t.textContent=s;return t};
+
+function floors(g,list,stroke=16){
+  const w=el('g',{},g),f=el('g',{},g);
+  for(const [k,x,y,wd,h] of list){
+    el('rect',{x,y,width:wd,height:h,fill:C.wall,stroke:C.wall,'stroke-width':stroke},w);
+    el('rect',{x,y,width:wd,height:h,fill:C[k]},f);
+  }
+}
+function marker(g,type,x,y,s=1){
+  const m=el('g',{transform:`translate(${x} ${y}) scale(${s})`},g);
+  const letter=(t,size=16)=>{const e=el('text',{y:size*0.36,'text-anchor':'middle','font-size':size,'font-weight':700,fill:'#fff','font-family':'Inter,sans-serif'},m);e.textContent=t};
+  switch(type){
+    case 'g':el('circle',{r:12,fill:C.enemy,stroke:'#fff','stroke-width':2},m);letter('g');break;
+    case 'c':el('polygon',{points:'0,-16 16,0 0,16 -16,0',fill:C.enemy,stroke:'#fff','stroke-width':2},m);letter('c');break;
+    case 'M':el('circle',{r:16,fill:'#7d2a8c',stroke:'#fff','stroke-width':2.5},m);letter('M',18);break;
+    case 'O':el('rect',{x:-19,y:-19,width:38,height:38,rx:4,fill:'#7d2a8c',stroke:'#fff','stroke-width':3},m);letter('O',22);break;
+    case 'K':el('rect',{x:-28,y:-28,width:56,height:56,rx:6,fill:C.enemy,stroke:C.gold,'stroke-width':4},m);letter('K',30);break;
+    case 'dummy':el('line',{x1:-12,y1:-12,x2:12,y2:12,stroke:C.dummy,'stroke-width':6},m);el('line',{x1:12,y1:-12,x2:-12,y2:12,stroke:C.dummy,'stroke-width':6},m);el('circle',{r:16,fill:'none',stroke:C.dummy,'stroke-width':2},m);break;
+    case 'fire':el('circle',{r:26,fill:C.fire,opacity:.25},m);el('path',{d:'M0,-18 C10,-6 14,4 0,16 C-14,4 -10,-6 0,-18Z',fill:C.fire,stroke:'#ffd08a','stroke-width':2},m);break;
+    case 'shard':el('polygon',{points:'0,-16 9,0 0,16 -9,0',fill:C.shard,stroke:'#fff','stroke-width':2},m);break;
+    case 'item':el('rect',{x:-14,y:-14,width:28,height:28,fill:'#3a3220',stroke:C.gold,'stroke-width':3},m);letter('?',18);m.lastChild.setAttribute('fill',C.gold);break;
+    case 'loot':el('rect',{x:-10,y:-7,width:20,height:14,fill:'none',stroke:C.gold,'stroke-width':2,'stroke-dasharray':'3 2'},m);break;
+    case 'start':el('circle',{r:13,fill:'#2f7fd6',stroke:'#fff','stroke-width':2.5},m);letter('P');break;
+    case 's':el('circle',{r:12,fill:'#141519',stroke:'#ff9a2e','stroke-width':3},m);letter('s',15);m.lastChild.setAttribute('fill','#ff9a2e');break;
+    case 'lever':el('line',{x1:-8,y1:10,x2:8,y2:-12,stroke:'#ff9a2e','stroke-width':5},m);el('circle',{cx:8,cy:-12,r:5,fill:'#ff9a2e'},m);el('rect',{x:-12,y:8,width:24,height:8,fill:'#6f6a60'},m);break;
+    case 'pillar':el('circle',{r:20,fill:'#5c574e',stroke:'#2a2823','stroke-width':4},m);break;
+  }
+  return m;
+}
+const zone=(g,x,y,w,h)=>el('rect',{x,y,width:w,height:h,fill:'rgba(255,90,80,.08)',stroke:'#ff6b5e','stroke-width':3,'stroke-dasharray':'12 8'},g);
+const gate=(g,x,y,w,h)=>{el('rect',{x,y,width:w,height:h,fill:'none',stroke:'#cfc7b6','stroke-width':3},g);if(w>h)for(let i=x+8;i<x+w;i+=14)el('line',{x1:i,y1:y,x2:i,y2:y+h,stroke:'#cfc7b6','stroke-width':3},g);else for(let i=y+8;i<y+h;i+=14)el('line',{x1:x,y1:i,x2:x+w,y2:i,stroke:'#cfc7b6','stroke-width':3},g)};
+const trig=(g,x1,y1,x2,y2)=>el('line',{x1,y1,x2,y2,stroke:'#ff9a2e','stroke-width':4,'stroke-dasharray':'10 8'},g);
+const door=(g,x,y,w,h)=>el('rect',{x,y,width:w,height:h,fill:C.door},g);
+const rubble=(g,list)=>list.forEach(([x,y,w,h])=>el('rect',{x,y,width:w,height:h,fill:C.rubble,stroke:'#2a2823','stroke-width':2,rx:3},g));
+function callout(g,x1,y1,x2,y2,s,anchor){el('line',{x1,y1,x2,y2,stroke:'#b3ada2','stroke-width':2},g);el('circle',{cx:x1,cy:y1,r:4,fill:'#b3ada2'},g);text(g,x2+(anchor==='end'?-8:8),y2+11,s,34,anchor)}
+
+/* ---------- ground plan ---------- */
+const map=document.getElementById('map');
+const g=el('g',{},map);
+// castle mass + corner towers
+el('rect',{x:-320,y:-2592,width:640,height:592,fill:'#2b2925'},g);
+[[-320,-2592],[320,-2592],[-320,-2000],[320,-2000]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:48,fill:'#3d3a34',stroke:C.wall,'stroke-width':6},g));
+floors(g,[
+ ['out',-104,-1280,208,1280],['out',96,-648,72,72],['out',-48,-1460,96,190],
+ ['out',-160,-1680,320,232],['out',150,-1600,84,96],['out',224,-1856,640,528],
+ ['out',-234,-1600,84,96],['out',-704,-1824,480,448],['out',-704,-2304,128,488],['out',-64,-1730,128,60],['out',-192,-1984,384,264],
+ ['in',-48,-2010,96,40],['in',-64,-2416,128,416],
+ ['in',-304,-2192,216,176],['in',88,-2192,216,176],['in',-304,-2400,216,176],['in',88,-2400,216,176],
+ ['in',-96,-2128,40,48],['in',56,-2128,40,48],['in',-96,-2336,40,48],['in',56,-2336,40,48],
+ ['in',-176,-2576,352,176],['in',-32,-2592,64,24],
+ ['royal',-64,-3216,128,632],['royal',-128,-3296,256,88],['arena',-240,-3696,480,384]
+]);
+// royal carpet + banners
+el('rect',{x:-22,y:-3208,width:44,height:616,fill:C.carpet},g);
+for(let y=-3160;y<-2620;y+=110){el('rect',{x:-70,y,width:8,height:30,fill:C.gold},g);el('rect',{x:62,y,width:8,height:30,fill:C.gold},g)}
+// rubble / ruins
+rubble(g,[[-104,-310,52,22],[60,-300,44,26],[-60,-840,86,24],[-104,-1010,30,40],[70,-1060,34,26],
+ [300,-1720,90,22],[470,-1470,24,80],[620,-1680,26,60],[780,-1400,70,22],[400,-1380,50,24],
+ [-560,-1500,30,30],[-420,-1640,30,30],[-330,-1460,60,22],[-160,-1960,40,40],[120,-1940,40,40]]);
+// east NE corner broken wall
+el('path',{d:'M672,-1856 V-1712 H748',stroke:C.wall,'stroke-width':16,fill:'none'},g);
+// fallen pillars in courtyards
+[[460,-1560],[-480,-1620],[-300,-1480]].forEach(([x,y])=>marker(g,'pillar',x,y));
+// stairs
+el('rect',{x:-48,y:-2528,width:96,height:80,fill:'#a39b8e',stroke:'#5c574e','stroke-width':3},g);
+for(let y=-2518;y<-2450;y+=12)el('line',{x1:-48,y1:y,x2:48,y2:y,stroke:'#5c574e','stroke-width':2},g);
+el('path',{d:'M0,-2460 V-2512 M-12,-2498 L0,-2514 L12,-2498',stroke:'#2a2823','stroke-width':4,fill:'none'},g);
+// arena bits
+el('rect',{x:-72,y:-3696,width:144,height:72,fill:'#5c5246',stroke:'#3d362e','stroke-width':3},g);
+[[-256,-3660],[240,-3660]].forEach(([x,y])=>el('rect',{x,y,width:16,height:60,fill:'#141519'},g));
+[[-120,-3480],[120,-3480]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:22,fill:'#5c574e',stroke:'#2a2823','stroke-width':4},g));
+// gates, doors, fog
+el('rect',{x:-48,y:-1996,width:96,height:12,fill:'none',stroke:'#cfc7b6','stroke-width':3},g);
+for(let x=-40;x<=40;x+=16)el('line',{x1:x,y1:-1996,x2:x,y2:-1984,stroke:'#cfc7b6','stroke-width':3},g);
+door(g,-48,-2536,96,8);door(g,-32,-2584,64,10);
+el('rect',{x:-64,y:-3312,width:128,height:20,fill:C.fog,opacity:.9},g);
+// aggro zones
+zone(g,672,-1856,192,152);zone(g,-704,-1556,190,180);zone(g,-192,-1984,384,264);
+// markers
+const M=[
+ ['start',0,-50],['dummy',0,-170],['g',-40,-470],['g',50,-500],['shard',136,-612],['c',30,-905],
+ ['g',-50,-1110],['g',40,-1140],['g',-5,-1190],['fire',0,-1420],
+ ['g',380,-1480],['g',420,-1640],['g',560,-1600],['g',610,-1420],['c',520,-1780],['c',740,-1560],['c',700,-1380],
+ ['M',790,-1780],['item',836,-1826],['shard',836,-1356],
+ ['M',-640,-1470],['M',-596,-1440],['M',-656,-1420],['item',-676,-1400],
+ ['s',-620,-1880],['s',-660,-1900],['s',-610,-2120],['s',-660,-2140],['c',-640,-2180],['lever',-688,-1960],['shard',-640,-2262],
+ ['O',0,-1880],
+ ['O',-230,-2104],['M',-160,-2070],['M',-160,-2140],['loot',-280,-2170],
+ ['O',170,-2070],['O',240,-2140],['loot',280,-2170],
+ ['M',-240,-2280],['M',-180,-2320],['M',-230,-2360],['loot',-280,-2380],
+ ['O',230,-2290],['M',160,-2340],['c',270,-2370],['loot',280,-2216],
+ ['fire',88,-3252],['K',0,-3655]
+];
+M.forEach(([t,x,y])=>marker(g,t,x,y));
+// room tags
+[['G1',-296,-2026],['G2',96,-2026],['G3',-296,-2234],['G4',96,-2234]].forEach(([s,x,y])=>text(g,x,y,s,28,'start','#e9e2d4'));
+// tutorial callouts (west side)
+callout(g,-14,-50,-150,-50,'Start','end');
+callout(g,-18,-170,-150,-170,'1 · Dummy','end');
+callout(g,-52,-470,-150,-480,'2 · Two goblins','end');
+callout(g,150,-612,230,-612,'3 · Health Shard','start');
+callout(g,-60,-830,-150,-860,'4 · Crossbow + cover','end');
+callout(g,-60,-1130,-150,-1140,'5 · Three goblins','end');
+callout(g,-30,-1420,-150,-1290,'6 · Fragment of Light 1','end');
+// region labels
+text(g,0,-1560,'Crossroads',32,'middle','#e9e2d4');
+text(g,544,-1280,'East courtyard',40);text(g,544,-1240,'7 goblins + a Health Shard',30,'middle','#d7d0c3',400);
+text(g,864,-1874,'guarded item',28,'end','#d7d0c3',400);
+text(g,-430,-1770,'West courtyard',40);text(g,-430,-1730,'ambush 1 + 3 mutated goblins',30,'middle','#d7d0c3',400);text(g,-704,-1340,'guarded item',28,'start','#d7d0c3',400);
+gate(g,-704,-1832,128,16);trig(g,-704,-2000,-576,-2000);gate(g,-704,-2224,128,16);el('rect',{x:-704,y:-2304,width:128,height:6,fill:'#ff9a2e',opacity:.5},g);
+text(g,-564,-2262,'Ambush 1',30,'start');text(g,-564,-2230,'gates shut',24,'start','#d7d0c3',400);text(g,-564,-2204,'shard after',24,'start','#d7d0c3',400);text(g,-564,-2178,'the clear',24,'start','#d7d0c3',400);text(g,-564,-2144,'shortcut ↑',24,'start','#ff9a2e',400);
+text(g,-214,-1940,'Gate plaza',40,'end');text(g,-214,-1900,'orc guards the gate',30,'end','#d7d0c3',400);
+text(g,350,-2320,'Ground floor',40,'start');text(g,350,-2280,'4 rooms, too hard',30,'start','#d7d0c3',400);text(g,350,-2246,'on the first pass',30,'start','#d7d0c3',400);
+text(g,350,-2470,'stairs up',30,'start');el('line',{x1:52,y1:-2490,x2:344,y2:-2480,stroke:'#b3ada2','stroke-width':2},g);text(g,200,-2616,'royal door',30,'start');
+el('line',{x1:40,y1:-2588,x2:196,y2:-2600,stroke:'#b3ada2','stroke-width':2},g);
+text(g,100,-2900,'Royal corridor',40,'start');text(g,100,-2860,'632 px, stays empty',30,'start','#d7d0c3',400);
+text(g,150,-3262,'Fragment of Light 2',32,'start');text(g,150,-3226,'by the fog gate',30,'start','#d7d0c3',400);
+text(g,270,-3520,'Orc King arena',40,'start');text(g,270,-3480,'existing, drawn mirrored',30,'start','#d7d0c3',400);
+// scene bands (west edge)
+const band=(y1,y2,s)=>{el('line',{x1:-740,y1,x2:-740,y2,stroke:'#8d877c','stroke-width':4},g);el('line',{x1:-740,y1,x2:-726,y2:y1,stroke:'#8d877c','stroke-width':4},g);el('line',{x1:-740,y1:y2,x2:-726,y2,stroke:'#8d877c','stroke-width':4},g);const t=text(g,-756,(y1+y2)/2,s,32,'middle','#b3ada2',600);t.setAttribute('transform',`rotate(-90 -756 ${(y1+y2)/2})`)};
+band(40,-1980,'scene 1 · outdoors');band(-2000,-2592,'scenes 2–3 · castle');band(-2600,-3300,'scene 4 · royal');band(-3310,-3700,'arena');
+// scale bar
+el('line',{x1:600,y1:-60,x2:800,y2:-60,stroke:'#b3ada2','stroke-width':4},g);[600,700,800].forEach(x=>el('line',{x1:x,y1:-70,x2:x,y2:-50,stroke:'#b3ada2','stroke-width':3},g));
+text(g,700,-80,'200 px ≈ 2 s walk',30,'middle','#b3ada2',400);
+
+/* ---------- upper floor ---------- */
+const up=document.getElementById('upper');
+const u=el('g',{},up);
+el('defs',{},up).innerHTML='<pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#1d1e22"/><line x1="0" y1="0" x2="0" y2="14" stroke="#34353b" stroke-width="5"/></pattern>';
+el('rect',{x:-240,y:-2496,width:480,height:416,fill:'url(#hatch)'},u);
+text(u,0,-2270,'open gallery over the ground corridor',18,'middle','#8d877c',400);
+floors(u,[
+ ['in',-320,-2592,640,96],['in',-320,-2080,640,80],['in',-320,-2592,80,592],['in',240,-2592,80,592],
+ ['in',-232,-2224,144,136],['in',-232,-2440,144,136],['in',88,-2224,144,136],['in',88,-2440,144,136],
+ ['in',-250,-2180,28,48],['in',-250,-2396,28,48],['in',222,-2180,28,48],['in',222,-2396,28,48],
+ ['in',-48,-2504,96,48]
+]);
+const rail=(x1,y1,x2,y2)=>el('line',{x1,y1,x2,y2,stroke:'#e9e2d4','stroke-width':3,'stroke-dasharray':'6 6'},u);
+rail(-240,-2496,-48,-2496);rail(48,-2496,240,-2496);rail(-48,-2496,-48,-2456);rail(48,-2496,48,-2456);rail(-48,-2456,48,-2456);
+rail(-240,-2080,240,-2080);rail(-240,-2496,-240,-2448);rail(-240,-2296,-240,-2232);rail(240,-2496,240,-2448);rail(240,-2296,240,-2232);
+rail(-88,-2296,-88,-2232);rail(88,-2296,88,-2232);
+[[-320,-2592],[320,-2592],[-320,-2000],[320,-2000]].forEach(([x,y])=>{el('circle',{cx:x,cy:y,r:48,fill:'#5c574e',stroke:C.wall,'stroke-width':6},u);el('circle',{cx:x,cy:y,r:30,fill:'none',stroke:'#6f6a60','stroke-width':3},u)});
+door(u,-48,-2504,96,8);
+gate(u,-236,-2080,16,80);gate(u,220,-2080,16,80);trig(u,-180,-2080,-180,-2000);trig(u,180,-2080,180,-2000);
+[['s',-130,-2040],['s',-60,-2025],['s',60,-2055],['s',130,-2040],['c',0,-2040],['lever',-196,-2016]].forEach(([t,x,y])=>marker(u,t,x,y));
+[['O',-160,-2156],['loot',-200,-2205],['M',160,-2156],['loot',200,-2205],['g',-190,-2390],['g',-130,-2400],['g',-160,-2350],['loot',-200,-2425],['g',130,-2400],['g',190,-2390],['c',160,-2345],['loot',200,-2425]].forEach(([t,x,y])=>marker(u,t,x,y));
+[['U1',-224,-2096],['U2',96,-2096],['U3',-224,-2312],['U4',96,-2312]].forEach(([s,x,y])=>text(u,x,y,s,18,'start','#e9e2d4'));
+text(u,0,-2524,'stairs down',18);
+text(u,0,-2612,'walkway ring along the outer walls, fenced on the inside',18,'middle','#d7d0c3',400);
+text(u,0,-1958,'south hallway: ambush 2, gated at both ends · pillars in the corners',18,'middle','#d7d0c3',400);
+text(u,-280,-2300,'walkway',16,'middle','#e9e2d4',400).setAttribute('transform','rotate(-90 -280 -2300)');
+
+/* ---------- legend ---------- */
+const L=[['start','You start here'],['dummy','Training dummy'],['g','Drunk goblin'],['c','Crossbow goblin'],['M','Mutated goblin'],['O','Mutated orc'],['K','Fallen Orc King'],['fire','Fragment of Light (campfire)'],['shard','Health Shard'],['item','Future item (empty pedestal)'],['loot','Loot spot for later'],['door','Door to another scene'],['fog','Boss fog gate'],['zone','Aggro zone'],['rail','Railing (see-through)'],['gate','Ambush gate'],['trig','Ambush trigger line'],['s','Ambush spawn'],['lever','Ambush lever'],['rubble','Rubble / cover']];
+const leg=document.getElementById('legend');
+L.forEach(([t,s])=>{
+  const li=document.createElement('li');
+  const sv=el('svg',{viewBox:'-24 -24 48 48'});
+  if(t==='door')el('rect',{x:-18,y:-5,width:36,height:10,fill:C.door},sv);
+  else if(t==='fog')el('rect',{x:-18,y:-6,width:36,height:12,fill:C.fog},sv);
+  else if(t==='zone')el('rect',{x:-16,y:-16,width:32,height:32,fill:'rgba(255,90,80,.12)',stroke:'#ff6b5e','stroke-width':3,'stroke-dasharray':'6 4'},sv);
+  else if(t==='gate')gate(sv,-18,-6,36,12);
+  else if(t==='trig')trig(sv,-18,0,18,0);
+  else if(t==='rail')el('line',{x1:-18,y1:0,x2:18,y2:0,stroke:'#e9e2d4','stroke-width':3,'stroke-dasharray':'6 6'},sv);
+  else if(t==='rubble')el('rect',{x:-16,y:-8,width:32,height:16,fill:C.rubble,stroke:'#6f6a60','stroke-width':2,rx:3},sv);
+  else marker(sv,t,0,0,t==='K'?0.7:1);
+  li.appendChild(sv);
+  const sp=document.createElement('span');sp.textContent=s;li.appendChild(sp);
+  leg.appendChild(li);
+});
+}
+</script>
+</body>
+</html>

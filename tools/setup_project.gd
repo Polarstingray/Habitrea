@@ -47,7 +47,7 @@ func _init() -> void:
 	ProjectSettings.set_setting("autoload/TaskMenu", "*res://autoload/task_menu.gd")
 	ProjectSettings.set_setting("autoload/Feel", "*res://autoload/feel.gd")
 
-	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/test_room.tscn")
+	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/castle_courtyard.tscn")
 	ProjectSettings.set_setting("display/window/size/viewport_width", 640)
 	ProjectSettings.set_setting("display/window/size/viewport_height", 360)
 	ProjectSettings.set_setting("display/window/size/window_width_override", 1280)
