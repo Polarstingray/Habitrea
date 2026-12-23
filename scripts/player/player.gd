@@ -8,13 +8,13 @@ signal stamina_changed(value: float, max_value: float)
 signal parried(source: Node)
 signal draught_changed(active: bool)  ## Stamina Draught boost started / ran out
 
-@export var move_speed: float = 4.0 * 32.0  ## walk: 4 units/sec, 1 unit = 32 px (playtest 2: was 5)
+@export var move_speed: float = 68.0  ## walk, 1 unit = 32 px. Playtest 3: 128 -> 68, beats 55-60 mobs, not the 70+ ones
 ## Sprint (playtest 2): hold Space while moving. A tap (released before
 ## sprint_hold_frames) rolls instead, on release.
 @export var sprint_speed: float = 5.0 * 32.0  ## the old walk speed
 @export var sprint_cost: float = 4.0          ## stamina per second; pauses regen like any spend
 @export var sprint_hold_frames: int = 10      ## Space held this long = sprint, shorter = roll
-## Roll speed = roll_distance * 60 / roll_frames = 192 px/s, 1.5x walking
+## Roll speed = roll_distance * 60 / roll_frames = 192 px/s, 1.2x sprint
 ## speed: the roll's real advantage is its i-frames, not ground covered.
 @export var roll_distance: float = 2.4 * 32.0
 @export var roll_frames: int = 24           ## whole roll duration (0.4 s)
@@ -37,7 +37,7 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var block_reduction: float = 0.4   ## normal block: 40% less damage
 @export var parry_reduction: float = 1.0   ## perfect block: 80-100% (design doc §5)
 @export var parry_frames: int = 5          ## perfect-block window after raising the guard (playtest 2: was 6)
-@export var block_move_mult: float = 0.5
+@export var block_move_mult: float = 0.75  ## ~51 px/s at walk 68
 @export var block_pushback: float = 80.0
 @export var crit_multiplier: float = 2.0  ## riposte: first hit on an enemy you just parried
 
@@ -75,7 +75,7 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 @export var shard_heal: float = 10.0     ## HP restored per use (half the starting pool)
 @export var heal_frames: int = 40        ## whole use animation, 0.67s
 @export var heal_apply_frame: int = 24   ## HP comes back here; a hit before it wastes the charge
-@export var heal_move_mult: float = 0.3  ## slow walk while using
+@export var heal_move_mult: float = 0.55  ## slow walk while using (~37 px/s)
 @export_group("Stamina Draught")
 @export var draught_frames: int = 30        ## drink animation, 0.5s
 @export var draught_apply_frame: int = 18   ## boost starts here; a hit before it wastes the draught
