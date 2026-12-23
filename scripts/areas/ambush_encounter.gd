@@ -7,9 +7,11 @@ extends Area2D
 ## and reopen when every goblin is dead.
 ## Clearing is remembered (`GameState.cleared_encounters`) until the player
 ## dies or rests; then the ambush re-arms. Layer: none. Mask: player.
-## Optional `lever` (scripts/areas/ambush_lever.gd): the goblins pull it to
-## shut the gates; once cleared the player can break it for good, and from
-## then on the ambush still spawns but the gates stay open.
+## Optional `lever` (scripts/areas/ambush_lever.gd): the gang's first goblin
+## (the one spawned nearest the lever) runs to it and pulls it, and only then
+## do the gates shut. Kill it on the way and they stay open this time. Once
+## cleared the player can break the lever for good: from then on the ambush
+## still spawns but nobody goes for the lever and the gates stay open.
 
 signal started
 signal finished
@@ -60,10 +62,13 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _run() -> void:
 	var run_id := _run_id
-	if not _lever_broken():
-		_shut_gates_after_pull(run_id)
 	var points := spawns.get_children().filter(func(n): return n is Marker2D)
-	for i in enemy_scenes.size():
+	var order := _spawn_order(points)
+	var want_puller: bool = lever != null and not lever.broken
+	if want_puller and not lever.pulled.is_connected(_on_lever_pulled):
+		lever.pulled.connect(_on_lever_pulled)
+	for n in order.size():
+		var i: int = order[n]
 		var e: Node2D = enemy_scenes[i].instantiate()
 		e.position = (points[i % points.size()] as Marker2D).global_position
 		if "sight_range" in e:
@@ -74,20 +79,48 @@ func _run() -> void:
 		_spawned.append(e)
 		_alive += 1
 		e.health.died.connect(_on_enemy_died)
+		if want_puller and e.has_method(&"go_pull_lever"):
+			want_puller = false
+			e.go_pull_lever(lever)
 		await get_tree().create_timer(spawn_delay).timeout
 		if run_id != _run_id or not is_inside_tree():
 			return  # re-armed (or room left) mid-spawn
 	_all_spawned = true
 	_check_done()
 
-func _lever_broken() -> bool:
-	return lever != null and lever.broken
+## Spawn indices, the lever puller's first: the goblin whose marker is
+## nearest the lever spawns first, so the run to the lever starts at once.
+func _spawn_order(points: Array) -> Array:
+	var order: Array = range(enemy_scenes.size())
+	if lever == null or lever.broken:
+		return order
+	var best := -1
+	var best_d := INF
+	for i in order:
+		if not _is_puller_scene(enemy_scenes[i]):
+			continue
+		var d := (points[i % points.size()] as Marker2D).global_position.distance_to(lever.global_position)
+		if d < best_d:
+			best_d = d
+			best = i
+	if best > 0:
+		order.erase(best)
+		order.push_front(best)
+	return order
 
-## The lever tell plays, then the gates slam (unless the fight already ended).
-func _shut_gates_after_pull(run_id: int) -> void:
-	if lever:
-		await lever.pull()
-	if run_id == _run_id and is_inside_tree() and not (_all_spawned and _alive <= 0):
+## Drunk-goblin-type scenes can pull levers (their script has go_pull_lever).
+func _is_puller_scene(scene: PackedScene) -> bool:
+	var st := scene.get_state()
+	for p in st.get_node_property_count(0):
+		if st.get_node_property_name(0, p) == &"script":
+			var script: Script = st.get_node_property_value(0, p)
+			return script != null and script.get_script_method_list().any(
+				func(m): return m.name == "go_pull_lever")
+	return false
+
+## The puller made it: the gates slam (unless the fight already ended).
+func _on_lever_pulled() -> void:
+	if _triggered and is_inside_tree() and not (_all_spawned and _alive <= 0):
 		_set_gates(true)
 
 func _on_enemy_died() -> void:

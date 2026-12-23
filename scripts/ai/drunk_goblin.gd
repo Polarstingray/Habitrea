@@ -3,8 +3,11 @@ extends "res://scripts/ai/enemy.gd"
 ## Drunk Goblin (design doc §7): teaches basic timing.
 ## IDLE -> AWARE -> WINDUP (0.5s telegraph) -> LUNGE -> RECOVER (punish window).
 ## Every attack has a readable tell and a clean counter-window.
+## Ambush lever puller (playtest 2): `go_pull_lever(lever)` sends it running
+## to the lever (orange, ignores the player) and pulling it (GO_LEVER ->
+## PULLING); hits stagger it and cancel the pull, then it heads back.
 
-enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER }
+enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, GO_LEVER, PULLING }
 
 @export var sight_range: float = 160.0
 @export var attack_range: float = 70.0
@@ -18,6 +21,8 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER }
 @export var swings: int = 1                ## hits per lunge (>1 = multi-hit, e.g. Mutated Goblin)
 @export var base_color: Color = Color(0.4, 0.7, 0.3)
 @export var parry_stun_time: float = 1.0  ## opened up after being parried
+@export var lever_run_mult: float = 1.2   ## speed toward the ambush lever, x chase_speed
+@export var lever_reach: float = 14.0     ## pulls once this close to the lever
 
 @onready var hitbox: Hitbox = $Hitbox
 @onready var sprite: Polygon2D = $Sprite
@@ -29,6 +34,7 @@ var _lunge_speed: float = 0.0
 var _swing: int = 0
 var _since_hit: float = 99.0  ## sec since our last landed hit (flurry spacing)
 var _rearm: bool = false      ## a new swing window started; arm when spacing allows
+var _lever: Node2D = null     ## ambush lever to pull (ambush_lever.gd), if sent to one
 
 func _ready() -> void:
 	super._ready()
@@ -51,8 +57,36 @@ func _on_player_dead() -> void:
 	if state != State.IDLE:
 		_set_state(State.IDLE)
 
+## Ambush: run to `lever` and pull it (that shuts the gates).
+func go_pull_lever(lever: Node2D) -> void:
+	_lever = lever
+	_set_state(State.GO_LEVER)
+
+func _lever_wanted() -> bool:
+	return is_instance_valid(_lever) and not _lever.broken and not _lever.is_pulled
+
+## After a stagger / recovery: back to the lever if it still needs pulling.
+func _resume() -> void:
+	if _lever_wanted():
+		_set_state(State.GO_LEVER)
+	else:
+		_lever = null
+		_set_state(State.AWARE)
+
 func _think(delta: float, to_player: Vector2) -> void:
 	match state:
+		State.GO_LEVER:
+			if not _lever_wanted():
+				_resume()
+			elif global_position.distance_to(_lever.global_position) <= lever_reach:
+				_set_state(State.PULLING)
+				_lever.start_pull()
+			else:
+				velocity = move_toward_point(_lever.global_position, chase_speed * lever_run_mult)
+		State.PULLING:
+			if not is_instance_valid(_lever) or _lever.is_pulled or _lever.broken:
+				_lever = null
+				_set_state(State.AWARE)
 		State.IDLE:
 			if _can_notice(to_player.length(), sight_range):
 				_set_state(State.AWARE)
@@ -96,9 +130,11 @@ func _think(delta: float, to_player: Vector2) -> void:
 				_set_state(State.RECOVER)
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
-				_set_state(State.AWARE)
+				_resume()
 
 func _set_state(s: State) -> void:
+	if state == State.PULLING and s != State.PULLING and is_instance_valid(_lever):
+		_lever.cancel_pull()  # interrupted: the handle springs back
 	state = s
 	hitbox.active = false
 	tell.visible = false
@@ -124,6 +160,11 @@ func _set_state(s: State) -> void:
 		State.STAGGER:
 			_timer = stagger_time
 			sprite.color = Color.WHITE
+		State.GO_LEVER:
+			sprite.color = Color(1.0, 0.55, 0.15)  # orange = going for the lever
+		State.PULLING:
+			sprite.color = Color(1.0, 0.55, 0.15)
+			sprite.scale = Vector2(0.9, 1.15)     # reaching up for the handle
 
 ## The player parried our attack: cancel it and leave us wide open.
 func on_parried() -> void:
@@ -137,6 +178,10 @@ func _on_damaged(_hp: float, _max: float) -> void:
 func _on_death() -> void:
 	hitbox.active = false
 	tell.visible = false
+	if state == State.PULLING and is_instance_valid(_lever):
+		_lever.cancel_pull()
+	_lever = null
 
 func _on_reset() -> void:
+	_lever = null
 	_set_state(State.IDLE)

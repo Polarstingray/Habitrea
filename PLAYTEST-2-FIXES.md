@@ -74,7 +74,7 @@ Not changed: the Mutated Goblin's name and difficulty (you deferred it). Roll, c
 - TaskMenu: a third tab, **Game**, with a "Reset game progress" button and a `ConfirmationDialog` (`process_mode = ALWAYS`, since the tree is paused). The dialog says the tasks are kept.
 - Test: set a defeated boss, a broken lever, a pickup and a checkpoint, then reset. The save holds none of them but keeps the tasks; the start room loads and the boss fog gate is back.
 
-## [ ] C. Ambush: a goblin runs to the lever
+## [x] C. Ambush: a goblin runs to the lever
 Files: `scripts/areas/ambush_encounter.gd`, `scripts/areas/ambush_lever.gd`, `scripts/ai/drunk_goblin.gd`.
 - **Lever:** new signal `pulled`. `start_pull()` plays the tell (handle swings, "!") over `pull_time`, then sets `_pulled` and emits `pulled`. `cancel_pull()` stops the tween and resets the pose. A broken lever ignores both.
 - **Encounter:**

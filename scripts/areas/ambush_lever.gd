@@ -1,6 +1,9 @@
 extends Area2D
-## Ambush gate lever (playtest 1, R8-R12). The goblins "pull" it when their
-## ambush starts (handle swings down, "!"), and that is what shuts the gates.
+## Ambush gate lever (playtest 1, R8-R12). When the ambush starts a goblin
+## runs to it and pulls it (handle swings down, "!"); that is what shuts the
+## gates (playtest 2). Kill the goblin first and the gates stay open.
+## `start_pull()` / `cancel_pull()` are driven by that goblin; `pulled` fires
+## when the pull completes.
 ## Once the ambush has been cleared, the player can stand close and press
 ## interact (E) to break it: saved for good in `GameState.broken_levers`
 ## (survives rest and death). With the lever broken the ambush still
@@ -9,8 +12,9 @@ extends Area2D
 ## Layer: none. Mask: player (the reach for the prompt).
 
 signal broke
+signal pulled
 
-@export var pull_time: float = 0.35  ## tell before the gates slam shut
+@export var pull_time: float = 0.6   ## goblin pulling it: time to kill it before the gates slam
 
 @onready var prompt: Label = $Prompt
 
@@ -20,6 +24,11 @@ var _pulled: bool = false
 var _player: Node2D
 var _handle: Line2D
 var _tell: Label
+var _pull_tween: Tween
+var pulling: bool:
+	get: return _pull_tween != null and _pull_tween.is_valid()
+var is_pulled: bool:
+	get: return _pulled
 
 func _ready() -> void:
 	broken = GameState.broken_levers.has(GameState.encounter_id(self))
@@ -57,20 +66,35 @@ func _pose() -> void:
 		_handle.rotation = deg_to_rad(55 if _pulled else -35)
 		_handle.default_color = Color(0.85, 0.7, 0.3)
 
-## The ambush starts: a goblin yanks it. Waits out the tell.
-func pull() -> void:
-	if broken:
+## A goblin grabs it: the handle swings down over `pull_time` ("!" tell),
+## then `pulled` fires. No-op if broken, already pulled or mid-pull.
+func start_pull() -> void:
+	if broken or _pulled or pulling:
 		return
-	_pulled = true
 	_tell.visible = true
-	var tw := create_tween()
-	tw.tween_property(_handle, "rotation", deg_to_rad(55), pull_time).set_trans(Tween.TRANS_BACK)
-	await tw.finished
+	_pull_tween = create_tween()
+	_pull_tween.tween_property(_handle, "rotation", deg_to_rad(55), pull_time).set_trans(Tween.TRANS_BACK)
+	_pull_tween.tween_callback(_finish_pull)
+
+func _finish_pull() -> void:
+	_pull_tween = null
+	_pulled = true
 	_tell.visible = false
+	pulled.emit()
+
+## The goblin was hit or killed mid-pull: the handle springs back up.
+func cancel_pull() -> void:
+	if not pulling:
+		return
+	_pull_tween.kill()
+	_pull_tween = null
+	_tell.visible = false
+	_pose()
 
 ## Death or rest: the lever is back up, and can't be broken until the
 ## ambush is beaten again.
 func rearm() -> void:
+	cancel_pull()
 	_pulled = false
 	can_break = false
 	_update_prompt()
