@@ -2,6 +2,39 @@
 
 Newest first. Tasks are in `docs/TASKS-playable-slice.md`.
 
+## 2026-12-23: Task 6, Estoc, Crossbow and Hunting Bow (headless-verified, untested by hand)
+
+**Built**
+
+| Weapon | Light | Heavy | Other |
+|---|---|---|---|
+| Estoc | 2.5 dmg, 2 stamina, 0.28 s, reach 42 px | 6 dmg, 5 stamina, 0.83 s, reach 48 px plus an 18 px step | Riposte x3 (others x2), Strength 50%, weight 4 |
+| Crossbow | 9 dmg, 1.5 stamina, 0.35 s | up to 14 dmg, 2.5 stamina, hold 0.6 s | Reload 1.25 s after each shot, Strength 0%, weight 6 |
+| Hunting Bow | 3 dmg, 1.5 stamina, 0.52 s | up to 8 dmg, 2.5 stamina, hold 0.8 s | No reload, Strength 25%, weight 3 |
+
+- The estoc's hitbox is a 10 px wide blade straight along the aim, and the stab drawn is that same shape.
+- Ranged light: aims at the locked target, else the mouse, then fires. Unlimited ammo, and no blocking with either weapon.
+- Ranged heavy: hold the attack button, release to fire. The aim line is thin while charging, thick at full charge, and stops at walls. Letting go early gives a shot between the light and the heavy. It fires by itself 1.5 s past full charge.
+- Crossbow reload: starts by itself, 40% walk speed, no attacking or sprinting, with a bar over the player's head. A roll, a hit, an item or a weapon switch interrupts it and it starts over, so swapping weapons doesn't skip it. Leaving the room, resting or respawning does load it.
+- Rolling, a hit, death, a weapon swap or opening the inventory cancels a held shot. Its stamina is spent; the crossbow stays loaded.
+- Shots fly 240 px. Drunk Goblins lose interest past that, so a longer range would let the player snipe them without a fight.
+- Shard of Light adds its 20% to shots and turns them golden. Ripostes work with shots too.
+- Swords and bare hands keep their numbers, hitboxes and timing.
+- Dev mode: "give all items" gives all three. That is the only way to get the Hunting Bow.
+
+**Where they are (proposals, please review)**
+
+| Weapon | Spot | Position | Why |
+|---|---|---|---|
+| Crossbow | Ramparts: north-west tower, at the crossbow goblin's post | (-2260, -4320) | Tied to the goblins, and rewards walking the optional west end. Needs the Rampart Key, so it comes late |
+| Estoc | Library: reading hall, north-west corner behind the shelves | (-1768, -3880) | Optional area, guarded by a crossbow goblin |
+
+The chief's tent, chapel and library pedestals are still empty, and the undercroft's north-east cell is untouched. G4 on the ground floor (510, -3300) is still a free loot spot.
+
+**Verified headless:** `tools/test_weapons.gd` (new, 89 checks), all six older `tools/test_*.gd`, `tools/build_level1.py`.
+
+**Untested by hand:** mouse aiming and Shift+click hold/release with a real mouse, how the stab, aim line, bolts and reload bar look, whether the reload feels fair, and damage against real groups and the king.
+
 ## 2026-12-23: Task 5, consumables, timed buffs and enemy loot (headless-verified, untested by hand)
 
 **Built**

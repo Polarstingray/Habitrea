@@ -533,6 +533,10 @@ item = "nobles_purse"
 position = Vector2(-760, -2720)
 item = "shard_of_discipline"
 
+[node name="Estoc" parent="." instance=ExtResource("r5")]
+position = Vector2(-1768, -3880)
+item = "estoc"
+
 [node name="UpperDoor" type="Area2D" parent="."]
 position = Vector2(-582, -3280)
 collision_layer = 0

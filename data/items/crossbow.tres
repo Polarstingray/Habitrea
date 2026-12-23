@@ -1,0 +1,32 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ranged_weapon_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player/player_bolt.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"crossbow"
+display_name = "Crossbow"
+category = 0
+description = "Goblin work: crude, heavy and slow to span. The bolt doesn't care how strong you are."
+icon_color = Color(0.7, 0.55, 0.35, 1)
+icon_points = PackedVector2Array(0, -10, 4, -8, 10, -3, 9, -1, 2, -5, 2, 10, -2, 10, -2, -5, -9, -1, -10, -3, -4, -8)
+projectile_scene = ExtResource("2")
+light_cost = 1.5
+light_damage = 9.0
+light_startup = 8
+light_active = 1
+light_recovery = 12
+heavy_cost = 2.5
+heavy_damage = 14.0
+heavy_startup = 36
+heavy_active = 1
+heavy_recovery = 16
+light_speed = 520.0
+heavy_speed = 620.0
+projectile_range = 240.0
+reload_frames = 75
+reload_move_mult = 0.4
+can_block = false
+str_scaling = 0.0
+weight = 6.0

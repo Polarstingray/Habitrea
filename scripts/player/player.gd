@@ -39,7 +39,11 @@ var parry_frames: int:                     ## perfect-block window after raising
 	get: return Stats.parry_frames()
 @export var block_move_mult: float = 0.6  ## ~58 px/s at walk 96
 @export var block_pushback: float = 80.0
-@export var crit_multiplier: float = 2.0  ## riposte: first hit on an enemy you just parried
+## Riposte: first hit on an enemy you just parried. Per weapon; a shot in
+## flight keeps the one it was fired with.
+var crit_multiplier: float:
+	get: return _shot_crit if _shot_crit > 0.0 else weapon.crit_multiplier
+var _shot_crit: float = 0.0  ## set only while a shot lands
 
 @export var iframe_alpha: float = 0.45     ## i-frame tell: see-through + afterimages
 @export var ghost_every: int = 3           ## ticks between afterimages during i-frames
@@ -77,6 +81,13 @@ var _attack_tick: int = 0
 var _attack_kind: StringName = &""  ## &"light" / &"heavy" while attacking
 var _swing: Line2D                  ## arc drawn during active frames
 var _attack_shape: CollisionShape2D ## AttackHitbox's shape: a wedge matching the drawn arc
+## Ranged weapons (ranged_weapon_def.gd).
+var _charge_tick: int = -1          ## ticks a heavy shot has been held; -1 = not charging
+var _unloaded: Dictionary = {}      ## ids of weapons that were fired and not reloaded yet
+var _reload_tick: int = 0           ## ticks left in the current reload; 0 = not reloading
+var _aim_line: Line2D
+var _reload_bar: Line2D             ## fills up over the player's head
+const RELOAD_BAR := 20.0            ## its full length, px
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 var _move_keys: Dictionary = {}     ## action -> physical keycodes bound to it
 var _dev_readout: Label             ## F3: live player state (stuck-input hunting)
@@ -96,6 +107,7 @@ const GUARD_TINT := Color(0.6, 0.8, 1.0)
 const HIT_NUMBER := Color(1.0, 0.35, 0.3)    ## damage numbers on the player
 const BLOCK_NUMBER := Color(0.6, 0.8, 1.0)
 const DamageNumber := preload("res://scripts/combat/damage_number.gd")
+const WeaponDef := preload("res://scripts/items/weapon_def.gd")
 const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
 var blocking: bool:
 	get: return _guard_tick >= 0
@@ -121,6 +133,14 @@ func _ready() -> void:
 	_swing.default_color = SWING
 	_swing.visible = false
 	add_child(_swing)
+	_aim_line = Line2D.new()
+	_aim_line.visible = false
+	add_child(_aim_line)
+	_reload_bar = Line2D.new()
+	_reload_bar.width = 3.0
+	_reload_bar.default_color = Color(0.9, 0.85, 0.7)
+	_reload_bar.visible = false
+	add_child(_reload_bar)
 	_cache_move_keys()
 	_build_dev_readout()
 	weapon = Inventory.active_weapon()
@@ -177,7 +197,10 @@ func _physics_process(delta: float) -> void:
 		if attacking:
 			_drop_guard()
 			velocity = Vector2.ZERO
-			_process_attack()
+			if _is_shot():
+				_process_shot(dir)
+			else:
+				_process_attack()
 		elif using_item:
 			_drop_guard()
 			velocity = dir * walk * _using.move_mult
@@ -188,6 +211,11 @@ func _physics_process(delta: float) -> void:
 			_drop_guard()
 			_clear_buffer()
 			velocity = dir * walk
+		elif _unloaded.has(weapon.id):
+			_drop_guard()
+			sprinting = false
+			velocity = dir * walk * weapon.reload_move_mult
+			_process_reload(dir)
 		else:
 			_update_guard()
 			var speed := walk * (block_move_mult if blocking else 1.0)
@@ -200,13 +228,8 @@ func _physics_process(delta: float) -> void:
 				if stamina <= 0.0:
 					_sprint_locked = true
 			velocity = dir * speed
-			if _wants("dodge") and equip_load.roll <= 0.0:
-				_clear_buffer()
-				DamageNumber.spawn(global_position, "Too heavy", Color(0.9, 0.85, 0.7), false)
-			elif _wants("dodge") and stamina >= roll_cost:
-				_drop_guard()
-				_clear_buffer()
-				_start_roll(dir if dir != Vector2.ZERO else _facing)
+			if _wants("dodge"):
+				_try_roll(dir)
 			elif _wants("attack_heavy") and stamina >= weapon.heavy_cost:
 				_drop_guard()
 				_clear_buffer()
@@ -224,15 +247,18 @@ func _physics_process(delta: float) -> void:
 			elif _wants("use_hotbar") and _try_use(Inventory.selected_hotbar()):
 				pass
 			elif _wants("switch_weapon"):
-				_clear_buffer()
-				if Inventory.switch_weapon():
-					DamageNumber.spawn(global_position, weapon.display_name, Color(0.9, 0.85, 0.7), false)
+				_switch_weapon()
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
 	if not rolling:
 		velocity += _enemy_push()
 	move_and_slide()
 	_regen(delta)
+
+func _switch_weapon() -> void:
+	_clear_buffer()
+	if Inventory.switch_weapon():
+		DamageNumber.spawn(global_position, weapon.display_name, Color(0.9, 0.85, 0.7), false)
 
 ## Playtest 2: once, after a room change, `move_down` stayed pressed with the
 ## key up (a missed release), so the player kept running down. Release any
@@ -272,11 +298,11 @@ func _build_dev_readout() -> void:
 func _process(_delta: float) -> void:
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
 			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
-			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id]
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -336,6 +362,8 @@ func drop_input() -> void:
 	_sprint_ticks = 0
 	sprinting = false
 	_drop_frame = Engine.get_physics_frames()
+	if _charge_tick >= 0:
+		_end_attack()  # the button was let go in the menu: don't loose the shot
 
 func _input_dropped() -> bool:
 	return _drop_frame >= 0 and Engine.get_physics_frames() <= _drop_frame + 1
@@ -385,6 +413,20 @@ func _guard_multiplier(parryable: bool) -> float:
 	_hit_kind = &"block"
 	return 1.0 - block_reduction
 
+## A roll was asked for: do it if the load and stamina allow. Cancels a held
+## shot (it isn't fired) or a reload.
+func _try_roll(dir: Vector2) -> void:
+	if Inventory.load_tier().roll <= 0.0:
+		_clear_buffer()
+		DamageNumber.spawn(global_position, "Too heavy", Color(0.9, 0.85, 0.7), false)
+	elif stamina >= roll_cost:
+		_drop_guard()
+		_clear_buffer()
+		if _charge_tick >= 0:
+			_end_attack()
+		_cancel_reload()
+		_start_roll(dir if dir != Vector2.ZERO else _facing)
+
 func _start_roll(dir: Vector2) -> void:
 	_spend(roll_cost)
 	_roll_dir = dir.normalized()
@@ -420,7 +462,8 @@ func _spawn_ghost() -> void:
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(ghost.queue_free)
 
-func _start_attack(kind: StringName) -> void:
+## Face the locked target, else the cursor.
+func _update_aim() -> void:
 	var locked_aim: Vector2 = lock_on.aim_direction()
 	if locked_aim != Vector2.ZERO:
 		_facing = locked_aim
@@ -428,21 +471,40 @@ func _start_attack(kind: StringName) -> void:
 		var aim := get_global_mouse_position() - global_position
 		if aim.length() > 1.0:
 			_facing = aim.normalized()
+
+func _start_attack(kind: StringName) -> void:
+	_update_aim()
 	_attack_kind = kind
 	var heavy := kind == &"heavy"
 	var debug := kind == &"debug"  # TESTING ONLY: light swing, free, debug_damage
 	if not debug:
 		_spend(weapon.heavy_cost if heavy else weapon.light_cost)
 	_attack_tick = _attack_total()
+	if _is_shot():
+		_charge_tick = 0 if heavy else -1
+		return
 	attack_hitbox.damage = debug_damage if debug else Stats.weapon_damage(weapon, heavy)
 	# Hitbox = the slash you see (playtest 2: swings that looked like hits
 	# missed, the old hitbox was a 20 px circle under a 52 px arc).
 	attack_hitbox.position = Vector2.ZERO
 	attack_hitbox.scale = Vector2.ONE
 	attack_hitbox.rotation = _facing.angle()
-	var wedge := PackedVector2Array([Vector2.ZERO])
-	wedge.append_array(_arc_points(heavy))
-	(_attack_shape.shape as ConvexPolygonShape2D).points = wedge
+	var outline := PackedVector2Array() if _is_thrust() else PackedVector2Array([Vector2.ZERO])
+	outline.append_array(_swing_points(heavy))
+	(_attack_shape.shape as ConvexPolygonShape2D).points = outline
+
+func _is_thrust() -> bool:
+	return weapon.hitbox_shape == WeaponDef.HitboxShape.THRUST
+
+## What the swing draws, and the hitbox's outer edge.
+func _swing_points(heavy: bool) -> PackedVector2Array:
+	return _thrust_points(heavy) if _is_thrust() else _arc_points(heavy)
+
+## A blade outline along +x, from the player's centre to a point at full reach.
+func _thrust_points(heavy: bool) -> PackedVector2Array:
+	var r: float = (weapon.heavy_reach + 10.0 * weapon.heavy_size) if heavy else (weapon.light_reach + 10.0)
+	var half: float = weapon.thrust_width / 2.0
+	return PackedVector2Array([Vector2(0, -half), Vector2(r - half, -half), Vector2(r, 0), Vector2(r - half, half), Vector2(0, half)])
 
 ## Outer edge of the slash, around +x (rotate by the facing angle). Shared by
 ## the hitbox wedge and the drawn arc so they always match.
@@ -481,6 +543,119 @@ func _process_attack() -> void:
 	if _attack_tick == 0:
 		_end_attack()
 
+## The attack in progress is a shot, not a swing (the debug smite always swings).
+func _is_shot() -> bool:
+	return weapon.is_ranged() and _attack_kind in [&"light", &"heavy"]
+
+## One tick of a shot. A heavy is held first: the player is rooted and aims,
+## and may roll out of it (the stamina is spent, the bolt isn't). Once the
+## shot is loosed, the recovery can't be cancelled.
+func _process_shot(dir: Vector2) -> void:
+	var f := _attack_frames()
+	if _charge_tick >= 0:
+		if InventoryMenu.is_open:
+			_end_attack()
+			return
+		if _wants("dodge"):
+			_try_roll(dir)
+			if rolling:
+				return
+		_update_aim()
+		_charge_tick += 1
+		var charge := minf(float(_charge_tick) / f.x, 1.0)
+		_show_aim_line(charge)
+		sprite.scale = Vector2.ONE * (1.0 + 0.2 * charge)
+		# Shift may come up before the mouse button, so either action counts.
+		var held := Input.is_action_pressed("attack_heavy") or Input.is_action_pressed("attack_light")
+		if (not held and _charge_tick >= weapon.light_startup) or _charge_tick >= f.x + weapon.hold_frames:
+			_charge_tick = -1
+			_aim_line.visible = false
+			sprite.scale = Vector2.ONE
+			_fire(charge)
+			_attack_tick = f.y + f.z
+		return
+	var elapsed := _attack_total() - _attack_tick
+	if _attack_kind == &"light" and elapsed <= f.x:
+		_update_aim()
+		if elapsed == f.x:
+			_fire(0.0)
+	_attack_tick -= 1
+	if _attack_tick == 0:
+		_end_attack()
+
+## Loose the projectile. `charge` 0 = the light shot, 1 = the full heavy.
+func _fire(charge: float) -> void:
+	var shot := (weapon.projectile_scene as PackedScene).instantiate()
+	shot.shooter = self
+	shot.direction = _facing
+	shot.speed = lerpf(weapon.light_speed, weapon.heavy_speed, charge)
+	shot.lifetime = weapon.projectile_range / shot.speed
+	shot.damage = lerpf(Stats.weapon_damage(weapon, false), Stats.weapon_damage(weapon, true), charge)
+	shot.crit_multiplier = weapon.crit_multiplier
+	shot.heavy = _attack_kind == &"heavy"
+	shot.empowered = Stats.derived(&"weapon_power") > 1.0
+	# From inside the body, so an enemy or wall touching the player isn't skipped.
+	shot.position = global_position + _facing * 4.0
+	get_parent().add_child(shot, true)
+	if weapon.reload_frames > 0:
+		_unloaded[weapon.id] = true
+
+## A shot reached `target` (called by player_projectile.gd).
+func land_shot(target: Hurtbox, shot: Node) -> void:
+	_shot_crit = shot.crit_multiplier
+	target.take_hit(shot.damage, self)
+	_shot_crit = 0.0
+	Feel.impact(&"heavy_hit" if shot.heavy else &"land_hit")
+
+## Same language as the Crossbow Goblin's line: thin while charging, thick at
+## full charge (shape change, not only color). Stops at walls.
+func _show_aim_line(charge: float) -> void:
+	var reach: float = weapon.projectile_range
+	var query := PhysicsRayQueryParameters2D.create(global_position, global_position + _facing * reach, 1)
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		reach = global_position.distance_to(hit.position)
+	_aim_line.points = PackedVector2Array([_facing * minf(12.0, reach), _facing * reach])
+	_aim_line.width = 3.0 if charge >= 1.0 else 1.0
+	_aim_line.default_color = Color(0.6, 0.9, 1.0, 0.9) if charge >= 1.0 else Color(0.8, 0.9, 1.0, 0.45)
+	_aim_line.visible = true
+
+## Reloading: slowed, no attack and no sprint. Rolling, using an item or
+## switching weapon gives the reload up; it starts over once the player is free.
+func _process_reload(dir: Vector2) -> void:
+	if _wants("dodge"):
+		_try_roll(dir)
+	elif _wants("use_shard"):
+		_try_use(Inventory.shard_slot)
+	elif _wants("use_hotbar"):
+		_try_use(Inventory.selected_hotbar())
+	elif _wants("switch_weapon"):
+		_switch_weapon()
+	if rolling or using_item or not _unloaded.has(weapon.id):
+		return
+	if _reload_tick == 0:
+		_reload_tick = weapon.reload_frames
+	_reload_tick -= 1
+	var done: float = 1.0 - float(_reload_tick) / weapon.reload_frames
+	_reload_bar.points = PackedVector2Array([Vector2(-RELOAD_BAR / 2.0, -18), Vector2(RELOAD_BAR * (done - 0.5), -18)])
+	_reload_bar.visible = true
+	if _reload_tick == 0:
+		_unloaded.erase(weapon.id)
+		_cancel_reload()
+
+## Stop the reload in progress. The weapon stays unloaded if it was.
+func _cancel_reload() -> void:
+	_reload_tick = 0
+	_reload_bar.visible = false
+
+## Rest or respawn: nothing in the air, every weapon loaded.
+func _reset_ranged() -> void:
+	if _charge_tick >= 0:
+		_end_attack()
+	_cancel_reload()
+	_unloaded.clear()
+	get_tree().call_group(&"player_shots", &"queue_free")
+
 ## Start using `id` (spends it). A heal at full HP does nothing.
 func _try_use(id: StringName) -> bool:
 	var def := Items.get_def(id) if id != &"" else null
@@ -491,6 +666,7 @@ func _try_use(id: StringName) -> bool:
 	Inventory.consume(id)
 	_drop_guard()
 	_clear_buffer()
+	_cancel_reload()
 	_using = def
 	_use_tick = def.use_frames
 	return true
@@ -538,6 +714,10 @@ func _end_use() -> void:
 	sprite.scale = Vector2.ONE
 
 func _on_weapon_changed(def: Resource) -> void:
+	_cancel_reload()
+	# Swapped in the menu mid-attack: a shot can't carry over to another weapon.
+	if attacking and (weapon.is_ranged() or def.is_ranged()):
+		_end_attack()
 	weapon = def
 
 func _on_attack_landed(_target: Hurtbox) -> void:
@@ -547,6 +727,8 @@ func _on_attack_landed(_target: Hurtbox) -> void:
 func _end_attack() -> void:
 	_attack_tick = 0
 	_attack_kind = &""
+	_charge_tick = -1
+	_aim_line.visible = false
 	attack_hitbox.active = false
 	sprite.scale = Vector2.ONE
 	_swing.visible = false
@@ -559,7 +741,7 @@ func _show_swing(on: bool) -> void:
 		var empowered := Stats.derived(&"weapon_power") > 1.0
 		_swing.width = (4.0 if heavy else 2.0) + (2.0 if empowered else 0.0)
 		_swing.default_color = EMPOWERED_SWING if empowered else SWING
-		_swing.points = _arc_points(heavy)
+		_swing.points = _swing_points(heavy)
 		_swing.rotation = _facing.angle()
 	_swing.visible = on
 
@@ -589,6 +771,7 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	# A hit before an item's effect lands wastes it (it was spent on use).
 	_roll_tick = 0
 	_end_attack()
+	_cancel_reload()
 	_end_use()
 	hurtbox.set_deferred("monitorable", true)
 	# Heavy enemy attacks can stagger longer / knock back harder (Hitbox exports).
@@ -630,6 +813,7 @@ func _on_died() -> void:
 	velocity = Vector2.ZERO
 	_roll_tick = 0
 	_end_attack()
+	_cancel_reload()
 	_end_use()
 	_drop_guard()
 	_clear_buffer()
@@ -642,6 +826,7 @@ func respawn(pos: Vector2) -> void:
 	dead = false
 	_stagger_tick = 0
 	_end_use()
+	_reset_ranged()
 	_drop_guard()
 	_regen_timer = 0.0
 	hurtbox.monitorable = true
@@ -652,6 +837,7 @@ func respawn(pos: Vector2) -> void:
 
 ## Checkpoint rest: full heal and stamina.
 func rest() -> void:
+	_reset_ranged()
 	health.reset()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)

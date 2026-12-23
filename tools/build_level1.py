@@ -946,6 +946,7 @@ def library():
     enemies(r, "MapRoom", [("M", -904, -2736)])
     r.item("ScriptoriumPurse", -1760, -2720, "nobles_purse")  # scriptorium, south-west corner
     r.item("MapRoomShard", -760, -2720, "shard_of_discipline")  # map room, south-east corner
+    r.item("Estoc", -1768, -3880, "estoc")  # reading hall, north-west corner behind the shelves
     r.pedestal("LibraryFutureItem", -1248, -3872)
     r.door("UpperDoor", -582, -3280, 12, 96, "castle_upper", (-520, -3280), "Upper floor")
     r.write()
@@ -974,6 +975,7 @@ def ramparts():
     zoned(r, "GatehouseZone", (-224, -4352, 448, 320), [("GatehouseOrcA", ORC, -96, -4256), ("GatehouseOrcB", ORC, 96, -4160)])
     enemies(r, "East", [("c", 896, -4168), ("g", 1000, -4168), ("g", 1104, -4168), ("M", 1600, -4168), ("M", 1704, -4168),
                         ("c", 2176, -4248)])
+    r.item("Crossbow", -2260, -4320, "crossbow")  # north-west tower, the crossbow goblin's post
     r.door("KeepDoor", -432, -4006, 96, 12, "castle_upper", (-432, -3944), "Upper floor")
     r.door("TowerStairsDoor", 2176, -4304, 96, 48, "royal_corridor", (2176, -4470), "Royal cloister")
     r.write()

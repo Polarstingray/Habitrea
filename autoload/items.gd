@@ -12,6 +12,9 @@ const AccessoryDef := preload("res://scripts/items/accessory_def.gd")
 const DEFS: Array[Resource] = [
 	preload("res://data/items/rusted_sword.tres"),
 	preload("res://data/items/arming_sword.tres"),
+	preload("res://data/items/estoc.tres"),
+	preload("res://data/items/crossbow.tres"),
+	preload("res://data/items/hunting_bow.tres"),
 	preload("res://data/items/fists.tres"),
 	preload("res://data/items/rusted_helm.tres"),
 	preload("res://data/items/rusted_chestplate.tres"),

@@ -4,6 +4,13 @@ extends "res://scripts/items/item_def.gd"
 ## Heavy: slow, telegraphed, big hit. Reach = slash radius minus 10 px; the
 ## hitbox is the drawn arc (playtest 2).
 
+## SLASH: a wide arc. THRUST: a thin stab, `thrust_width` px across, straight
+## along the aim (the arc angles are unused).
+enum HitboxShape { SLASH, THRUST }
+@export var hitbox_shape: HitboxShape = HitboxShape.SLASH
+@export var thrust_width: float = 10.0
+const DEFAULT_CRIT := 2.0
+
 @export_group("Light attack")
 @export var light_cost: float = 3.0
 @export var light_damage: float = 3.0
@@ -25,6 +32,8 @@ extends "res://scripts/items/item_def.gd"
 @export_group("")
 ## False for bows: no guard (and no parry) while it's the weapon in hand.
 @export var can_block: bool = true
+## Riposte: damage multiplier of the first hit on an enemy you just parried.
+@export var crit_multiplier: float = DEFAULT_CRIT
 ## How much of the Strength bonus this weapon gets: damage = base * (1 + str_scaling * bonus).
 @export var str_scaling: float = 0.5
 ## Counts toward the equip load in either weapon slot, in hand or not.
@@ -33,12 +42,23 @@ extends "res://scripts/items/item_def.gd"
 func _init() -> void:
 	category = Category.WEAPON
 
+## True for weapons that shoot (ranged_weapon_def.gd).
+func is_ranged() -> bool:
+	return false
+
 ## Damage is shown after Strength scaling.
 func stat_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
 	lines.append("Light   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, false)), _n(light_cost), (light_startup + light_active + light_recovery) / 60.0])
 	lines.append("Heavy   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, true)), _n(heavy_cost), (heavy_startup + heavy_active + heavy_recovery) / 60.0])
 	lines.append("Reach   %d / %d px" % [roundi(light_reach + 10.0), roundi(heavy_reach + 10.0 * heavy_size)])
+	lines.append_array(_shared_lines())
+	return lines
+
+func _shared_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	if not is_equal_approx(crit_multiplier, DEFAULT_CRIT):
+		lines.append("Riposte x%s" % _n(crit_multiplier))
 	lines.append("Strength scaling %d%%" % roundi(str_scaling * 100.0))
 	lines.append("Weight %s" % _n(weight))
 	if not can_block:
