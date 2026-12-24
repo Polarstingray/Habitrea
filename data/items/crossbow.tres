@@ -30,3 +30,5 @@ reload_move_mult = 0.4
 can_block = false
 str_scaling = 0.0
 weight = 6.0
+light_knockback = 70.0
+heavy_knockback = 140.0

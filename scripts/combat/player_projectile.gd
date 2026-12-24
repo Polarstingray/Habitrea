@@ -7,6 +7,7 @@ const EMPOWERED := Color(1.0, 0.85, 0.3)
 
 var crit_multiplier: float = 2.0
 var heavy: bool = false
+var knockback: float = 0.0  ## px/s shove on the enemy hit (read like a Hitbox's)
 var empowered: bool = false  ## fired with a weapon buff (Shard of Light): golden and bigger
 
 func _ready() -> void:

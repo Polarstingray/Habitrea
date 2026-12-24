@@ -58,6 +58,13 @@ const ANCHORED_MASS := 1e6
 var _riposte_t: float = 0.0
 var _crit_mark: Polygon2D
 const CRIT_COLOR := Color(1.0, 0.82, 0.25)
+## Hit reaction (playtest 4, E2): the player's hits shove the enemy back. The
+## hit's `knockback` (weapon_def.gd, px/s) is divided by push_mass and fades
+## out over KNOCK_TIME. 0 = immovable.
+@export var knockback_mult: float = 1.0
+const KNOCK_TIME := 0.15
+var _knock_vel: Vector2 = Vector2.ZERO
+var _knock_t: float = 0.0
 @export var stuck_check_time: float = 0.3  ## moving <25% of the intended distance this long = stuck
 @export var force_nav_time: float = 1.0
 
@@ -67,6 +74,7 @@ func _ready() -> void:
 	_spawn_layer = collision_layer
 	health.died.connect(_die)
 	hurtbox.hit_taken.connect(_flash_hit)
+	hurtbox.hit_taken.connect(_knock_back)
 	_dev_label = Label.new()
 	_dev_label.add_theme_font_size_override("font_size", 8)
 	_dev_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.6))
@@ -141,6 +149,21 @@ func _flash_hit(amount: float, _source: Node) -> void:
 	s.modulate = Color(3, 3, 3)
 	s.create_tween().tween_property(s, "modulate", Color.WHITE, 0.12)
 
+## Shoved away from whoever hit us, harder for light enemies. Only hits that
+## carry a knockback (the player's swings and shots) do it.
+func _knock_back(amount: float, source: Node) -> void:
+	var hb = hurtbox.last_hitbox  # untyped: a Hitbox or the player's shot
+	if amount <= 0.0 or dead or anchored or not (source is Node2D) or hb == null:
+		return
+	var kb: float = hb.get("knockback") if hb.get("knockback") != null else 0.0
+	if kb <= 0.0:
+		return
+	var away := global_position - (source as Node2D).global_position
+	if away.length_squared() < 0.01:
+		return
+	_knock_vel = away.normalized() * kb * knockback_mult / maxf(push_mass, 0.01)
+	_knock_t = KNOCK_TIME
+
 ## Text for the dev-mode label above the enemy. Override to add state info.
 func _debug_text() -> String:
 	return String(name)
@@ -166,6 +189,9 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	velocity = Vector2.ZERO
 	_think(delta, _player.global_position - global_position)
+	if _knock_t > 0.0:
+		velocity += _knock_vel * (_knock_t / KNOCK_TIME)  # linear fade: slides speed * KNOCK_TIME / 2
+		_knock_t -= delta
 	velocity += _separation()
 	move_and_slide()
 
@@ -394,4 +420,5 @@ func reset() -> void:
 	hurtbox.monitorable = true
 	health.reset()
 	_lines_crossed = false
+	_knock_t = 0.0
 	_on_reset()

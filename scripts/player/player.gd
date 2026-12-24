@@ -524,6 +524,7 @@ func _start_attack(kind: StringName) -> void:
 		_charge_tick = 0 if heavy else -1
 		return
 	attack_hitbox.damage = debug_damage if debug else Stats.weapon_damage(weapon, heavy)
+	attack_hitbox.knockback = weapon.heavy_knockback if heavy else weapon.light_knockback  # shoves the enemy (E2)
 	# Hitbox = the slash you see (playtest 2: swings that looked like hits
 	# missed, the old hitbox was a 20 px circle under a 52 px arc).
 	attack_hitbox.position = Vector2.ZERO
@@ -669,6 +670,7 @@ func _fire(charge: float) -> void:
 	shot.damage = lerpf(Stats.weapon_damage(weapon, false), Stats.weapon_damage(weapon, true), charge)
 	shot.crit_multiplier = weapon.crit_multiplier
 	shot.heavy = _attack_kind == &"heavy"
+	shot.knockback = lerpf(weapon.light_knockback, weapon.heavy_knockback, charge)
 	shot.empowered = Stats.derived(&"weapon_power") > 1.0
 	# From inside the body, so an enemy or wall touching the player isn't skipped.
 	shot.position = global_position + _facing * 4.0
@@ -679,7 +681,7 @@ func _fire(charge: float) -> void:
 ## A shot reached `target` (called by player_projectile.gd).
 func land_shot(target: Hurtbox, shot: Node) -> void:
 	_shot_crit = shot.crit_multiplier
-	target.take_hit(shot.damage, self)
+	target.take_hit(shot.damage, self, true, shot)  # the shot as the "hitbox": enemies read its knockback
 	_shot_crit = 0.0
 	Feel.impact(&"heavy_hit" if shot.heavy else &"land_hit")
 

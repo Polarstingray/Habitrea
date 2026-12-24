@@ -28,3 +28,5 @@ projectile_range = 240.0
 can_block = false
 str_scaling = 0.25
 weight = 3.0
+light_knockback = 70.0
+heavy_knockback = 140.0

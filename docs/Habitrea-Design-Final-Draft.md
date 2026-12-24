@@ -156,6 +156,13 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
   king lunge 30, orc/king slam and stampede 40 (more than a full Guard set: always staggers).
 - A full Guard set shrugs off one goblin hit; the second one staggers.
 
+**Enemy hit reactions (playtest 4, E2)**
+
+- Every landed hit flashes the enemy white and shoves it straight away from the player, fading out over 0.15 s.
+- Shove strength is per weapon (`light_knockback` / `heavy_knockback`): swords 120 / 220 px/s, crossbow and bow shots
+  70 / 140. Divided by the enemy's weight: a goblin slides about 9 px from a light hit and 16 px from a heavy, an orc a third
+  of that, the king a sixth, the seated king and the training dummy not at all. Goblins still stagger on hits; orcs still don't.
+
 **Lock-on and movement (playtest 4)**
 
 - Locked on = facing the target in every case except sprinting: walking or backing up keeps you facing it, sprinting
@@ -449,6 +456,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 **Dec 23, 2026 — playtest 4 design session (section E)**
 
 - NPCs: Emelia (crossroads, later the first boss's entrance), a survivor at the gatehouse, Ronin as a prisoner freed with a key; NPCs move only across a rest; ground messages are in-world notes; hints vague for now
+- Enemy hit reactions: player hits shove enemies back (per weapon, less for heavy enemies)
 - Endurance also speeds up stamina recovery; Ronin's Cell Key in the war camp chief's tent (built: Story and DialogueBox autoloads, NPC spots, ground notes)
 - Combat variety order: enemy hit reactions, new enemy attacks, sword light combos
 - Placeholder art/audio: sprite layer + Sfx autoload, CC0 pack shortlist to come

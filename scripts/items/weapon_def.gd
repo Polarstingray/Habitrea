@@ -37,6 +37,12 @@ const DEFAULT_CRIT := 2.0
 ## the stab). Stops at walls and at an enemy's body.
 @export var light_lunge: float = 0.0
 @export var heavy_lunge: float = 0.0
+@export_group("Hit reaction")
+## Playtest 4, E2: how hard a hit shoves the enemy back, px/s on a goblin
+## (push_mass 1); orcs take a third, the seated king none. It decays over
+## Enemy.KNOCK_TIME, so a goblin slides about speed * 0.075 px.
+@export var light_knockback: float = 120.0
+@export var heavy_knockback: float = 220.0
 @export_group("")
 ## False for bows: no guard (and no parry) while it's the weapon in hand.
 @export var can_block: bool = true

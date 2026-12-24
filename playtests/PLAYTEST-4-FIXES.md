@@ -274,6 +274,10 @@ Just noting this for now. Ideas to talk through:
 
 **E2.** Agreed order: enemy hit reactions (flash + small knockback) first, then one new attack per enemy type
 (drunk goblin follow-up sweep, mutated goblin leap), then a 2-3 hit light combo for swords; running and roll attacks after.
+- [x] Step 1, enemy hit reactions (2026-12-24, headless-verified, untested by hand): the white hit flash already existed;
+      added a knockback on every player hit, per weapon (`light_knockback` / `heavy_knockback`: swords 120 / 220 px/s,
+      shots 70 / 140), divided by `push_mass` and fading over 0.15 s (goblin ~9 / 16 px, orc a third, king a sixth,
+      seated king none). `knockback_mult` per enemy to tune. Test: `tools/test_hit_reactions.gd` (17 checks).
 
 **E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
 (humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.
