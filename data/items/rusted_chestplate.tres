@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rusted_chestplate"
+display_name = "Rusted Chestplate"
+category = 1
+description = "A soldier's breastplate, orange with damp. Someone hid it well, and never came back for it."
+icon_color = Color(0.62, 0.4, 0.27, 1)
+icon_points = PackedVector2Array(-10, -8, -4, -9, 0, -6, 4, -9, 10, -8, 9, -1, 6, -1, 6, 9, -6, 9, -6, -1, -9, -1)
+slot = 1
+defense = 0.1
+weight = 5.0
+poise = 3.0

@@ -114,6 +114,7 @@ func _go(body: Node2D) -> void:
 	if _used or target_scene == "" or body.dead:
 		return
 	_used = true
+	Sfx.play(&"door")
 	GameState.travel(body, target_scene, target_spawn)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,6 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var text := "Unbarred" if lock == Lock.BARRED_INSIDE else "Unlocked"
 		preload("res://scripts/combat/damage_number.gd").spawn(global_position, text, Color(0.95, 0.85, 0.5), true)
+		Sfx.play(&"unlock")
 		GameState.open_door(lock_id)
 
 func _on_door_opened(id: String) -> void:

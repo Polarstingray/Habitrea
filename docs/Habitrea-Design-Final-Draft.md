@@ -108,9 +108,9 @@ A 2D top-down action-RPG where real-life habits and goals feed a souls-like’s 
 | --- | --- | --- |
 | Vitality | HP pool |  |
 | Strength | Likely melee damage scaling | TBD |
-| Endurance | Weight load (equip load) |  |
+| Endurance | Weight load (equip load) and stamina recovery | Stamina regen +3% a point to 15, +1.5% after (decided Dec 23; Stamina already sets capacity) |
 | Stamina | Stamina pool |  |
-| Discipline | Role not yet defined | Name overlaps with the “Shard of Discipline” consumable in Section 8 — worth a distinct name later |
+| Discipline | Widens the parry window (perfect-block frames) | The consumable once called “Shard of Discipline” is now the Shard of Might (Section 8); a future item may boost Discipline itself |
 | Intelligence | Mana pool / magic power |  |
 
 Task categories (Section 4) are meant to map onto these six attributes; the exact category-to-attribute mapping is still TBD.
@@ -146,6 +146,70 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 
 **Stamina economy rule:** running out of stamina mid-dodge leaves you exposed for a full recovery animation — never spend your last bar on offense.
 
+**Poise (playtest 4)**
+
+- Comes from armor only and does not level. Each piece has a poise value (Rusted set 2/3/2/1 = 8, Guard set 4/8/5/3 = 20).
+- The player has a poise meter the size of their armor's total. Each unguarded hit takes its poise damage from the meter.
+  While some is left, the hit only does damage: no stagger, no knockback, and your attack, roll or item use keeps going.
+  The hit that empties the meter staggers as usual and refills it. The meter also refills after 3 s with no hits.
+- Poise damage per hit (placeholders): drunk goblin 10, crossbow bolt 6, mutated goblin 5 per flurry hit, orc lunge 20,
+  king lunge 30, orc/king slam and stampede 40 (more than a full Guard set: always staggers).
+- A full Guard set shrugs off one goblin hit; the second one staggers.
+
+**Enemy hit reactions (playtest 4, E2)**
+
+- Every landed hit flashes the enemy white and shoves it straight away from the player, fading out over 0.15 s.
+- Shove strength is per weapon (`light_knockback` / `heavy_knockback`): swords 120 / 220 px/s, crossbow and bow shots
+  70 / 140. Divided by the enemy's weight: a goblin slides about 9 px from a light hit and 16 px from a heavy, an orc a third
+  of that, the king a sixth, the seated king and the training dummy not at all. Goblins still stagger on hits; orcs still don't.
+
+**Light combos (playtest 4, E2)**
+
+- Light presses chain: from a light hit's first active frame, a light press queues the next hit, which starts 6 ticks
+  before the current recovery would end (bare hands 4). Each hit costs its light stamina; out of stamina, the chain stops.
+- Swords (Rusted, Arming): 3 hits. Hits 1 and 2 are the normal light slash, sweeping opposite ways. Hit 3, the finisher,
+  is a narrower (35°), longer (+6 px) overhead: x1.5 damage, x1.6 shove, +5 startup, +8 recovery, a small step forward.
+- Estoc: thrust, thrust, then a finishing thrust that steps in twice as far (28 px) and reaches +8 px, x1.5 damage.
+- Bare hands: 2 jabs, no finisher. Bows and the crossbow: no combo.
+- A heavy pressed during a light hit (before the last of the chain) comes out once that hit recovers; the latest press
+  wins. A roll still can't cut a swing short. Getting staggered, a heavy, or the chain running out resets it to hit 1.
+
+**Running and roll attacks (playtest 4, E2)**
+
+- Running attack: a light press while sprinting, or within 4 ticks of stopping. It swings along the run (not at the
+  cursor or the locked target) and slides forward on the momentum (150 px/s fading out, about 16 px; stops at an
+  enemy's body). x1.3 damage, x1.5 shove, x1.5 stamina, +2 startup, +8 recovery.
+- Roll attack: a light press within 10 ticks of a roll ending (a press near the roll's end is buffered into it).
+  2 ticks quicker, a 10 px step-in (on top of the Estoc's own), x1.2 damage.
+- Both are hit 1 of the light combo: hit 2 and the finisher follow as usual. Heavies and shots are unchanged.
+
+**Charged heavy and kick (playtest 4, E2)**
+
+- Charged heavy (melee weapons): still holding heavy when its wind-up ends holds the swing there, charging, for up to
+  0.6 s (the player keeps swelling, a flash at full). Releasing swings. Damage and shove grow to x1.6 / x1.4 at full
+  charge. A normal click is unchanged.
+- Kick: light while guarding. Drops the guard, 3 stamina, 1 damage, a big shove (320 px/s), 8 startup / 4 active / 18
+  recovery, a short narrow arc. It's a guard break: goblins reel for 0.9 s (a hit: 0.35 s) unless they're mid-lunge,
+  and a crossbow goblin loses its aim; orcs and the king are only shoved. Shield enemies will use the same hook.
+
+**Enemy additions (playtest 4, E2)**
+
+- Crossbow Goblin, point-blank shove: a player within 30 px while it backs off, repositions or lines up a shot gets a
+  0.3 s brace ("!", yellow), then a burst around it (26 px): 2 damage, a 300 px/s shove, a stagger, 15 poise. Parryable
+  (1 s open). 2 s cooldown; never out of its post-shot recovery.
+- Mutated Orc, grab: 35% of its close-range moves. Arms spread wide ("!", yellow) for 0.5 s, then a short reach (34 px,
+  in front). Can't be blocked or parried: roll through it or step out of reach. Caught: held 1 s, then thrown for 10
+  damage, always staggering. A miss leaves it open for 0.9 s. The Fallen Orc King doesn't grab.
+
+**Lock-on and movement (playtest 4)**
+
+- Locked on = facing the target in every case except sprinting: walking or backing up keeps you facing it, sprinting
+  turns you to the run (that's how you run away). A small notch on the player shows the facing. Option, on by default.
+- A standing roll while locked on goes toward the target; a roll with input goes along the input.
+- You slow down to swing, you don't stop in place: melee attacks keep 30% of walk speed (`attack_move` per weapon). Shots stay rooted.
+- The Estoc's thrust carries the body forward: a step-in during the startup (light 14 px, heavy 30 px) that stops at walls
+  and at the target's body.
+
 **Progression hooks**
 
 - Stat growth via leveling currency (“souls”) acquired from in-game sources and from completing goals
@@ -161,6 +225,9 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 - Follow: hard-follow player
 - Framing: locked areas aren’t visible; unexplored-but-accessible areas can be seen but obscured by the environment
 - Zoom: dynamic, but maximum zoom can’t see a full area
+- Playtest 4 options (T menu, Game tab; default: look-ahead, lock-on framing and light smoothing on, 1x): look-ahead toward the way
+  you move, lock-on framing (centre between the player and the target, clamped), smoothing (off / light / heavy), zoom
+  (0.75x / 1x / 1.25x / 1.5x)
 
 **Input map**
 
@@ -194,9 +261,9 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 
 | Name | Role | HP tier | Telegraph | Attack pattern | Counter/weakness | Reward |
 | --- | --- | --- | --- | --- | --- | --- |
-| Drunk Goblin | Teaches basic timing | Low | Wind-up pose, 0.5s | Single lunge attack | Punish after lunge | Small currency |
+| Drunk Goblin | Teaches basic timing | Low | Wind-up pose, 0.5s; sweep: wide orange crouch, 0.4s | Single lunge attack; 30% of the time, if you're still close, a follow-up spin sweep (30 px around it) | Punish after lunge, but don't greed: roll or step back from the sweep | Small currency |
 | Crossbow Goblin | Forces positioning | Low | 1s aim after charge up | 1s aim/0.4s charge up | Block and punish after shot | Small currency (potentially crossbow and/or bolts) |
-| Mutated Goblin | Tests stamina management | High | Wind-up pose, 0.3s | Faster lunge attack with multiple hits lasting 0.3s | Wait for it to stop attacking and punish afterwards | Medium currency |
+| Mutated Goblin | Tests stamina management | High | Wind-up pose, 0.3s; leap: deep crouch 0.5s and a ring where it lands | Faster lunge attack with multiple hits lasting 0.3s; opens with a leap (70–170 px) that bursts on landing (26 px, 5 damage, 20 poise), once per sighting; it leads a moving player, steers a little in the air, and answers a rush during the crouch with the flurry | Roll off the ring once it locks in, then punish the landing; wait out the flurry | Medium currency |
 | Mutated Orc | Tests attack pattern recognition. The first boss is a stronger version of this mob; weaker versions appear in the next area after the first boss | High | Wind-up pose, 3s; visual (snorting steam) | Wind-up may be a lunge combo or a close heavy; snorting steam = long-distance stampede attack | Dodge the stampede and the combo lunge, then punish; the close heavy can be parried and countered | Medium–large currency and potentially its weapon (a large club) |
 
 **Encounter design (not a separate enemy):** Goblin Gang Ambush is not its own creature — it’s an ambush *encounter* built from the goblin types above. It punishes carelessness: slight visual cues, triggers when the player enters a room, and goblins jump in front of the entrance. Countered by recognizing the attack-and-retreat/AOE pattern and not getting surrounded.
@@ -245,7 +312,7 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 **Consumables — 3 for 0.1.0, Health Shard mandatory:**
 
 - Health Shard — heals a portion of health, refilled at bonfires *(mandatory)*
-- - 2 more TBD, chosen from: Shard of Discipline (temporarily boosts endurance and vitality), Shard of Sacrifice (temporarily boosts strength while debuffing vitality), Shard of Magic (temporarily boosts mana), Shard of Light (temporarily deals lightning damage from weapon), Shard of the Abyss (temporarily deals abyssal damage — wielder takes it too after a few hits)
+- - 2 more TBD, chosen from: Shard of Might (temporarily boosts endurance and vitality; formerly “Shard of Discipline”), Shard of Sacrifice (temporarily boosts strength while debuffing vitality), Shard of Magic (temporarily boosts mana), Shard of Light (temporarily deals lightning damage from weapon), Shard of the Abyss (temporarily deals abyssal damage — wielder takes it too after a few hits)
 
 **Equipment — 5 pieces, no offhand for now:**
 
@@ -295,8 +362,11 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 | Name | Role | Location | What they offer |
 | --- | --- | --- | --- |
-| Emelia | Lore-giver | 1st checkpoint | Tells you of this world, the “abyss,” the 4 sides of the world, etc. — somewhat vague |
-| Ronin | Merchant | After 1st boss | Basic weapons, consumables, equipment, some lore if asked |
+| Emelia | Lore-giver | 1st checkpoint (Courtyard Crossroads), later the first boss's entrance (Royal Antechamber) once you reach it | Tells you of this world, the “abyss,” the 4 sides of the world, etc. — somewhat vague; vague hints at where to go and why |
+| Survivor (placeholder name “Hearth-keeper”) | Guide | Gatehouse Hall checkpoint | Vague hints about the castle wings; new lines once you hold the Rampart Key |
+| Ronin | Prisoner, then merchant | Locked in the undercroft cells; once freed, the Gatehouse Hall for now (after 1st boss later) | Freed with the Cell Key from the goblin war camp chief's tent (the optional NPC encounter); tells of the mausoleum ladder; then basic weapons, consumables, equipment, some lore if asked (no shop yet) |
+
+**NPC and hint rules (decided Dec 23, playtest 4):** dialogue only, paged text, no voice; first talk plays all lines, later talks a short reminder; lines change with progress. NPCs move after events but never in view: a move takes effect at your next rest at a checkpoint (resting will cover the screen with an animation into the checkpoint menu). Hints stay fairly vague for 0.1.0; more lore later. **Ground messages** are in-world notes left by earlier adventurers, written by us for now (e.g. a warning about the king on the ramparts), so real player messages could reuse them later.
 
 **Tone & themes:** bleak but not hopeless. The people of this world have undergone hardship far worse, but their situation was not to be envied. Prosperity in this world was rare, but many still make the best of what they have.
 
@@ -318,6 +388,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 - **Palette:** moody grim world, often cloudy but very saturated with sunlight in certain parts of the map (tune with playtesting)
 - **Silhouette readability:** enemies and interactables must read clearly from a top-down camera at play distance (tune with playtesting)
 - **Lighting approach:** dynamic lighting
+- **Placeholder (until final art):** 0x72 DungeonTileset II characters (CC0, 16 px, side-on idle/run); see `assets/CREDITS.md`
 
 **References:** Dark Souls 1–3 (mood and palette), Terraria (similar theme, a little more grim)
 
@@ -325,7 +396,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 - **Music approach:** adaptive layers that build in combat / ambient and sparse, building tension — fully composed per-area
 - **SFX priority order:** combat feedback (hits, dodges, stamina) first, then ambience, then UI
-- **Audio cues as gameplay info:** tune on playtesting
+- **Audio cues as gameplay info:** tune on playtesting (placeholder: every enemy attack whooshes when it comes out)
 
 ## 11. Technical Requirements & Platform
 
@@ -415,6 +486,26 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 - Whether task-failure penalties should ever be able to make an otherwise-survivable hit lethal, or should always cap below that line
 
 ## Changelog
+
+**Dec 23, 2026 — playtest 4**
+
+- Poise added (armor only, a meter that absorbs stagger), lock-on facing except while sprinting, moving while attacking,
+  Estoc step-in, camera options to experiment with
+
+**Dec 23, 2026 — playtest 4 design session (section E)**
+
+- NPCs: Emelia (crossroads, later the first boss's entrance), a survivor at the gatehouse, Ronin as a prisoner freed with a key; NPCs move only across a rest; ground messages are in-world notes; hints vague for now
+- Enemy hit reactions: player hits shove enemies back (per weapon, less for heavy enemies)
+- New enemy attacks: Drunk Goblin follow-up sweep, Mutated Goblin leap opener
+- Endurance also speeds up stamina recovery; Ronin's Cell Key in the war camp chief's tent (built: Story and DialogueBox autoloads, NPC spots, ground notes)
+- Combat variety order: enemy hit reactions, new enemy attacks, sword light combos
+- Placeholder art/audio: sprite layer + Sfx autoload, CC0 pack shortlist to come
+
+**Dec 24, 2026 — placeholder art (E3)**
+
+- Placeholder characters from 0x72 DungeonTileset II (CC0, 16 px) drawn over each actor; attack tells still shown by shape (scale) and a colour mix; credits in `assets/CREDITS.md`
+- Placeholder sound effects (Kenney CC0 packs + Swishes) through an `Sfx` autoload: combat first (hits, blocks, parries, swings, enemy attack whooshes), then movement and the world; menus silent; SFX volume option
+- Placeholder ambience per area (CC0, OpenGameArt) through an `Ambience` autoload: daytime wind outside, gusts on the ramparts, a near-silent dungeon hum indoors with a fireplace in the library, the full dungeon bed in the undercroft, a cavern bed in the boss arena; Ambience volume option
 
 **Dec 20, 2026 — first conflict-resolution pass**
 

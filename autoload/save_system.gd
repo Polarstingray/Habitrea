@@ -1,6 +1,6 @@
 extends Node
 ## Single-slot save, written on checkpoint rest (design doc §11).
-## Persists currency, checkpoint, inventory (items, equipment, hotbar), pickups, bosses, levers, the
+## Persists currency, checkpoint, discovered Fragments, inventory (items, equipment, hotbar), stats, pickups, bosses, levers, NPC spots and heard dialogue, the
 ## lost-currency drop and tasks. Also written on every task change, on death,
 ## on reclaiming the drop and on quit. Loaded in full at startup (`_ready`),
 ## before the first room: the player then starts at their checkpoint.
@@ -17,11 +17,14 @@ func save_game() -> void:
 		"checkpoint_pos": [GameState.checkpoint_pos.x, GameState.checkpoint_pos.y],
 		"has_checkpoint": GameState.has_checkpoint,
 		"checkpoint_scene": GameState.checkpoint_scene,
+		"discovered_fragments": GameState.discovered_fragments.keys().map(func(k): return String(k)),
 		"inventory": Inventory.to_save(),
+		"stats": Stats.to_save(),
 		"collected_pickups": GameState.collected_pickups.keys(),
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
 		"opened_doors": GameState.opened_doors.keys(),
+		"story": Story.to_save(),
 		"lost_currency": GameState.lost_currency,
 		"lost_pos": [GameState.lost_pos.x, GameState.lost_pos.y],
 		"lost_scene": GameState.lost_scene,
@@ -65,6 +68,13 @@ func load_game() -> bool:
 	GameState.checkpoint_pos = Vector2(cp[0], cp[1])
 	GameState.has_checkpoint = data.get("has_checkpoint", false)
 	GameState.checkpoint_scene = data.get("checkpoint_scene", "")
+	GameState.discovered_fragments.clear()
+	for k in data.get("discovered_fragments", []):
+		GameState.discovered_fragments[StringName(k)] = true
+	# Saves from before travel have no list: the Fragment last rested at counts.
+	if GameState.has_checkpoint and GameState.last_checkpoint_id != &"":
+		GameState.discovered_fragments[GameState.last_checkpoint_id] = true
+	Stats.load_save(data.get("stats"))  # before Inventory: equipment may add modifiers
 	# Old saves had only shard / draught counts; load_save migrates them.
 	Inventory.load_save(data.get("inventory"), int(data.get("shards", 0)), int(data.get("stamina_draughts", 0)))
 	GameState.collected_pickups.clear()
@@ -79,6 +89,7 @@ func load_game() -> bool:
 	GameState.opened_doors.clear()
 	for k in data.get("opened_doors", []):
 		GameState.opened_doors[k] = true
+	Story.load_save(data.get("story"))  # old saves: none, everyone at their start spot
 	GameState.lost_currency = int(data.get("lost_currency", 0))
 	var lp: Array = data.get("lost_pos", [0, 0])
 	GameState.lost_pos = Vector2(lp[0], lp[1])

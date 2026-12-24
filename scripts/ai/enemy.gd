@@ -8,6 +8,9 @@ extends CharacterBody2D
 ## Scene contract: a `Health` child, a `Hurtbox` child wired to it.
 
 @export var reward: int = 10  ## currency on death ("small currency")
+## Loot table: {"item": id from autoload/items.gd, "chance": 0 to 1}. Each
+## entry is rolled on its own at death. Set in the enemy's .tscn.
+@export var drops: Array[Dictionary] = []
 ## Optional: only notice the player while they stand inside this area
 ## (Area2D, mask = player). Lets a room have "sides" that each wake their
 ## own enemy. Once aware, the enemy keeps chasing as usual.
@@ -55,6 +58,13 @@ const ANCHORED_MASS := 1e6
 var _riposte_t: float = 0.0
 var _crit_mark: Polygon2D
 const CRIT_COLOR := Color(1.0, 0.82, 0.25)
+## Hit reaction (playtest 4, E2): the player's hits shove the enemy back. The
+## hit's `knockback` (weapon_def.gd, px/s) is divided by push_mass and fades
+## out over KNOCK_TIME. 0 = immovable.
+@export var knockback_mult: float = 1.0
+const KNOCK_TIME := 0.15
+var _knock_vel: Vector2 = Vector2.ZERO
+var _knock_t: float = 0.0
 @export var stuck_check_time: float = 0.3  ## moving <25% of the intended distance this long = stuck
 @export var force_nav_time: float = 1.0
 
@@ -64,6 +74,8 @@ func _ready() -> void:
 	_spawn_layer = collision_layer
 	health.died.connect(_die)
 	hurtbox.hit_taken.connect(_flash_hit)
+	hurtbox.hit_taken.connect(_knock_back)
+	hurtbox.hit_taken.connect(_check_kick)
 	_dev_label = Label.new()
 	_dev_label.add_theme_font_size_override("font_size", 8)
 	_dev_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.6))
@@ -138,6 +150,32 @@ func _flash_hit(amount: float, _source: Node) -> void:
 	s.modulate = Color(3, 3, 3)
 	s.create_tween().tween_property(s, "modulate", Color.WHITE, 0.12)
 
+## Shoved away from whoever hit us, harder for light enemies. Only hits that
+## carry a knockback (the player's swings and shots) do it.
+func _knock_back(amount: float, source: Node) -> void:
+	var hb = hurtbox.last_hitbox  # untyped: a Hitbox or the player's shot
+	if amount <= 0.0 or dead or anchored or not (source is Node2D) or hb == null:
+		return
+	var kb: float = hb.get("knockback") if hb.get("knockback") != null else 0.0
+	if kb <= 0.0:
+		return
+	var away := global_position - (source as Node2D).global_position
+	if away.length_squared() < 0.01:
+		return
+	_knock_vel = away.normalized() * kb * knockback_mult / maxf(push_mass, 0.01)
+	_knock_t = KNOCK_TIME
+
+## Playtest 4, E2: the player's kick (a guard-break hit) lands. After the
+## hit's own damage reaction, so a subclass can lengthen its stagger.
+func _check_kick(_amount: float, _source: Node) -> void:
+	var hb = hurtbox.last_hitbox
+	if not dead and hb != null and hb.get("guard_break") == true:
+		on_kicked()
+
+## Kicked. Default: only the shove (orcs, the king). Goblins reel.
+func on_kicked() -> void:
+	pass
+
 ## Text for the dev-mode label above the enemy. Override to add state info.
 func _debug_text() -> String:
 	return String(name)
@@ -163,6 +201,9 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	velocity = Vector2.ZERO
 	_think(delta, _player.global_position - global_position)
+	if _knock_t > 0.0:
+		velocity += _knock_vel * (_knock_t / KNOCK_TIME)  # linear fade: slides speed * KNOCK_TIME / 2
+		_knock_t -= delta
 	velocity += _separation()
 	move_and_slide()
 
@@ -278,13 +319,23 @@ func _check_stuck(speed: float, dt: float) -> void:
 
 ## True if this enemy's body could slide straight to `target` without
 ## touching a wall (a thin ray would let it clip corners and stick).
-func _clear_path_to(target: Vector2) -> bool:
+## `stop_short`: the sweep ends this far before `target`. Attack checks pass
+## their lunge's stop distance: the body only has to fit where the lunge ends,
+## not on top of the player (playtest 4: a player near a wall was never
+## attacked, because a goblin-sized body didn't fit at their centre).
+func _clear_path_to(target: Vector2, stop_short: float = 0.0) -> bool:
+	var motion := target - global_position
+	if stop_short > 0.0:
+		var length := motion.length() - stop_short
+		if length <= 0.0:
+			return true
+		motion = motion.normalized() * length
 	var circle := CircleShape2D.new()
 	circle.radius = _body_radius
 	var q := PhysicsShapeQueryParameters2D.new()
 	q.shape = circle
 	q.transform = Transform2D(0.0, global_position)
-	q.motion = target - global_position
+	q.motion = motion
 	q.collision_mask = 1
 	q.exclude = [get_rid()]
 	var r := get_world_2d().direct_space_state.cast_motion(q)
@@ -347,11 +398,15 @@ func _on_reset() -> void:
 
 func _die() -> void:
 	dead = true
+	Sfx.play(&"enemy_death", global_position)
 	velocity = Vector2.ZERO
 	_riposte_t = 0.0
 	_crit_mark.visible = false
 	_on_death()
 	GameState.currency += reward
+	var loot := roll_drops()
+	for i in loot.size():
+		GameState.drop_item(loot[i], global_position + Vector2(12.0 * i, 0))
 	if _persists():
 		GameState.killed_enemies[GameState.encounter_id(self)] = true
 	hurtbox.set_deferred("monitorable", false)
@@ -359,6 +414,14 @@ func _die() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(hide)
+
+## The items this death drops, usually none.
+func roll_drops() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for d in drops:
+		if randf() < d.chance:
+			out.append(StringName(d.item))
+	return out
 
 ## Checkpoint rest / player respawn: enemies come back at their spawn.
 func reset() -> void:
@@ -370,4 +433,5 @@ func reset() -> void:
 	hurtbox.monitorable = true
 	health.reset()
 	_lines_crossed = false
+	_knock_t = 0.0
 	_on_reset()

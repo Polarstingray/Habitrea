@@ -1,0 +1,36 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"estoc"
+display_name = "Estoc"
+category = 0
+description = "A stiff, edgeless blade made to find the gaps in armor. It asks for patience, and repays it."
+icon_color = Color(0.75, 0.8, 0.9, 1)
+icon_points = PackedVector2Array(0, -13, 1, -10, 1, 4, 5, 4, 5, 6, 1, 6, 1, 11, -1, 11, -1, 6, -5, 6, -5, 4, -1, 4, -1, -10)
+hitbox_shape = 1
+thrust_width = 10.0
+light_cost = 2.0
+light_damage = 2.5
+light_startup = 4
+light_active = 3
+light_recovery = 10
+light_reach = 32.0
+heavy_cost = 5.0
+heavy_damage = 6.0
+heavy_startup = 20
+heavy_active = 6
+heavy_recovery = 24
+heavy_reach = 38.0
+heavy_size = 1.0
+heavy_step = 0.0
+light_lunge = 14.0
+heavy_lunge = 30.0
+crit_multiplier = 3.0
+str_scaling = 0.5
+weight = 4.0
+finisher_reach_bonus = 8.0
+finisher_step = 0.0
+finisher_lunge_mult = 2.0

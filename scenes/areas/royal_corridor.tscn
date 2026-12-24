@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="Script" path="res://scripts/areas/door.gd" id="r2"]
@@ -7,12 +7,15 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r6"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r7"]
-[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r8"]
-[ext_resource type="PackedScene" path="res://scenes/areas/fog_gate.tscn" id="r9"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r10"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r11"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r12"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r13"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r9"]
+[ext_resource type="Script" path="res://scripts/areas/story_flag_zone.gd" id="r10"]
+[ext_resource type="Script" path="res://scripts/areas/npc.gd" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/areas/fog_gate.tscn" id="r12"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r13"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r14"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r15"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r16"]
 
 [sub_resource type="RectangleShape2D" id="Rect_64_12"]
 size = Vector2(64, 12)
@@ -28,6 +31,9 @@ size = Vector2(96, 48)
 
 [sub_resource type="RectangleShape2D" id="Rect_1216_640"]
 size = Vector2(1216, 640)
+
+[sub_resource type="RectangleShape2D" id="Rect_448_128"]
+size = Vector2(448, 128)
 
 [sub_resource type="RectangleShape2D" id="Rect_208_16"]
 size = Vector2(208, 16)
@@ -90,7 +96,7 @@ radius = 40.0
 radius = 20.0
 
 [node name="RoyalCorridor" type="Node2D"]
-script = ExtResource("r10")
+script = ExtResource("r13")
 
 [node name="CorridorFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -560,11 +566,31 @@ aggro_zone = NodePath("../CloisterZone")
 position = Vector2(1600, -5000)
 aggro_zone = NodePath("../CloisterZone")
 
-[node name="Fragment2" parent="." instance=ExtResource("r8")]
+[node name="CloisterShard" parent="." instance=ExtResource("r8")]
+position = Vector2(1632, -5024)
+
+[node name="Fragment2" parent="." instance=ExtResource("r9")]
 position = Vector2(128, -5072)
 id = &"castle_fragment_2"
+display_name = "Royal Antechamber"
 
-[node name="BossFogGate" parent="." instance=ExtResource("r9")]
+[node name="BossEntranceZone" type="Area2D" parent="."]
+position = Vector2(0, -5056)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("r10")
+flag = &"boss_entrance"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossEntranceZone"]
+shape = SubResource("Rect_448_128")
+
+[node name="EmeliaBossGate" type="Node2D" parent="."]
+position = Vector2(-160, -5048)
+script = ExtResource("r11")
+npc_id = &"emelia"
+spot = &"boss_gate"
+
+[node name="BossFogGate" parent="." instance=ExtResource("r12")]
 position = Vector2(0, -5128)
 target_scene = "res://scenes/areas/orc_king_arena.tscn"
 target_spawn = Vector2(0, -32)
@@ -576,9 +602,9 @@ walk_dir = Vector2(0, -1)
 position = Vector2(0, 24)
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r11")
+script = ExtResource("r14")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r12")]
+[node name="DeathScreen" parent="." instance=ExtResource("r15")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r13")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r16")]
 player = NodePath("../Player")

@@ -12,6 +12,7 @@ const PRESETS := {
 	&"land_hit": [0.04, 2.0, 0.12],   ## player's attack connects
 	&"heavy_hit": [0.072, 4.0, 0.18],  ## player's heavy attack connects
 	&"take_hit": [0.072, 5.0, 0.25],   ## player hit unguarded
+	&"poise_hit": [0.05, 3.5, 0.18],   ## player hit, but their poise held (no stagger)
 	&"block":    [0.032, 1.5, 0.10],
 	&"parry":    [0.112, 3.5, 0.20],
 	&"crit":     [0.10, 4.0, 0.20],    ## riposte: first hit after a parry
@@ -31,6 +32,7 @@ func _ready() -> void:
 ## Fire a named preset (see PRESETS).
 func impact(kind: StringName) -> void:
 	var p: Array = PRESETS[kind]
+	Sfx.impact(kind)  # E3: the matching sound (autoload/sfx.gd)
 	hitstop(p[0])
 	shake(p[1], p[2])
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cell_key"
+display_name = "Cell Key"
+category = 4
+description = "A small iron key, strung on a goblin chief's cord of trophies. Too small for any door in the castle. Just right for a cell."
+icon_color = Color(0.6, 0.62, 0.66, 1)
+icon_points = PackedVector2Array(-8, -3, -3, -3, -3, -1, 8, -1, 8, 1, 6, 1, 6, 4, 4, 4, 4, 1, -3, 1, -3, 3, -8, 3)
+discardable = false

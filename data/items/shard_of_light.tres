@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/consumable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shard_of_light"
+display_name = "Shard of Light"
+category = 3
+description = "A white-gold splinter, warm as noon. Held to a blade, it leaves light along the edge."
+icon_color = Color(1, 0.92, 0.55, 1)
+icon_points = PackedVector2Array(0, -10, 5, 0, 0, 10, -5, 0)
+effect = 1
+slot = 0
+use_frames = 30
+apply_frame = 18
+move_mult = 0.4
+duration = 45.0
+modifiers = Array[Dictionary]([{"mult": 1.2, "stat": &"weapon_power"}])

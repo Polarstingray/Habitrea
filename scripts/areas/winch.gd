@@ -43,6 +43,7 @@ func _refresh() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _player and not _player.dead and not GameState.opened_doors.has(open_id) and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
+		Sfx.play(&"gate")
 		GameState.open_door(open_id)
 		preload("res://scripts/combat/damage_number.gd").spawn(global_position, "The portcullis rises", Color(0.95, 0.85, 0.5), true)
 		_refresh()

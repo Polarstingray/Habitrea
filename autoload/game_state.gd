@@ -6,6 +6,8 @@ signal currency_changed(amount: int)
 ## Death respawn or checkpoint rest: the world comes back (cleared ambushes re-arm).
 signal world_reset
 
+const FRAGMENTS := preload("res://data/fragments.gd")  ## where each one is (generated)
+
 var currency: int = 0:
 	set(v):
 		currency = max(v, 0)
@@ -15,6 +17,11 @@ var last_checkpoint_id: StringName = &""
 var has_checkpoint: bool = false
 var checkpoint_pos: Vector2 = Vector2.ZERO
 var checkpoint_scene: String = ""  ## scene file the checkpoint lives in
+
+## Fragments rested at, by StringName id: the travel menu's destinations.
+## Survives death and rest; saved. May hold ids that aren't in FRAGMENTS (the
+## test rooms' own); those are never offered.
+var discovered_fragments: Dictionary = {}
 
 ## Set when a save with a checkpoint was loaded at launch: the first room
 ## sends the player to that checkpoint instead of the main scene's spawn.
@@ -32,8 +39,6 @@ var pending_hp: float = 0.0   ## carried through a door so rooms don't heal you
 var has_pending_hp: bool = false
 var pending_stamina: float = 0.0  ## carried too (playtest 1, R14): doors don't refill it
 var has_pending_stamina: bool = false
-var pending_boost: float = 0.0  ## Stamina Draught boost left, carried through doors too
-var pending_boost_item: StringName = &""  ## which item gave that boost
 
 ## Death penalty: one reclaim chance. A new death replaces (permanently
 ## loses) any unreclaimed drop, even if the new drop is 0.
@@ -98,8 +103,21 @@ var collected_pickups: Dictionary = {}
 ## and rest; saved. Fog gates with a matching `boss_id` stay gone.
 var defeated_bosses: Dictionary = {}
 
+## Loot enemies dropped since the last death or rest and nobody has taken:
+## {item: StringName, pos: Vector2, scene: String}. It waits when the player
+## leaves the room (its enemy stays dead too). Session-only, never saved.
+signal item_dropped(drop: Dictionary)
+var dropped_items: Array[Dictionary] = []
+
+## Leave `item` on the floor of the current room, which spawns the pickup.
+func drop_item(item: StringName, pos: Vector2) -> void:
+	var drop := {"item": item, "pos": pos, "scene": get_tree().current_scene.scene_file_path}
+	dropped_items.append(drop)
+	item_dropped.emit(drop)
+
 ## Call on death respawn and on rest.
 func reset_world() -> void:
+	dropped_items.clear()
 	cleared_encounters.clear()
 	killed_enemies.clear()
 	enemy_states.clear()
@@ -114,11 +132,12 @@ func reset_progress() -> void:
 	has_checkpoint = false
 	checkpoint_pos = Vector2.ZERO
 	checkpoint_scene = ""
+	discovered_fragments.clear()
 	launch_spawn_pending = false
 	has_pending_spawn = false
 	has_pending_hp = false
 	has_pending_stamina = false
-	pending_boost = 0.0
+	dropped_items.clear()
 	lost_currency = 0
 	lost_pos = Vector2.ZERO
 	lost_scene = ""
@@ -130,11 +149,12 @@ func reset_progress() -> void:
 	broken_levers.clear()
 	opened_doors.clear()
 	pending_checkpoint = &""
-	pending_boost_item = &""
 	Inventory.reset()
+	Stats.reset()
+	Story.reset()
 
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
-## player's HP and stamina, and remembers where the room's living enemies
+## player's HP and stamina (buffs live in Stats), and remembers where the room's living enemies
 ## are (doors and fog gates use this).
 func travel(player: Node, scene: String, spawn: Vector2) -> void:
 	pending_spawn = spawn
@@ -146,8 +166,6 @@ func travel(player: Node, scene: String, spawn: Vector2) -> void:
 	if "stamina" in player:
 		pending_stamina = player.stamina
 		has_pending_stamina = true
-	pending_boost = player.get(&"_boost_t") if player.get(&"_boost_t") != null else 0.0
-	pending_boost_item = player.get(&"_boost_item") if player.get(&"_boost_item") != null else &""
 	player.get_tree().call_group(&"enemies", &"remember_state")
 	player.get_tree().change_scene_to_file.call_deferred(scene)
 
@@ -156,6 +174,33 @@ func set_checkpoint(id: StringName, pos: Vector2, scene: String = "") -> void:
 	checkpoint_pos = pos
 	checkpoint_scene = scene
 	has_checkpoint = true
+	if id != &"":
+		discovered_fragments[id] = true
+
+## Discovered Fragments that exist in the level, in menu order.
+func travel_destinations() -> Array:
+	return FRAGMENTS.ALL.keys().filter(func(id): return discovered_fragments.has(id))
+
+## Fast travel: the same as resting at Fragment `id`, then standing there.
+## Unlike `travel`, nothing carries over: the new room's player starts with
+## full HP and stamina. The lost-currency drop stays where it is. False,
+## changing nothing, if that Fragment isn't discovered or doesn't exist.
+func travel_to_fragment(id: StringName) -> bool:
+	if id not in travel_destinations():
+		return false
+	var f: Dictionary = FRAGMENTS.ALL[id]
+	set_checkpoint(id, f.spawn, f.scene)
+	pending_spawn = f.spawn
+	has_pending_spawn = true
+	pending_checkpoint = id
+	has_pending_hp = false
+	has_pending_stamina = false
+	Stats.clear_item_buffs()
+	reset_world()
+	Story.on_rest()  # NPCs move only while you rest (never in view)
+	SaveSystem.save_game()
+	get_tree().change_scene_to_file(f.scene)
+	return true
 
 func drop_currency(pos: Vector2, scene: String = "") -> void:
 	lost_currency = currency

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"silver_necklace"
+display_name = "Silver Necklace"
+category = 2
+description = "A plain silver chain with a small locket. The hinge is worn from being opened every day."
+icon_color = Color(0.86, 0.88, 0.95, 1)
+icon_points = PackedVector2Array(-8, -9, -6, -9, 0, 1, 6, -9, 8, -9, 2, 3, 4, 6, 0, 10, -4, 6, -2, 3)
+modifiers = Array[Dictionary]([{"add": 5.0, "mult": 1.0, "stat": &"max_hp"}])

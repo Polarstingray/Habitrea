@@ -13,6 +13,13 @@ extends Node
 ##    once a minute).
 ##  - TODO: one-time. Never auto-fails.
 ##  - HABIT: manual +/- any time. Never auto-fails.
+## Consequences: completing gives currency and, through Stats, a timed buff on
+## the category's attribute. Failing takes currency and lowers that attribute
+## for a while (every attribute if there's no category). The same category
+## again adds time, never strength. Stats runs the timers, during play only.
+## Streaks (regulars): `streak` counts due days completed in a row. It breaks
+## (back to 0) when a due day is failed by hand or passes uncompleted. Days
+## the task isn't due, and today while still open, don't break it.
 ## Dates are "YYYY-MM-DD" strings from the system clock (`today()`), turned
 ## into whole day numbers (UTC midnight) for arithmetic, so DST can't skew it.
 
@@ -33,6 +40,31 @@ const MAX_HISTORY := 120  ## completed/missed dates kept per task (calendar view
 ## Placeholder values.
 const REWARD := {Rank.TRIVIAL: 5, Rank.EASY: 10, Rank.MEDIUM: 25, Rank.HARD: 60, Rank.DEMON: 150}
 const PENALTY := {Rank.TRIVIAL: 10, Rank.EASY: 8, Rank.MEDIUM: 5, Rank.HARD: 3, Rank.DEMON: 1}
+
+## Fixed picklist, one per attribute (Stats.ATTRIBUTES). Every new task picks
+## one (playtest 4: "None" quietly gave no buff). &"" only remains on tasks
+## from old saves until they are edited: currency only, no buff, no penalty.
+## Saves hold the ids: rename `name` freely. `points` = how much a completed
+## task raises the attribute (Discipline needs 4 for a whole parry frame).
+const CATEGORIES := {
+	&"fitness": {"name": "Fitness", "attribute": &"vitality", "points": 2},
+	&"strength_training": {"name": "Strength training", "attribute": &"strength", "points": 3},
+	&"cardio": {"name": "Cardio", "attribute": &"endurance", "points": 4},
+	&"chores": {"name": "Chores", "attribute": &"stamina", "points": 3},
+	&"habits": {"name": "Habits", "attribute": &"discipline", "points": 4},
+	&"study": {"name": "Study", "attribute": &"intelligence", "points": 4},
+}
+
+## TUNING: temporary effects, in in-game minutes.
+const BUFF_MINUTES := {Rank.TRIVIAL: 5, Rank.EASY: 10, Rank.MEDIUM: 20, Rank.HARD: 40, Rank.DEMON: 60}
+const PENALTY_MINUTES_PER_POINT := 2.0  ## times PENALTY: 20 / 16 / 10 / 6 / 2 minutes
+const PENALTY_POINTS := 2               ## off the category's attribute
+const EFFECT_CAP_MINUTES := 180.0       ## most time one buff or penalty can stack up to
+## A streak adds this much to currency and buff time per day after the first, up to the max.
+const STREAK_STEP := 0.05
+const STREAK_MAX := 0.30
+const BUFF_SOURCE := "task:"  ## Stats source of a buff: this + the category
+const LABEL_TITLE_LENGTH := 24  ## longer task names are cut in the HUD and Stats tab
 
 ## Task menu filter (F4), saved. kind/rank: -1 = any. status: one of
 ## "default" (due today + missed + undone todos + habits), "due", "overdue",
@@ -151,7 +183,7 @@ func schedule_text(t: Dictionary) -> String:
 
 func add_task(title: String, kind: Kind, rank: Rank, category: StringName = &"",
 		schedule: Dictionary = {}) -> Dictionary:
-	var t := {"title": title, "kind": kind, "rank": rank, "category": category, "done": false,
+	var t := {"title": title, "kind": kind, "rank": rank, "category": to_category(category), "done": false, "streak": 0,
 		"created": today(), "last_completed": "", "last_failed": "",
 		"completed_dates": [], "missed_dates": []}
 	if kind == Kind.REGULAR:
@@ -161,12 +193,16 @@ func add_task(title: String, kind: Kind, rank: Rank, category: StringName = &"",
 	return t
 
 ## Edit title / kind / rank / category / schedule in place (task menu Edit).
+## A new schedule keeps the streak; a new kind ends it.
 func update_task(t: Dictionary, title: String, kind: Kind, rank: Rank,
 		category: StringName, schedule: Dictionary) -> void:
+	if kind != t.kind:
+		t.streak = 0
 	t.title = title
 	t.kind = kind
 	t.rank = rank
-	t.category = category
+	t.category = to_category(category)
+	t.erase("old_category")
 	if kind == Kind.REGULAR:
 		t.schedule = schedule if not schedule.is_empty() else t.get("schedule", daily_schedule(1, today()))
 	else:
@@ -199,26 +235,113 @@ func is_done(t: Dictionary) -> bool:
 	return false
 
 func complete_task(t: Dictionary) -> void:
+	check_missed()  # just past midnight: yesterday's miss breaks the streak first
 	if not is_actionable(t):
 		return
 	if t.kind == Kind.REGULAR:
 		_record(t, "completed_dates", today())
 		t.last_completed = today()
+		t.streak += 1
 	else:
 		t.done = t.kind == Kind.TODO
-	GameState.currency += REWARD[t.rank]
+	GameState.currency += reward(t, t.streak)
+	_apply_buff(t)
 	task_completed.emit(t)
 	_commit()
 
 func fail_task(t: Dictionary) -> void:
+	check_missed()
 	if not is_actionable(t):
 		return
 	if t.kind == Kind.REGULAR:
 		_record(t, "missed_dates", today())
 		t.last_failed = today()
+		t.streak = 0
 	GameState.currency -= PENALTY[t.rank]
+	_apply_penalty(t)
 	task_failed.emit(t)
 	_commit()
+
+# --- Rewards and temporary effects ----------------------------------------------
+
+## The category id for `text`: an id or a category's name, case ignored. &"" if neither.
+static func to_category(text: String) -> StringName:
+	var key := text.strip_edges().to_lower()
+	for id in CATEGORIES:
+		if key == String(id) or key == CATEGORIES[id].name.to_lower():
+			return id
+	return &""
+
+func streak_bonus(streak: int) -> float:
+	return clampf((streak - 1) * STREAK_STEP, 0.0, STREAK_MAX)
+
+## The streak `t` will have if it's completed now (0 for todos and habits).
+func next_streak(t: Dictionary) -> int:
+	return t.streak + 1 if t.kind == Kind.REGULAR else 0
+
+## Currency for completing `t` as day number `streak` of its streak.
+func reward(t: Dictionary, streak: int) -> int:
+	return roundi(REWARD[t.rank] * (1.0 + streak_bonus(streak)))
+
+func buff_seconds(t: Dictionary, streak: int) -> float:
+	return BUFF_MINUTES[t.rank] * 60.0 * (1.0 + streak_bonus(streak))
+
+func penalty_seconds(t: Dictionary) -> float:
+	return PENALTY[t.rank] * PENALTY_MINUTES_PER_POINT * 60.0
+
+## "Vitality +2", or "" without a category.
+func buff_text(t: Dictionary) -> String:
+	if t.category == &"":
+		return ""
+	var c: Dictionary = CATEGORIES[t.category]
+	return "%s +%d" % [Stats.ATTRIBUTES[c.attribute], c.points]
+
+## "Vitality -2", or "" without a category.
+func penalty_text(t: Dictionary) -> String:
+	if t.category == &"":
+		return ""
+	return "%s -%d" % [Stats.ATTRIBUTES[CATEGORIES[t.category].attribute], PENALTY_POINTS]
+
+func _apply_buff(t: Dictionary) -> void:
+	if t.category == &"":
+		return  # currency only
+	var c: Dictionary = CATEGORIES[t.category]
+	var seconds := buff_seconds(t, t.streak)
+	_apply_effect(BUFF_SOURCE + t.category, [c.attribute], c.points, seconds, _effect_label(t, buff_text(t)))
+	Stats.announce("%s: %s for %s" % [t.title, buff_text(t), Stats.time_text(seconds)], false)
+
+func _apply_penalty(t: Dictionary) -> void:
+	if t.category == &"":
+		return  # old uncategorized task: currency only
+	var seconds := penalty_seconds(t)
+	_apply_effect(Stats.PENALTY_SOURCE + t.category, [CATEGORIES[t.category].attribute], -PENALTY_POINTS, seconds,
+		_effect_label(t, penalty_text(t)))
+	Stats.announce("%s failed: %s for %s" % [t.title, penalty_text(t), Stats.time_text(seconds)], true)
+
+
+## Names the latest task: "Morning run (Vitality +2)".
+func _effect_label(t: Dictionary, effect: String) -> String:
+	var title: String = t.title
+	if title.length() > LABEL_TITLE_LENGTH:
+		title = title.left(LABEL_TITLE_LENGTH - 3).strip_edges() + "..."
+	return "%s (%s)" % [title, effect]
+
+func _apply_effect(source: String, attributes: Array, points: int, seconds: float, label: String) -> void:
+	var cap := EFFECT_CAP_MINUTES * 60.0
+	if Stats.extend_modifiers(source, seconds, cap, label):
+		return
+	for a in attributes:
+		Stats.add_modifier(source, a, points, 1.0, minf(seconds, cap), label)
+
+## Dev mode: one medium task's worth of buff (or penalty) in every category.
+## Touches no task and no currency.
+func dev_apply_effects(buffs: bool) -> void:
+	for id in CATEGORIES.keys():
+		var t := {"title": "Dev task", "rank": Rank.MEDIUM, "category": id, "streak": 0}
+		if buffs:
+			_apply_buff(t)
+		else:
+			_apply_penalty(t)
 
 func _record(t: Dictionary, key: String, date: String) -> void:
 	var list: Array = t.get(key, [])
@@ -251,7 +374,9 @@ func check_missed() -> int:
 			if is_due(t, date) and not completed_on(t, date) and not missed_on(t, date):
 				_record(t, "missed_dates", date)
 				t.last_failed = date
+				t.streak = 0
 				GameState.currency -= PENALTY[t.rank]
+				_apply_penalty(t)
 				penalty += PENALTY[t.rank]
 				count += 1
 				task_failed.emit(t)
@@ -306,6 +431,8 @@ func set_filter(f: Dictionary) -> void:
 ## Replace the task list with saved data. JSON turns ints into floats and
 ## StringNames into Strings; REWARD/PENALTY lookups need int keys, so normalize.
 ## Old saves (no schedule) migrate to "daily, every 1 day, from today".
+## Categories used to be free text: one that isn't in the picklist becomes
+## none, with the old text kept in `old_category` until the task is edited.
 func load_from(data: Array, check_date: String = "", saved_filter = null) -> void:
 	tasks.clear()
 	for d in data:
@@ -315,7 +442,7 @@ func load_from(data: Array, check_date: String = "", saved_filter = null) -> voi
 			"title": str(d.get("title", "")),
 			"kind": clampi(int(d.get("kind", Kind.TODO)), 0, Kind.size() - 1),
 			"rank": clampi(int(d.get("rank", Rank.EASY)), 0, Rank.size() - 1),
-			"category": StringName(str(d.get("category", ""))),
+			"category": to_category(str(d.get("category", ""))),
 			"done": bool(d.get("done", false)),
 			"created": str(d.get("created", "")),
 			"last_completed": str(d.get("last_completed", "")),
@@ -323,8 +450,15 @@ func load_from(data: Array, check_date: String = "", saved_filter = null) -> voi
 			"completed_dates": _strings(d.get("completed_dates", [])),
 			"missed_dates": _strings(d.get("missed_dates", [])),
 		}
+		var old := str(d.get("old_category", "")) if t.category == &"" else ""
+		if t.category == &"" and old == "":
+			old = str(d.get("category", "")).strip_edges()
+		if old != "":
+			t.old_category = old
+		t.streak = 0
 		if t.kind == Kind.REGULAR:
 			t.schedule = _load_schedule(d.get("schedule", null))
+			t.streak = maxi(int(d.get("streak", _streak_from_history(t))), 0)
 		tasks.append(t)
 	last_check_date = check_date
 	filter = default_filter()
@@ -335,6 +469,11 @@ func load_from(data: Array, check_date: String = "", saved_filter = null) -> voi
 		var st := str(saved_filter.get("status", "default"))
 		filter.status = st if st in STATUS_FILTERS else "default"
 	changed.emit()
+
+## For saves from before streaks: completions since the last miss.
+func _streak_from_history(t: Dictionary) -> int:
+	var last_miss: String = "" if t.missed_dates.is_empty() else t.missed_dates.max()
+	return t.completed_dates.filter(func(d): return d > last_miss).size()
 
 func _load_schedule(s) -> Dictionary:
 	if typeof(s) != TYPE_DICTIONARY:

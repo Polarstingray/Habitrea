@@ -5,5 +5,7 @@ export_presets.cfg
 builds/
 *.translation
 
+*claude*
+
 # Local dev notes
 STATUS.md

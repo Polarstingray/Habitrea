@@ -3,7 +3,9 @@ extends Node
 ##  - counts: every item owned (id -> quantity). Weapons count too, so the
 ##    same sword can only sit in both weapon slots if you own two.
 ##  - Equipment: 2 weapon slots (X switches, an empty slot is bare hands),
-##    1 accessory slot (necklace; no accessories exist yet).
+##    4 armor slots (armor_def.gd Slot order), 1 accessory slot (necklace).
+##  - Equip load: armor + both weapons against Stats' capacity. The tier
+##    (LOAD_TIERS) changes the player's roll, regen and walk.
 ##  - Shard slot (F): the Health Shard for now; other shards may share it.
 ##  - Hotbar: 5 consumable slots, one selected (C cycles, G uses).
 ##  - Items that refill on rest (Health Shard) have charges: one use per
@@ -22,11 +24,33 @@ const START_WEAPON := &"rusted_sword"
 const SHARD_ITEM := &"health_shard"
 const ItemDef := preload("res://scripts/items/item_def.gd")
 const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
+const ARMOR_SLOTS := 4
+const ACCESSORY_SOURCE := "accessory"  ## its Stats modifiers' source
+const ABSORB_CAP := 0.6  ## most damage a full set of armor can absorb
+
+## TUNING TABLE. The first tier whose `below` is above load / capacity
+## applies; exactly 100% is still heavy. The last tier is over 100%.
+## `roll`: roll distance multiplier (0 = can't roll). `roll_time`: roll
+## duration multiplier (longer = slower). `iframes`: added to the roll's
+## i-frames. `roll_cost`: added stamina per roll. `regen`, `walk`, `sprint_mult`:
+## stamina regen, walk and sprint speed multipliers. Playtest 4: heavy armor has
+## to feel like weights (slower walk, a slow short roll that costs more).
+const LOAD_TIERS: Array[Dictionary] = [
+	{"id": &"light", "name": "Light", "below": 0.3, "roll": 1.2, "roll_time": 1.0, "iframes": 0, "roll_cost": 0.0,
+		"regen": 1.0, "walk": 1.0, "sprint": true, "sprint_mult": 1.0, "text": "Longer roll"},
+	{"id": &"normal", "name": "Normal", "below": 0.7, "roll": 1.0, "roll_time": 1.0, "iframes": 0, "roll_cost": 0.0,
+		"regen": 1.0, "walk": 1.0, "sprint": true, "sprint_mult": 1.0, "text": "Normal roll"},
+	{"id": &"heavy", "name": "Heavy", "below": 1.00001, "roll": 0.75, "roll_time": 1.25, "iframes": -4, "roll_cost": 1.0,
+		"regen": 0.7, "walk": 0.85, "sprint": true, "sprint_mult": 0.85, "text": "Slow, short roll; slower walk and stamina"},
+	{"id": &"overloaded", "name": "Overloaded", "below": INF, "roll": 0.0, "roll_time": 1.0, "iframes": 0, "roll_cost": 0.0,
+		"regen": 0.7, "walk": 0.5, "sprint": false, "sprint_mult": 0.0, "text": "Can't roll or sprint"},
+]
 
 var counts: Dictionary = {}    ## StringName -> int
 var charges: Dictionary = {}   ## refills_on_rest items: StringName -> uses left
 var weapon_slots: Array[StringName] = []
 var active_slot: int = 0
+var armor_slots: Array[StringName] = []  ## indexed by armor_def.gd Slot
 var accessory: StringName = &""
 var hotbar: Array[StringName] = []
 var hotbar_index: int = 0
@@ -44,6 +68,9 @@ func _set_defaults() -> void:
 	weapon_slots.fill(&"")
 	weapon_slots[0] = START_WEAPON
 	active_slot = 0
+	armor_slots.clear()
+	armor_slots.resize(ARMOR_SLOTS)
+	armor_slots.fill(&"")
 	accessory = &""
 	hotbar.clear()
 	hotbar.resize(HOTBAR_SIZE)
@@ -53,6 +80,7 @@ func _set_defaults() -> void:
 
 func reset() -> void:
 	_set_defaults()
+	_apply_accessory()
 	_emit_all()
 
 func _emit_all() -> void:
@@ -104,8 +132,11 @@ func remove(id: StringName, n: int = 1) -> void:
 	for i in range(WEAPON_SLOTS - 1, -1, -1):
 		if weapon_slots[i] == id and weapon_slots.count(id) > left:
 			weapon_slots[i] = &""
+	if left == 0 and armor_slots.has(id):
+		armor_slots[armor_slots.find(id)] = &""
 	if accessory == id and left == 0:
 		accessory = &""
+		_apply_accessory()
 	if left == 0 and hotbar.has(id):
 		hotbar[hotbar.find(id)] = &""
 		_fix_hotbar_index()
@@ -182,15 +213,81 @@ func set_active_slot(i: int) -> void:
 		weapon_changed.emit(active_weapon())
 	changed.emit()
 
+# --- armor and equip load -----------------------------------------------------
+
+## Wear `id` in the slot it's made for, replacing what's there.
+func equip_armor(id: StringName) -> void:
+	if not Items.is_armor(id) or count(id) <= 0:
+		return
+	armor_slots[Items.get_def(id).slot] = id
+	changed.emit()
+
+func unequip_armor(slot: int) -> void:
+	armor_slots[slot] = &""
+	changed.emit()
+
+## Share of each hit the worn armor absorbs, 0 to ABSORB_CAP.
+func absorption() -> float:
+	var total := 0.0
+	for id in armor_slots:
+		if id != &"":
+			total += Items.get_def(id).defense
+	return clampf(total, 0.0, ABSORB_CAP)
+
+## Poise of the worn armor (playtest 4, D1): the size of the player's poise meter.
+func poise() -> float:
+	var total := 0.0
+	for id in armor_slots:
+		if id != &"":
+			total += Items.get_def(id).poise
+	return total
+
+## Weight of worn armor plus both weapon slots.
+func equip_weight() -> float:
+	var total := 0.0
+	for id: StringName in armor_slots + weapon_slots:
+		if id != &"":
+			total += Items.get_def(id).weight
+	return total
+
+## Weight / capacity: 1.0 = full.
+func load_ratio() -> float:
+	return equip_weight() / Stats.equip_load_capacity()
+
+## The LOAD_TIERS row in effect.
+func load_tier() -> Dictionary:
+	return tier_for(load_ratio())
+
+## "27.0 / 30.0 (Heavy 90%)", with `staged` attribute points (Fragment menu preview).
+func load_text(staged: Dictionary = {}) -> String:
+	var cap := Stats.equip_load_capacity(staged)
+	var ratio := equip_weight() / cap
+	return "%.1f / %.1f (%s %d%%)" % [equip_weight(), cap, tier_for(ratio).name, roundi(ratio * 100.0)]
+
+func tier_for(ratio: float) -> Dictionary:
+	for t in LOAD_TIERS:
+		if ratio < t.below:
+			return t
+	return LOAD_TIERS.back()
+
 # --- accessory --------------------------------------------------------------
 
 func equip_accessory(id: StringName) -> void:
 	if id != &"":
-		var d := Items.get_def(id)
-		if d == null or d.category != ItemDef.Category.ACCESSORY or count(id) <= 0:
+		if not Items.is_accessory(id) or count(id) <= 0:
 			return
 	accessory = id
+	_apply_accessory()
 	changed.emit()
+
+## Put the equipped accessory's modifiers on Stats, replacing the last one's.
+func _apply_accessory() -> void:
+	Stats.remove_modifiers(ACCESSORY_SOURCE)
+	if accessory != &"":
+		var d := Items.get_def(accessory)
+		for m in d.modifiers:
+			Stats.add_modifier(ACCESSORY_SOURCE, m.stat, m.get("add", 0.0), m.get("mult", 1.0),
+				Stats.PERMANENT, d.display_name)
 
 # --- hotbar -----------------------------------------------------------------
 
@@ -270,6 +367,7 @@ func to_save() -> Dictionary:
 		"counts": c,
 		"weapon_slots": weapon_slots.map(func(s): return String(s)),
 		"active_slot": active_slot,
+		"armor": armor_slots.map(func(s): return String(s)),
 		"accessory": String(accessory),
 		"hotbar": hotbar.map(func(s): return String(s)),
 		"hotbar_index": hotbar_index,
@@ -284,13 +382,19 @@ func load_save(data, legacy_shards: int = 0, legacy_draughts: int = 0) -> void:
 		counts.clear()
 		var c: Dictionary = data.get("counts", {})
 		for k in c:
-			if Items.has(StringName(k)) and int(c[k]) > 0:
-				counts[StringName(k)] = int(c[k])
+			var id := Items.current_id(StringName(k))
+			if Items.has(id) and int(c[k]) > 0:
+				counts[id] = counts.get(id, 0) + int(c[k])
 		var ws: Array = data.get("weapon_slots", [])
 		for i in mini(ws.size(), WEAPON_SLOTS):
 			weapon_slots[i] = _owned_or_empty(ws[i])
 		active_slot = clampi(int(data.get("active_slot", 0)), 0, WEAPON_SLOTS - 1)
-		accessory = _owned_or_empty(data.get("accessory", ""))
+		for v in data.get("armor", []):  # missing in saves from before armor
+			var id := _owned_or_empty(v)
+			if Items.is_armor(id):
+				armor_slots[Items.get_def(id).slot] = id
+		var acc := _owned_or_empty(data.get("accessory", ""))
+		accessory = acc if Items.is_accessory(acc) else &""
 		var hb: Array = data.get("hotbar", [])
 		for i in mini(hb.size(), HOTBAR_SIZE):
 			hotbar[i] = _owned_or_empty(hb[i])
@@ -301,9 +405,10 @@ func load_save(data, legacy_shards: int = 0, legacy_draughts: int = 0) -> void:
 			counts[SHARD_ITEM] = legacy_shards
 		if legacy_draughts > 0:
 			add(&"stamina_draught", legacy_draughts)
+	_apply_accessory()  # the save's Stats may hold an old copy
 	refill_charges()
 	_emit_all()
 
 func _owned_or_empty(v) -> StringName:
-	var id := StringName(str(v))
+	var id := Items.current_id(StringName(str(v)))
 	return id if count(id) > 0 else &""

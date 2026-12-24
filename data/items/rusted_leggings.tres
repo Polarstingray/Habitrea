@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rusted_leggings"
+display_name = "Rusted Leggings"
+category = 1
+description = "Plates tied on with kitchen twine where the straps gave out."
+icon_color = Color(0.62, 0.4, 0.27, 1)
+icon_points = PackedVector2Array(-6, -10, 6, -10, 7, 10, 2, 10, 0, -3, -2, 10, -7, 10)
+slot = 2
+defense = 0.06
+weight = 3.0
+poise = 2.0

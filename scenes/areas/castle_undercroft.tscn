@@ -1,16 +1,23 @@
-[gd_scene load_steps=50 format=3]
+[gd_scene load_steps=54 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r2"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r3"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r4"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
-[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r6"]
-[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r7"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r8"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r9"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r10"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r11"]
+[ext_resource type="Script" path="res://scripts/areas/portcullis.gd" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r3"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r4"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r6"]
+[ext_resource type="Script" path="res://scripts/areas/npc.gd" id="r7"]
+[ext_resource type="Script" path="res://scripts/areas/ground_note.gd" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r9"]
+[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r10"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r11"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r12"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r13"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r14"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r15"]
+
+[sub_resource type="RectangleShape2D" id="Rect_96_8"]
+size = Vector2(96, 8)
 
 [sub_resource type="RectangleShape2D" id="Rect_48_48"]
 size = Vector2(48, 48)
@@ -111,9 +118,6 @@ size = Vector2(128, 16)
 [sub_resource type="RectangleShape2D" id="Rect_24_8"]
 size = Vector2(24, 8)
 
-[sub_resource type="RectangleShape2D" id="Rect_96_8"]
-size = Vector2(96, 8)
-
 [sub_resource type="RectangleShape2D" id="Rect_480_240"]
 size = Vector2(480, 240)
 
@@ -127,7 +131,7 @@ size = Vector2(120, 40)
 size = Vector2(140, 40)
 
 [node name="CastleUndercroft" type="Node2D"]
-script = ExtResource("r8")
+script = ExtResource("r12")
 
 [node name="GuardPostFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -234,10 +238,20 @@ z_index = -1
 color = Color(0.1, 0.16, 0.2, 1)
 polygon = PackedVector2Array(-1920, -2880, -1856, -2880, -1856, -2800, -1920, -2800)
 
+[node name="LadderLandingFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.13, 0.12, 0.15, 1)
+polygon = PackedVector2Array(-1664, -2816, -1472, -2816, -1472, -2752, -1664, -2752)
+
 [node name="FloodedVaultFloor" type="Polygon2D" parent="."]
 z_index = -1
 color = Color(0.1, 0.16, 0.2, 1)
-polygon = PackedVector2Array(-1856, -3200, -1472, -3200, -1472, -2752, -1856, -2752)
+polygon = PackedVector2Array(-1856, -3200, -1472, -3200, -1472, -2816, -1856, -2816)
+
+[node name="FloodedVault2Floor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.1, 0.16, 0.2, 1)
+polygon = PackedVector2Array(-1856, -2816, -1664, -2816, -1664, -2752, -1856, -2752)
 
 [node name="LadderFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -294,10 +308,6 @@ polygon = PackedVector2Array(-1584, -2680, -1520, -2680, -1520, -2678, -1584, -2
 [node name="LadderRungsStep1" type="Polygon2D" parent="Decor"]
 color = Color(0.18, 0.17, 0.15, 1.0)
 polygon = PackedVector2Array(-1584, -2668, -1520, -2668, -1520, -2666, -1584, -2666)
-
-[node name="Prisoner" type="Polygon2D" parent="Decor"]
-color = Color(0.55, 0.5, 0.42, 1.0)
-polygon = PackedVector2Array(504, -3330, 520, -3330, 520, -3306, 504, -3306)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -912,166 +922,198 @@ color = Color(0.3, 0.28, 0.26, 1)
 polygon = PackedVector2Array(424, -3136, 448, -3136, 448, -3128, 424, -3128)
 
 [node name="Rubble21" type="CollisionShape2D" parent="Walls"]
-position = Vector2(512, -3268)
-shape = SubResource("Rect_96_8")
+position = Vector2(476, -3132)
+shape = SubResource("Rect_24_8")
 
 [node name="Rubble21Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(464, -3272, 560, -3272, 560, -3264, 464, -3264)
+polygon = PackedVector2Array(464, -3136, 488, -3136, 488, -3128, 464, -3128)
 
 [node name="Rubble22" type="CollisionShape2D" parent="Walls"]
-position = Vector2(476, -3132)
+position = Vector2(548, -3132)
 shape = SubResource("Rect_24_8")
 
 [node name="Rubble22Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.3, 0.28, 0.26, 1)
-polygon = PackedVector2Array(464, -3136, 488, -3136, 488, -3128, 464, -3128)
-
-[node name="Rubble23" type="CollisionShape2D" parent="Walls"]
-position = Vector2(548, -3132)
-shape = SubResource("Rect_24_8")
-
-[node name="Rubble23Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.3, 0.28, 0.26, 1)
 polygon = PackedVector2Array(536, -3136, 560, -3136, 560, -3128, 536, -3128)
 
-[node name="Rubble24" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble23" type="CollisionShape2D" parent="Walls"]
 position = Vector2(0, -3680)
 shape = SubResource("Rect_480_240")
 
-[node name="Rubble24Visual" type="Polygon2D" parent="Walls"]
+[node name="Rubble23Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.03, 0.03, 0.04, 1)
 polygon = PackedVector2Array(-240, -3800, 240, -3800, 240, -3560, -240, -3560)
 
-[node name="Rubble25" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble24" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1690, -3820)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble25Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble24Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3840, -1580, -3840, -1580, -3800, -1800, -3800)
 
-[node name="Rubble26" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble25" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1390, -3820)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble26Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble25Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3840, -1280, -3840, -1280, -3800, -1500, -3800)
 
-[node name="Rubble27" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble26" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1690, -3680)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble27Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble26Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3700, -1580, -3700, -1580, -3660, -1800, -3660)
 
-[node name="Rubble28" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble27" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1390, -3680)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble28Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble27Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3700, -1280, -3700, -1280, -3660, -1500, -3660)
 
-[node name="Rubble29" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble28" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1690, -3540)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble29Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble28Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3560, -1580, -3560, -1580, -3520, -1800, -3520)
 
-[node name="Rubble30" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble29" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1390, -3540)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble30Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble29Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3560, -1280, -3560, -1280, -3520, -1500, -3520)
 
-[node name="Rubble31" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble30" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1690, -3400)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble31Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble30Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3420, -1580, -3420, -1580, -3380, -1800, -3380)
 
-[node name="Rubble32" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble31" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1390, -3400)
 shape = SubResource("Rect_220_40")
 
-[node name="Rubble32Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble31Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3420, -1280, -3420, -1280, -3380, -1500, -3380)
 
-[node name="Rubble33" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble32" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1780, -2980)
 shape = SubResource("Rect_120_40")
 
-[node name="Rubble33Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble32Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1840, -3000, -1720, -3000, -1720, -2960, -1840, -2960)
 
-[node name="Rubble34" type="CollisionShape2D" parent="Walls"]
+[node name="Rubble33" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-1594, -2844)
 shape = SubResource("Rect_140_40")
 
-[node name="Rubble34Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+[node name="Rubble33Visual" type="Polygon2D" parent="Walls"]
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1664, -2864, -1524, -2864, -1524, -2824, -1664, -2824)
 
-[node name="Player" parent="." instance=ExtResource("r1")]
+[node name="RoninCellBars" type="StaticBody2D" parent="."]
+position = Vector2(512, -3268)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("r1")
+open_id = "ronin_cell"
+
+[node name="Visual" type="Polygon2D" parent="RoninCellBars"]
+color = Color(0.45, 0.42, 0.38, 1)
+polygon = PackedVector2Array(-48, -4, 48, -4, 48, 4, -48, 4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoninCellBars"]
+shape = SubResource("Rect_96_8")
+
+[node name="Player" parent="." instance=ExtResource("r2")]
 position = Vector2(-448, -3256)
 
-[node name="GuardGoblin1" parent="." instance=ExtResource("r2")]
+[node name="GuardGoblin1" parent="." instance=ExtResource("r3")]
 position = Vector2(-360, -3104)
 
-[node name="GuardGoblin2" parent="." instance=ExtResource("r2")]
+[node name="GuardGoblin2" parent="." instance=ExtResource("r3")]
 position = Vector2(-256, -3160)
 
-[node name="GuardCrossbow3" parent="." instance=ExtResource("r3")]
+[node name="GuardCrossbow3" parent="." instance=ExtResource("r4")]
 position = Vector2(-200, -3096)
 
-[node name="CellsGoblin1" parent="." instance=ExtResource("r2")]
+[node name="CellsGoblin1" parent="." instance=ExtResource("r3")]
 position = Vector2(200, -3200)
 
-[node name="CellsMutated2" parent="." instance=ExtResource("r4")]
+[node name="CellsMutated2" parent="." instance=ExtResource("r5")]
 position = Vector2(360, -3200)
 
-[node name="CellsGoblin3" parent="." instance=ExtResource("r2")]
+[node name="CellsGoblin3" parent="." instance=ExtResource("r3")]
 position = Vector2(480, -3200)
 
-[node name="PitOrc1" parent="." instance=ExtResource("r5")]
+[node name="PitOrc1" parent="." instance=ExtResource("r6")]
 position = Vector2(-424, -3560)
 
-[node name="PitOrc2" parent="." instance=ExtResource("r5")]
+[node name="PitOrc2" parent="." instance=ExtResource("r6")]
 position = Vector2(424, -3560)
 
-[node name="PitMutated3" parent="." instance=ExtResource("r4")]
+[node name="PitMutated3" parent="." instance=ExtResource("r5")]
 position = Vector2(0, -3504)
 
-[node name="SewerGoblin1" parent="." instance=ExtResource("r2")]
+[node name="RoninCell" type="Node2D" parent="."]
+position = Vector2(512, -3304)
+script = ExtResource("r7")
+npc_id = &"ronin"
+spot = &"cell"
+talk_radius = 60.0
+unlock_id = "ronin_cell"
+unlock_key = &"cell_key"
+
+[node name="CellNote" type="Area2D" parent="."]
+position = Vector2(304, -3176)
+script = ExtResource("r8")
+note_id = &"cell_corridor"
+
+[node name="PitShard" parent="." instance=ExtResource("r9")]
+position = Vector2(544, -3488)
+
+[node name="SewerGoblin1" parent="." instance=ExtResource("r3")]
 position = Vector2(-1000, -3600)
 
-[node name="SewerGoblin2" parent="." instance=ExtResource("r2")]
+[node name="SewerGoblin2" parent="." instance=ExtResource("r3")]
 position = Vector2(-800, -3600)
 
-[node name="CaskMutated1" parent="." instance=ExtResource("r4")]
+[node name="CaskMutated1" parent="." instance=ExtResource("r5")]
 position = Vector2(-1504, -3496)
 
-[node name="CaskMutated2" parent="." instance=ExtResource("r4")]
+[node name="CaskMutated2" parent="." instance=ExtResource("r5")]
 position = Vector2(-1360, -3336)
 
-[node name="CaskGoblin3" parent="." instance=ExtResource("r2")]
+[node name="CaskGoblin3" parent="." instance=ExtResource("r3")]
 position = Vector2(-1704, -3752)
 
-[node name="CaskGoblin4" parent="." instance=ExtResource("r2")]
+[node name="CaskGoblin4" parent="." instance=ExtResource("r3")]
 position = Vector2(-1304, -3608)
 
-[node name="StaminaDraught" parent="." instance=ExtResource("r6")]
+[node name="FragmentVault" parent="." instance=ExtResource("r10")]
+position = Vector2(-1632, -2800)
+id = &"castle_fragment_vault"
+display_name = "Flooded Vault"
+
+[node name="RustedChestplate" parent="." instance=ExtResource("r9")]
+position = Vector2(-1824, -3880)
+item = "rusted_chestplate"
+
+[node name="StaminaDraught" parent="." instance=ExtResource("r9")]
 position = Vector2(-1888, -2840)
 item = "stamina_draught"
 
@@ -1079,7 +1121,7 @@ item = "stamina_draught"
 position = Vector2(-544, -3328)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r7")
+script = ExtResource("r11")
 target_scene = "res://scenes/areas/castle_ground.tscn"
 target_spawn = Vector2(-448, -3240)
 label_text = "Castle"
@@ -1091,7 +1133,7 @@ shape = SubResource("Rect_48_48")
 position = Vector2(-704, -3700)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r7")
+script = ExtResource("r11")
 target_scene = "res://scenes/areas/castle_west.tscn"
 target_spawn = Vector2(-760, -3700)
 label_text = "West wing"
@@ -1103,7 +1145,7 @@ shape = SubResource("Rect_48_16")
 position = Vector2(-1552, -2662)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r7")
+script = ExtResource("r11")
 target_scene = "res://scenes/areas/west_grounds.tscn"
 target_spawn = Vector2(-1552, -2540)
 label_text = "Graveyard"
@@ -1114,9 +1156,9 @@ lock_id = "mausoleum"
 shape = SubResource("Rect_96_12")
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r9")
+script = ExtResource("r13")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r10")]
+[node name="DeathScreen" parent="." instance=ExtResource("r14")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r11")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r15")]
 player = NodePath("../Player")

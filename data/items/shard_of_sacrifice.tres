@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/consumable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shard_of_sacrifice"
+display_name = "Shard of Sacrifice"
+category = 3
+description = "A red splinter with an edge on every side. It gives strength and takes the blood to pay for it."
+icon_color = Color(0.95, 0.3, 0.3, 1)
+icon_points = PackedVector2Array(0, -9, 3, -3, 9, 0, 3, 3, 0, 9, -3, 3, -9, 0, -3, -3)
+effect = 1
+slot = 0
+use_frames = 30
+apply_frame = 18
+move_mult = 0.4
+duration = 45.0
+modifiers = Array[Dictionary]([{"add": 8.0, "stat": &"strength"}, {"add": -3.0, "stat": &"vitality"}])

@@ -34,6 +34,7 @@ var _fog_cd: float = 0.0
 var _haze_timer: float = 0.0
 
 func _ready() -> void:
+	can_grab = false  # E2: the grab is the Mutated Orc's; the boss keeps his three moves
 	super._ready()
 	health.changed.connect(_on_hp_changed)
 	_sit()
@@ -113,8 +114,8 @@ func _set_state(s: State, time: float = 0.0) -> void:
 	tell.modulate = Color.WHITE
 	super._set_state(s, time)
 
-func _arm(damage: float, parryable: bool, stagger: int, push: float, reach: float, size: float) -> void:
-	super._arm(damage, parryable, stagger, push, reach * reach_mult, size * reach_mult)
+func _arm(damage: float, parryable: bool, stagger: int, push: float, reach: float, size: float, poise: float = 10.0) -> void:
+	super._arm(damage, parryable, stagger, push, reach * reach_mult, size * reach_mult, poise)
 
 ## Abyssal Fog tell: stands still, glows purple, "!!" in purple.
 func _start_cast() -> void:

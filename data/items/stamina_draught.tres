@@ -15,6 +15,5 @@ slot = 0
 use_frames = 30
 apply_frame = 18
 move_mult = 0.4
-power = 2.5
 duration = 20.0
-delay_mult = 0.4
+modifiers = Array[Dictionary]([{"mult": 2.5, "stat": &"stamina_regen"}, {"mult": 0.4, "stat": &"stamina_delay"}])

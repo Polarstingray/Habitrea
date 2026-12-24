@@ -4,10 +4,11 @@ extends CanvasLayer
 ## does NOT pause: while it's open the player can still walk, but can't
 ## attack, roll, block or use items (player.gd checks `is_open`).
 ##  - Left, equipment: 2 weapon slots (the one in hand has a gold border; X
-##    switches outside the menu), accessory, shard slot (F), 5 hotbar slots
+##    switches outside the menu), 4 armor slots, accessory, shard slot (F), 5 hotbar slots
 ##    (C cycles, G uses). Click a slot, then click what goes in it (the
 ##    first cell, "none", empties it).
-##  - Middle, the bag: tabs Weapons / Armor / Accessory / Items / Key Items.
+##  - Middle, the bag: tabs Weapons / Armor / Accessory / Items / Key Items,
+##    plus Stats (level, attributes, derived values; read-only).
 ##    Click an item to select it; a gold corner means it's equipped.
 ##  - Right, details of the hovered (or selected) item: stats, flavor text,
 ##    and the selected item's actions (equip, hotbar, discard).
@@ -17,9 +18,11 @@ const FONT_SIZE := 9
 const ItemIcon := preload("res://scripts/ui/item_icon.gd")
 const ItemDef := preload("res://scripts/items/item_def.gd")
 const ConsumableDef := preload("res://scripts/items/consumable_def.gd")
-const TAB_NAMES := ["Weapons", "Armor", "Accessory", "Items", "Key Items"]
+const ArmorDef := preload("res://scripts/items/armor_def.gd")
+const TAB_NAMES := ["Weapons", "Armor", "Accessory", "Items", "Key Items", "Stats"]
 const TAB_CATEGORIES := [ItemDef.Category.WEAPON, ItemDef.Category.ARMOR, ItemDef.Category.ACCESSORY,
 		ItemDef.Category.CONSUMABLE, ItemDef.Category.KEY]
+const STATS_TAB := 5  ## after the item tabs; has no category
 const GOLD := Color(1.0, 0.82, 0.35)
 const DIM := Color(1, 1, 1, 0.5)
 const CELL := 36
@@ -33,7 +36,7 @@ var _grid: GridContainer
 var _grid_note: Label
 var _pick_bar: HBoxContainer
 var _pick_label: Label
-## Slot being filled: {} = browsing, else {"kind": "weapon"/"accessory"/"hotbar", "index": int}.
+## Slot being filled: {} = browsing, else {"kind": "weapon"/"armor"/"accessory"/"hotbar", "index": int}.
 var _picking: Dictionary = {}
 var _selected: StringName = &""
 ## What the mouse is over: a cell's or slot's item. `_hover_on` false = nothing.
@@ -41,6 +44,8 @@ var _hovered: StringName = &""
 var _hover_on: bool = false
 
 var _weapon_slots: Array[Button] = []
+var _armor_slots: Array[Button] = []
+var _load_label: Label
 var _accessory_slot: Button
 var _shard_slot: Button
 var _hotbar_slots: Array[Button] = []
@@ -52,13 +57,16 @@ var _d_stats: Label
 var _d_desc: Label
 var _d_actions: VBoxContainer
 var _discard_dialog: ConfirmationDialog
-var _dev_btn: Button
+var _dev_box: HBoxContainer
+var _stats_label: RichTextLabel  ## BBCode: buffed values green, penalties red
 
 func _ready() -> void:
 	layer = 40  # under the task menu (50): T over an open inventory still works
+	add_to_group(&"menus")  # Stats timers wait while it's open
 	_build()
 	_root.visible = false
 	Inventory.changed.connect(func(): if is_open: _refresh())
+	Stats.changed.connect(func(): if is_open: _refresh())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("inventory") and not event.is_echo():
@@ -85,13 +93,13 @@ func toggle() -> void:
 
 func open() -> void:
 	var player := get_tree().get_first_node_in_group(&"player")
-	if player == null or player.get("dead"):
+	if FragmentMenu.is_open or player == null or player.get("dead"):
 		return
 	is_open = true
 	_root.visible = true
 	_picking = {}
 	_hover_on = false
-	_dev_btn.visible = DevMode.enabled
+	_dev_box.visible = DevMode.enabled
 	_refresh()
 
 func close() -> void:
@@ -143,10 +151,11 @@ func _build() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
-	_dev_btn = _button("DEV: give all items")
-	_dev_btn.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
-	_dev_btn.pressed.connect(_dev_give_all)
-	header.add_child(_dev_btn)
+	_dev_box = HBoxContainer.new()
+	header.add_child(_dev_box)
+	_dev_button("DEV: give all items", _dev_give_all)
+	_dev_button("+1000 currency", func(): GameState.currency += 1000)
+	_dev_button("+1 to every attribute", _dev_level_all)
 	var hint := Label.new()
 	hint.text = "  I / Esc to close"
 	hint.modulate = DIM
@@ -184,18 +193,41 @@ func _build_equipment() -> Control:
 		_weapon_slots.append(b)
 		wrow.add_child(b)
 
-	box.add_child(_small("Accessory"))
+	box.add_child(_small("Armor"))
+	var arow := HBoxContainer.new()
+	arow.add_theme_constant_override("separation", 2)
+	box.add_child(arow)
+	for i in Inventory.ARMOR_SLOTS:
+		var b := _slot_button("", CELL)
+		b.pressed.connect(_start_pick.bind("armor", i))
+		b.mouse_entered.connect(_hover_slot.bind(func(): return Inventory.armor_slots[i]))
+		_armor_slots.append(b)
+		arow.add_child(b)
+	_load_label = _small("")
+	_load_label.modulate = Color.WHITE
+	box.add_child(_load_label)
+
+	var pair := HBoxContainer.new()  # accessory and shard side by side
+	pair.add_theme_constant_override("separation", 24)
+	box.add_child(pair)
+	var abox := VBoxContainer.new()
+	pair.add_child(abox)
+	var sbox := VBoxContainer.new()
+	pair.add_child(sbox)
+	abox.add_child(_small("Accessory"))
 	_accessory_slot = _slot_button("", CELL)
 	_accessory_slot.pressed.connect(_start_pick.bind("accessory", 0))
 	_accessory_slot.mouse_entered.connect(_hover_slot.bind(func(): return Inventory.accessory))
-	box.add_child(_accessory_slot)
+	_accessory_slot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	abox.add_child(_accessory_slot)
 
-	box.add_child(_small("Shard  (F)"))
+	sbox.add_child(_small("Shard  (F)"))
 	_shard_slot = _slot_button("F", CELL)
 	_shard_slot.pressed.connect(func(): _select(Inventory.shard_slot if Inventory.count(Inventory.shard_slot) > 0 else &""))
 	_shard_slot.mouse_entered.connect(_hover_slot.bind(func():
 		return Inventory.shard_slot if Inventory.count(Inventory.shard_slot) > 0 else &""))
-	box.add_child(_shard_slot)
+	_shard_slot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sbox.add_child(_shard_slot)
 
 	box.add_child(_small("Hotbar  (C cycles, G uses)"))
 	var hrow := HBoxContainer.new()
@@ -251,6 +283,12 @@ func _build_bag() -> Control:
 	_grid_note = Label.new()
 	_grid_note.modulate = DIM
 	inner.add_child(_grid_note)
+	_stats_label = RichTextLabel.new()
+	_stats_label.bbcode_enabled = true
+	_stats_label.fit_content = true
+	_stats_label.scroll_active = false
+	_stats_label.custom_minimum_size = Vector2(260, 0)
+	inner.add_child(_stats_label)
 	return box
 
 func _build_details() -> Control:
@@ -338,6 +376,7 @@ func _start_pick(kind: String, index: int) -> void:
 	_picking = {"kind": kind, "index": index}
 	match kind:
 		"weapon": _tab = 0
+		"armor": _tab = 1
 		"accessory": _tab = 2
 		"hotbar": _tab = 3
 	_tab_buttons[_tab].button_pressed = true
@@ -373,6 +412,11 @@ func _on_cell(id: StringName) -> void:
 	var i: int = _picking.index
 	match _picking.kind:
 		"weapon": Inventory.equip_weapon(i, id)
+		"armor":
+			if id == &"":
+				Inventory.unequip_armor(i)
+			else:
+				Inventory.equip_armor(id)
 		"accessory": Inventory.equip_accessory(id)
 		"hotbar": Inventory.set_hotbar(i, id)
 	_picking = {}
@@ -383,13 +427,19 @@ func _on_cell(id: StringName) -> void:
 ## Ids the bag shows right now (picking: only what fits the slot).
 func _bag_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
+	if _tab == STATS_TAB:
+		return ids
 	for id in Inventory.owned_in(TAB_CATEGORIES[_tab]):
-		if _picking.get("kind", "") != "hotbar" or Items.get_def(id).slot == ConsumableDef.Slot.HOTBAR:
+		var fits := true
+		match _picking.get("kind", ""):
+			"hotbar": fits = Items.get_def(id).slot == ConsumableDef.Slot.HOTBAR
+			"armor": fits = Items.get_def(id).slot == _picking.index
+		if fits:
 			ids.append(id)
 	return ids
 
 func _equipped(id: StringName) -> bool:
-	return Inventory.weapon_slots.has(id) or Inventory.accessory == id \
+	return Inventory.weapon_slots.has(id) or Inventory.armor_slots.has(id) or Inventory.accessory == id \
 			or Inventory.hotbar.has(id) or (Inventory.shard_slot == id and Inventory.count(id) > 0)
 
 func _count_text(id: StringName) -> String:
@@ -397,7 +447,7 @@ func _count_text(id: StringName) -> String:
 	if Items.is_consumable(id) and def.refills_on_rest:
 		return "%d/%d" % [Inventory.charges_of(id), Inventory.count(id)]
 	var n := Inventory.count(id)
-	return "" if n <= 1 and Items.is_weapon(id) else "x%d" % n
+	return "" if n <= 1 and not Items.is_consumable(id) else "x%d" % n
 
 # --- refresh -----------------------------------------------------------------
 
@@ -416,6 +466,16 @@ func _refresh_slots() -> void:
 		icon.center_text = "empty"
 		icon.selected = i == Inventory.active_slot
 		icon.hovered = _picking == {"kind": "weapon", "index": i}
+	for i in _armor_slots.size():
+		var icon := _icon_of(_armor_slots[i])
+		var id := Inventory.armor_slots[i]
+		icon.def = Items.get_def(id) if id != &"" else null
+		icon.center_text = ArmorDef.SLOT_NAMES[i]
+		icon.hovered = _picking == {"kind": "armor", "index": i}
+	var tier := Inventory.load_tier()
+	_load_label.text = "%s\n%s" % [_load_text(), tier.text]
+	_load_label.add_theme_color_override("font_color",
+		{&"heavy": GOLD, &"overloaded": Color(1.0, 0.55, 0.5)}.get(tier.id, Color.WHITE))
 	var acc := _icon_of(_accessory_slot)
 	acc.def = Items.get_def(Inventory.accessory) if Inventory.accessory != &"" else null
 	acc.center_text = "empty"
@@ -442,6 +502,7 @@ func _refresh_bag() -> void:
 	_pick_bar.visible = picking
 	if picking:
 		var what: String = {"weapon": "weapon slot %d" % (_picking.index + 1),
+			"armor": "%s armor" % ArmorDef.SLOT_NAMES[_picking.index % Inventory.ARMOR_SLOTS].to_lower(),
 			"accessory": "the accessory slot", "hotbar": "hotbar slot %d" % (_picking.index + 1)}[_picking.kind]
 		_pick_label.text = "Choose for %s" % what
 		var none := _slot_button("", CELL)
@@ -460,8 +521,50 @@ func _refresh_bag() -> void:
 		b.pressed.connect(_on_cell.bind(id))
 		b.mouse_entered.connect(_hover_item.bind(id))
 		_grid.add_child(b)
-	_grid_note.visible = ids.is_empty()
+	_stats_label.visible = _tab == STATS_TAB
+	if _tab == STATS_TAB:
+		_stats_label.text = _stats_text()
+	_grid_note.visible = ids.is_empty() and _tab != STATS_TAB
 	_grid_note.text = "Nothing here yet." if not picking else "You have nothing that fits."
+
+func _load_text() -> String:
+	return "Load %.1f / %.1f (%d%%)  %s" % [Inventory.equip_weight(), Stats.equip_load_capacity(),
+		roundi(Inventory.load_ratio() * 100.0), Inventory.load_tier().name]
+
+## "Max HP 20": the attribute's derived value from bought points only.
+func _effect_without_modifiers(attr: StringName) -> String:
+	return Stats.effect_text(attr, {}, false)
+
+func _stats_text() -> String:
+	var lines := PackedStringArray()
+	lines.append("Level %d      next level: %d currency" % [Stats.level, Stats.level_up_cost()])
+	lines.append("")
+	for a: StringName in Stats.ATTRIBUTES:
+		var bought: int = Stats.attributes[a]
+		var diff := Stats.attribute(a) - bought  # active buffs and penalties
+		var line := "%s %d:  %s" % [Stats.ATTRIBUTES[a], bought, Stats.effect_text(a)]
+		if not is_zero_approx(diff):
+			# Task buffs / penalties (playtest 4: they have to be visible): green or red,
+			# with what the bought points alone would give.
+			line = "[color=%s]%s %d (%+d):  %s[/color]  [color=#999999](%s without)[/color]" % [
+				"#99ff99" if diff > 0.0 else "#ff8c8c", Stats.ATTRIBUTES[a], bought, roundi(diff),
+				Stats.effect_text(a), _effect_without_modifiers(a)]
+		lines.append(line)
+	for e in Stats.timed_effects():
+		var col := "#ff8c8c" if Stats.is_penalty(e) else "#99ff99"
+		lines.append("[color=%s]%s:  %s left[/color]" % [col, e.label.replace("[", "[lb]"), Stats.time_text(e.time_left)])  # task titles are free text
+	lines.append("")
+	lines.append(_load_text())
+	lines.append("Armor absorbs %d%% of damage" % roundi(Inventory.absorption() * 100.0))
+	lines.append("Poise %s  (hits stagger you once it runs out; a goblin hit takes 10)" % String.num(Inventory.poise(), 1))
+	lines.append("")
+	lines.append("Damage, light / heavy")
+	for i in Inventory.WEAPON_SLOTS:
+		var id := Inventory.weapon_slots[i]
+		var def := Items.get_def(id if id != &"" else Inventory.FISTS)
+		lines.append("%d  %s:  %.1f / %.1f" % [i + 1, def.display_name,
+			Stats.weapon_damage(def, false), Stats.weapon_damage(def, true)])
+	return "\n".join(lines)
 
 func _refresh_details() -> void:
 	var id := _hovered if _hover_on else _selected
@@ -491,6 +594,11 @@ func _build_actions(id: StringName, def: Resource) -> void:
 				_action("Unequip from slot %d" % (i + 1), Inventory.unequip_weapon.bind(i))
 			else:
 				_action("Equip in slot %d" % (i + 1), Inventory.equip_weapon.bind(i, id))
+	elif Items.is_armor(id):
+		if Inventory.armor_slots[def.slot] == id:
+			_action("Unequip", Inventory.unequip_armor.bind(def.slot))
+		else:
+			_action("Equip", Inventory.equip_armor.bind(id))
 	elif def.category == ItemDef.Category.ACCESSORY:
 		if Inventory.accessory == id:
 			_action("Unequip", Inventory.equip_accessory.bind(&""))
@@ -531,7 +639,20 @@ func _on_discard_confirmed() -> void:
 	Inventory.discard(_discard_id)
 	_discard_id = &""
 
-## TESTING ONLY (dev mode): one of every weapon, three of every consumable.
+func _dev_button(text: String, call: Callable) -> void:
+	var b := _button(text)
+	b.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	b.pressed.connect(call)
+	_dev_box.add_child(b)
+
+## TESTING ONLY (dev mode): six levels, one in each attribute.
+func _dev_level_all() -> void:
+	var staged := {}
+	for a in Stats.ATTRIBUTES:
+		staged[a] = 1
+	Stats.level_up(staged)
+
+## TESTING ONLY (dev mode): one of every weapon, armor piece and accessory, three of every consumable.
 func _dev_give_all() -> void:
 	for id in Items.all_ids():
 		var have := Inventory.count(id)

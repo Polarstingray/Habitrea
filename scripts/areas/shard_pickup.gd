@@ -5,9 +5,12 @@ extends Area2D
 ## name for "health_shard" (scenes made before the inventory).
 ## Taken for good: remembered in GameState.collected_pickups, so it doesn't
 ## come back on rest, death or re-entering the room.
+## Enemy loot (`drop` set, spawned by room.gd) isn't remembered there: it lies
+## in GameState.dropped_items until taken, and vanishes on rest or death.
 
 @export var item: String = "health_shard"
 @export var amount: int = 1
+var drop: Dictionary = {}  ## its GameState.dropped_items entry; empty for a placed pickup
 
 @onready var prompt: Label = $Prompt
 @onready var sprite: Polygon2D = $Sprite
@@ -16,7 +19,9 @@ var _t: float = 0.0
 var _def: Resource
 
 func _ready() -> void:
-	if GameState.collected_pickups.has(GameState.encounter_id(self)):
+	if not drop.is_empty():
+		GameState.world_reset.connect(queue_free)
+	elif GameState.collected_pickups.has(GameState.encounter_id(self)):
 		queue_free()
 		return
 	if item == "shard":
@@ -51,8 +56,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		pick_up()
 
 func pick_up() -> void:
-	GameState.collected_pickups[GameState.encounter_id(self)] = true
+	if drop.is_empty():
+		GameState.collected_pickups[GameState.encounter_id(self)] = true
+	else:
+		GameState.dropped_items.erase(drop)
 	Inventory.add(StringName(item), amount)
+	Sfx.play(&"pickup")
 	var text: String = _def.display_name if amount == 1 else "%s x%d" % [_def.display_name, amount]
 	preload("res://scripts/combat/damage_number.gd").spawn(
 		global_position, text, sprite.color, true)

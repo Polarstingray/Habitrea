@@ -1,14 +1,15 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r3"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r4"]
-[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r5"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r6"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r7"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r8"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r9"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r5"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r6"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r7"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r9"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r10"]
 
 [sub_resource type="RectangleShape2D" id="Rect_12_96"]
 size = Vector2(12, 96)
@@ -62,7 +63,7 @@ size = Vector2(440, 24)
 size = Vector2(200, 120)
 
 [node name="CastleLibrary" type="Node2D"]
-script = ExtResource("r6")
+script = ExtResource("r7")
 
 [node name="BridgeFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -306,7 +307,7 @@ position = Vector2(-1650, -3808)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble1Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1740, -3820, -1560, -3820, -1560, -3796, -1740, -3796)
 
 [node name="Rubble2" type="CollisionShape2D" parent="Walls"]
@@ -314,7 +315,7 @@ position = Vector2(-1390, -3808)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble2Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1480, -3820, -1300, -3820, -1300, -3796, -1480, -3796)
 
 [node name="Rubble3" type="CollisionShape2D" parent="Walls"]
@@ -322,7 +323,7 @@ position = Vector2(-1110, -3808)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble3Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1200, -3820, -1020, -3820, -1020, -3796, -1200, -3796)
 
 [node name="Rubble4" type="CollisionShape2D" parent="Walls"]
@@ -330,7 +331,7 @@ position = Vector2(-850, -3808)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble4Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-940, -3820, -760, -3820, -760, -3796, -940, -3796)
 
 [node name="Rubble5" type="CollisionShape2D" parent="Walls"]
@@ -338,7 +339,7 @@ position = Vector2(-1650, -3668)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble5Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1740, -3680, -1560, -3680, -1560, -3656, -1740, -3656)
 
 [node name="Rubble6" type="CollisionShape2D" parent="Walls"]
@@ -346,7 +347,7 @@ position = Vector2(-1390, -3668)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble6Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1480, -3680, -1300, -3680, -1300, -3656, -1480, -3656)
 
 [node name="Rubble7" type="CollisionShape2D" parent="Walls"]
@@ -354,7 +355,7 @@ position = Vector2(-1110, -3668)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble7Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1200, -3680, -1020, -3680, -1020, -3656, -1200, -3656)
 
 [node name="Rubble8" type="CollisionShape2D" parent="Walls"]
@@ -362,7 +363,7 @@ position = Vector2(-850, -3668)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble8Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-940, -3680, -760, -3680, -760, -3656, -940, -3656)
 
 [node name="Rubble9" type="CollisionShape2D" parent="Walls"]
@@ -370,7 +371,7 @@ position = Vector2(-1650, -3528)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble9Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1740, -3540, -1560, -3540, -1560, -3516, -1740, -3516)
 
 [node name="Rubble10" type="CollisionShape2D" parent="Walls"]
@@ -378,7 +379,7 @@ position = Vector2(-1390, -3528)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble10Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1480, -3540, -1300, -3540, -1300, -3516, -1480, -3516)
 
 [node name="Rubble11" type="CollisionShape2D" parent="Walls"]
@@ -386,7 +387,7 @@ position = Vector2(-1110, -3528)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble11Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1200, -3540, -1020, -3540, -1020, -3516, -1200, -3516)
 
 [node name="Rubble12" type="CollisionShape2D" parent="Walls"]
@@ -394,7 +395,7 @@ position = Vector2(-850, -3528)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble12Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-940, -3540, -760, -3540, -760, -3516, -940, -3516)
 
 [node name="Rubble13" type="CollisionShape2D" parent="Walls"]
@@ -402,7 +403,7 @@ position = Vector2(-1650, -3388)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble13Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1740, -3400, -1560, -3400, -1560, -3376, -1740, -3376)
 
 [node name="Rubble14" type="CollisionShape2D" parent="Walls"]
@@ -410,7 +411,7 @@ position = Vector2(-1390, -3388)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble14Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1480, -3400, -1300, -3400, -1300, -3376, -1480, -3376)
 
 [node name="Rubble15" type="CollisionShape2D" parent="Walls"]
@@ -418,7 +419,7 @@ position = Vector2(-1110, -3388)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble15Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1200, -3400, -1020, -3400, -1020, -3376, -1200, -3376)
 
 [node name="Rubble16" type="CollisionShape2D" parent="Walls"]
@@ -426,7 +427,7 @@ position = Vector2(-850, -3388)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble16Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-940, -3400, -760, -3400, -760, -3376, -940, -3376)
 
 [node name="Rubble17" type="CollisionShape2D" parent="Walls"]
@@ -434,7 +435,7 @@ position = Vector2(-1650, -3248)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble17Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1740, -3260, -1560, -3260, -1560, -3236, -1740, -3236)
 
 [node name="Rubble18" type="CollisionShape2D" parent="Walls"]
@@ -442,7 +443,7 @@ position = Vector2(-1390, -3248)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble18Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1480, -3260, -1300, -3260, -1300, -3236, -1480, -3236)
 
 [node name="Rubble19" type="CollisionShape2D" parent="Walls"]
@@ -450,7 +451,7 @@ position = Vector2(-1110, -3248)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble19Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1200, -3260, -1020, -3260, -1020, -3236, -1200, -3236)
 
 [node name="Rubble20" type="CollisionShape2D" parent="Walls"]
@@ -458,7 +459,7 @@ position = Vector2(-850, -3248)
 shape = SubResource("Rect_180_24")
 
 [node name="Rubble20Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-940, -3260, -760, -3260, -760, -3236, -940, -3236)
 
 [node name="Rubble21" type="CollisionShape2D" parent="Walls"]
@@ -524,11 +525,23 @@ position = Vector2(-1304, -2880)
 [node name="MapRoomMutated1" parent="." instance=ExtResource("r4")]
 position = Vector2(-904, -2736)
 
+[node name="ScriptoriumPurse" parent="." instance=ExtResource("r5")]
+position = Vector2(-1760, -2720)
+item = "nobles_purse"
+
+[node name="MapRoomShard" parent="." instance=ExtResource("r5")]
+position = Vector2(-760, -2720)
+item = "shard_of_might"
+
+[node name="Estoc" parent="." instance=ExtResource("r5")]
+position = Vector2(-1768, -3880)
+item = "estoc"
+
 [node name="UpperDoor" type="Area2D" parent="."]
 position = Vector2(-582, -3280)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r5")
+script = ExtResource("r6")
 target_scene = "res://scenes/areas/castle_upper.tscn"
 target_spawn = Vector2(-520, -3280)
 label_text = "Upper floor"
@@ -537,9 +550,9 @@ label_text = "Upper floor"
 shape = SubResource("Rect_12_96")
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r7")
+script = ExtResource("r8")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r8")]
+[node name="DeathScreen" parent="." instance=ExtResource("r9")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r9")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r10")]
 player = NodePath("../Player")

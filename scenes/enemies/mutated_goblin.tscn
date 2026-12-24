@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ai/drunk_goblin.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/actor_art.gd" id="art"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 11.0
@@ -13,6 +14,7 @@ collision_layer = 4
 collision_mask = 1
 motion_mode = 1
 script = ExtResource("1")
+drops = Array[Dictionary]([{"chance": 0.15, "item": &"faded_coin"}, {"chance": 0.025, "item": &"shard_of_sacrifice"}, {"chance": 0.025, "item": &"shard_of_light"}])
 chase_speed = 100.0
 windup_time = 0.4
 lunge_time = 0.5
@@ -22,10 +24,13 @@ stagger_time = 0.2
 swings = 3
 base_color = Color(0.55, 0.3, 0.6, 1)
 reward = 25
+can_leap = true
 
 [node name="Sprite" type="Polygon2D" parent="."]
 color = Color(0.55, 0.3, 0.6, 1)
 polygon = PackedVector2Array(-11, -11, 11, -11, 11, 11, -11, 11)
+script = ExtResource("art")
+art = &"masked_orc"
 
 [node name="Tell" type="Label" parent="."]
 visible = false
@@ -58,6 +63,7 @@ collision_layer = 8
 collision_mask = 16
 script = ExtResource("4")
 damage = 3.0
+poise_damage = 5.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
 shape = SubResource("Body")

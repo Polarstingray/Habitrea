@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rusted_boots"
+display_name = "Rusted Boots"
+category = 1
+description = "Left behind by a rider who fled on foot. They squeak."
+icon_color = Color(0.62, 0.4, 0.27, 1)
+icon_points = PackedVector2Array(-6, -9, 1, -9, 1, 2, 8, 5, 8, 9, -6, 9)
+slot = 3
+defense = 0.04
+weight = 2.0
+poise = 1.0
