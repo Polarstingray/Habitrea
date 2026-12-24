@@ -319,8 +319,23 @@ func _physics_process(delta: float) -> void:
 	_since_roll = mini(_since_roll + 1, 999)
 	if not rolling:
 		velocity += _enemy_push()
+	var before_move := global_position
 	move_and_slide()
+	_footsteps(before_move)
 	_regen(delta)
+
+## E3: a footstep every STEP_PX walked or run (not rolling: the roll has its own sound).
+const STEP_PX := 26.0
+var _step_dist: float = 0.0
+
+func _footsteps(from: Vector2) -> void:
+	if rolling or dead:
+		_step_dist = 0.0
+		return
+	_step_dist += global_position.distance_to(from)
+	if _step_dist >= STEP_PX:
+		_step_dist = fmod(_step_dist, STEP_PX)
+		Sfx.play(&"step")
 
 ## Playtest 4, D2: locked on = facing the target, walking or backing up,
 ## except when sprinting (that's how you run away). Settings toggle.
@@ -518,6 +533,7 @@ func _start_roll(dir: Vector2) -> void:
 	_roll_tick = _roll_frames
 	_roll_speed = roll_distance * equip_load.roll * 60.0 / _roll_frames
 	_roll_iframes = iframes + equip_load.iframes
+	Sfx.play(&"roll")
 
 func _process_roll() -> void:
 	velocity = _roll_dir * _roll_speed
@@ -680,6 +696,8 @@ func _process_attack() -> void:
 		return  # charging: the wind-up's last tick waits for the release
 	if elapsed == f.x and _heavy_hold > 0:
 		_apply_heavy_charge()
+	if elapsed == f.x:
+		Sfx.play(&"swing_heavy" if _attack_kind == &"heavy" else &"swing_light")
 	attack_hitbox.active = in_active
 	if elapsed < f.x:
 		_lunge_step(f.x)
@@ -847,6 +865,7 @@ func _fire(charge: float) -> void:
 	# From inside the body, so an enemy or wall touching the player isn't skipped.
 	shot.position = global_position + _facing * 4.0
 	get_parent().add_child(shot, true)
+	Sfx.play(&"shot_crossbow" if weapon.reload_frames > 0 else &"shot_bow")
 	if weapon.reload_frames > 0:
 		_unloaded[weapon.id] = true
 
@@ -892,6 +911,7 @@ func _process_reload(dir: Vector2) -> void:
 	if _reload_tick == 0:
 		_unloaded.erase(weapon.id)
 		_cancel_reload()
+		Sfx.play(&"reload")
 
 ## Stop the reload in progress. The weapon stays unloaded if it was.
 func _cancel_reload() -> void:
@@ -919,6 +939,7 @@ func _try_use(id: StringName) -> bool:
 	_cancel_reload()
 	_using = def
 	_use_tick = def.use_frames
+	Sfx.play(&"use_item")
 	return true
 
 ## Item use in progress. Shape tell (not color-only): a heal shrinks the
@@ -946,6 +967,7 @@ func _apply_item(def: Resource) -> void:
 		ConsumableDef.Effect.HEAL:
 			var before := health.hp
 			health.heal(def.power)
+			Sfx.play(&"heal")
 			DamageNumber.spawn(global_position, "+%d" % roundi(health.hp - before), Color(0.5, 1.0, 0.55), true)
 			sprite.modulate = Color(1.6, 2.4, 1.6)
 			create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25)

@@ -323,7 +323,7 @@ Just noting this for now. Ideas to talk through:
   8-dir sword/bow attacks, no goblins), LPC (CC-BY-SA/GPL, 64 px, fullest set), Ninja Adventure (CC0, no goblins/orcs),
   Tiny Swords (custom license, skip). SFX: Kenney Impact Sounds / RPG Audio / Interface Sounds and artisticdude's
   Swishes (all CC0), CC0 ambient loops on OpenGameArt (dungeon, campfire, wind).
-- Decided: **0x72 DungeonTileset II at 16 px**. SFX packs not picked yet; `Sfx` autoload not built yet.
+- Decided: **0x72 DungeonTileset II at 16 px**; SFX from the Kenney packs (Impact, RPG Audio, Interface) and Swishes. No ambient loops picked yet.
 - Built: the sprite layer (`scripts/combat/actor_art.gd` on each actor's `Sprite` Polygon2D, frames in
   `data/actor_art.gd`, tint shader `assets/shaders/tell_tint.gdshader`). The square is hidden and an animated sprite is
   drawn as a child, so scale/rotation tells, the hit flash, guard tint and i-frame see-through carry over unchanged;
@@ -332,6 +332,17 @@ Just noting this for now. Ideas to talk through:
   ghosts copy the current frame. Player = knight, Drunk Goblin = goblin, Crossbow Goblin = goblin + bow, Mutated
   Goblin = masked orc, Mutated Orc = orc warrior x1.5, Fallen Orc King = ogre x1.5. Hitboxes unchanged. The training
   dummy, projectiles and pickups stay polygons. Credits in `assets/CREDITS.md`. Test: `tools/test_actor_art.gd`.
+- Built: the `Sfx` autoload (`autoload/sfx.gd`; sounds and their volume/pitch in `data/sfx_sounds.gd`, 30 named
+  sounds, 75 files). `Sfx.play(&"name")`, or with a position for enemies and the world (panned, fades with distance).
+  Random variant (never the same twice running), pitch jitter, the same sound twice within 30 ms dropped. Hooked up:
+  `Feel.impact` plays hit / heavy hit / crit / hurt / armored hurt / block / parry / player death; player light and
+  heavy swings, bow and crossbow shots, reload, roll, footsteps (every 26 px), item use, heal; enemy attacks whoosh
+  when their hitbox comes on, crossbow goblin shots, enemy deaths; doors, unlocking, the portcullis winch, the ambush
+  lever, pickups, reclaiming currency, resting; dialogue open/page/close. Volume option (Off/25/50/75/100%) in the T menu's Game tab (`Settings.sfx_volume`).
+  Test: `tools/test_sfx.gd`. Swishes: the shortest 4 are the light swings, the longest 5 heavy, the middle 4 enemies.
+- After listening (2026-12-24): menu sounds removed (opening/closing, button clicks, level-up confirm were annoying);
+  taking damage changed from the soft thud to a deep punch (also for death). Swings were tried as Kenney knife slices,
+  then put back to the Swishes. The rest is fine as a placeholder.
 
 **E4.** Decided: Endurance also speeds up stamina recovery (Stamina already sets capacity). Built: the stamina regen
 multiplier gains +3% per Endurance point to 15, +1.5% after (x1.27 at 10, x1.42 at 15); menus list both effects.

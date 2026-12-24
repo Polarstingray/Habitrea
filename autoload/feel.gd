@@ -32,6 +32,7 @@ func _ready() -> void:
 ## Fire a named preset (see PRESETS).
 func impact(kind: StringName) -> void:
 	var p: Array = PRESETS[kind]
+	Sfx.impact(kind)  # E3: the matching sound (autoload/sfx.gd)
 	hitstop(p[0])
 	shake(p[1], p[2])
 

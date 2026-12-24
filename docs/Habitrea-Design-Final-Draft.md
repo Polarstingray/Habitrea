@@ -396,7 +396,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 - **Music approach:** adaptive layers that build in combat / ambient and sparse, building tension — fully composed per-area
 - **SFX priority order:** combat feedback (hits, dodges, stamina) first, then ambience, then UI
-- **Audio cues as gameplay info:** tune on playtesting
+- **Audio cues as gameplay info:** tune on playtesting (placeholder: every enemy attack whooshes when it comes out)
 
 ## 11. Technical Requirements & Platform
 
@@ -504,6 +504,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 **Dec 24, 2026 — placeholder art (E3)**
 
 - Placeholder characters from 0x72 DungeonTileset II (CC0, 16 px) drawn over each actor; attack tells still shown by shape (scale) and a colour mix; credits in `assets/CREDITS.md`
+- Placeholder sound effects (Kenney CC0 packs + Swishes) through an `Sfx` autoload: combat first (hits, blocks, parries, swings, enemy attack whooshes), then movement and the world; menus silent; SFX volume option
 
 **Dec 20, 2026 — first conflict-resolution pass**
 

@@ -61,6 +61,7 @@ func pick_up() -> void:
 	else:
 		GameState.dropped_items.erase(drop)
 	Inventory.add(StringName(item), amount)
+	Sfx.play(&"pickup")
 	var text: String = _def.display_name if amount == 1 else "%s x%d" % [_def.display_name, amount]
 	preload("res://scripts/combat/damage_number.gd").spawn(
 		global_position, text, sprite.color, true)

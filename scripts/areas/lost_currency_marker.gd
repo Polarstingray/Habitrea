@@ -11,5 +11,6 @@ func _physics_process(_delta: float) -> void:
 		if b.is_in_group(&"player") and not b.dead \
 				and b.global_position.distance_to(global_position) <= RECLAIM_RADIUS:
 			GameState.reclaim_currency()
+			Sfx.play(&"coins")
 			queue_free()
 			return

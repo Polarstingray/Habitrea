@@ -21,6 +21,9 @@ signal hit(target: Hurtbox)
 const LOS_SPREAD := 6.0  ## side rays this far either side of the target's centre: an exposed edge still counts
 var active: bool = false:
 	set(v):
+		# E3: an enemy's attack coming out whooshes (the player's swings play their own).
+		if v and not active and owner and owner.is_in_group(&"enemies") and owner is Node2D:
+			Sfx.play(&"swing_enemy", (owner as Node2D).global_position)
 		active = v
 		set_deferred("monitoring", v)
 

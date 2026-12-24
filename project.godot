@@ -31,6 +31,7 @@ Feel="*res://autoload/feel.gd"
 InventoryMenu="*res://autoload/inventory_menu.gd"
 FragmentMenu="*res://autoload/fragment_menu.gd"
 DialogueBox="*res://autoload/dialogue_box.gd"
+Sfx="*res://autoload/sfx.gd"
 
 [display]
 

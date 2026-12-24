@@ -37,6 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		rest()
 
 func rest() -> void:
+	Sfx.play(&"rest")
 	_player.rest()
 	GameState.set_checkpoint(id, global_position + STAND_OFFSET, get_tree().current_scene.scene_file_path)
 	get_tree().call_group(&"enemies", &"reset")

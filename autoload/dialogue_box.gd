@@ -73,6 +73,7 @@ func open(speaker: String, text_pages: PackedStringArray, source: Node2D, on_don
 	_speaker.visible = speaker != ""
 	_speaker.modulate = color
 	is_open = true
+	Sfx.play(&"dialogue_open")
 	_panel.visible = true
 	_show_page()
 	return true
@@ -81,6 +82,7 @@ func close() -> void:
 	if not is_open:
 		return
 	is_open = false
+	Sfx.play(&"dialogue_close")
 	_panel.visible = false
 	_source = null
 	_on_done = Callable()
@@ -91,6 +93,7 @@ func advance() -> void:
 		return
 	if page + 1 < pages.size():
 		page += 1
+		Sfx.play(&"dialogue_page")
 		_show_page()
 		return
 	var done := _on_done

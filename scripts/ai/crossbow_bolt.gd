@@ -15,6 +15,7 @@ var shooter: Node
 func _ready() -> void:
 	add_to_group(&"bolts")
 	rotation = direction.angle()
+	Sfx.play(&"enemy_shot", global_position)
 	area_entered.connect(_on_area_entered)
 	body_entered.connect(func(_b): queue_free())
 

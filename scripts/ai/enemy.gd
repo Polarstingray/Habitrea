@@ -398,6 +398,7 @@ func _on_reset() -> void:
 
 func _die() -> void:
 	dead = true
+	Sfx.play(&"enemy_death", global_position)
 	velocity = Vector2.ZERO
 	_riposte_t = 0.0
 	_crit_mark.visible = false

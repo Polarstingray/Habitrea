@@ -35,6 +35,7 @@ var _opt_lookahead: CheckBox
 var _opt_framing: CheckBox
 var _opt_smoothing: OptionButton
 var _opt_zoom: OptionButton
+var _opt_sfx: OptionButton
 var _reset_dialog: ConfirmationDialog
 var _list: VBoxContainer
 var _empty: Label
@@ -447,6 +448,12 @@ func _build_options() -> void:
 	_opt_zoom = _make_option(Settings.ZOOM_NAMES, Settings.cam_zoom)
 	_opt_zoom.item_selected.connect(func(i): Settings.set_option("cam_zoom", i))
 	row.add_child(_opt_zoom)
+	var l3 := Label.new()
+	l3.text = "   Sound effects"
+	row.add_child(l3)
+	_opt_sfx = _make_option(Settings.SFX_VOLUME_NAMES, Settings.sfx_volume)
+	_opt_sfx.item_selected.connect(func(i): Settings.set_option("sfx_volume", i))
+	row.add_child(_opt_sfx)
 	_game_page.add_child(row)
 
 func _option_check(text: String, key: String) -> CheckBox:
@@ -464,6 +471,7 @@ func _sync_options() -> void:
 	_opt_framing.set_pressed_no_signal(Settings.cam_lock_framing)
 	_opt_smoothing.select(Settings.cam_smoothing)
 	_opt_zoom.select(Settings.cam_zoom)
+	_opt_sfx.select(Settings.sfx_volume)
 
 func _dev_button(text: String, call: Callable) -> void:
 	var b := Button.new()

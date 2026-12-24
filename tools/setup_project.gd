@@ -59,6 +59,7 @@ func _init() -> void:
 	ProjectSettings.set_setting("autoload/InventoryMenu", "*res://autoload/inventory_menu.gd")
 	ProjectSettings.set_setting("autoload/FragmentMenu", "*res://autoload/fragment_menu.gd")
 	ProjectSettings.set_setting("autoload/DialogueBox", "*res://autoload/dialogue_box.gd")
+	ProjectSettings.set_setting("autoload/Sfx", "*res://autoload/sfx.gd")
 
 	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/areas/castle_courtyard.tscn")
 	ProjectSettings.set_setting("display/window/size/viewport_width", 640)

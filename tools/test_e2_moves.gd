@@ -179,6 +179,7 @@ func kick_reactions() -> void:
 	check(g.state == g.State.STAGGER, "a kicked goblin reels")
 	check(g._timer > g.stagger_time, "longer than from a hit (%.2f s left)" % g._timer)
 	g.free()
+	await wait_idle()
 	var o := await spawn("mutated_orc", Vector2(26, 0))
 	o._set_state(o.State.HEAVY_WINDUP)
 	o._timer = 5.0
@@ -187,6 +188,7 @@ func kick_reactions() -> void:
 	check(o.health.hp < hp, "the kick lands on an orc")
 	check(o.state == o.State.HEAVY_WINDUP, "but an orc keeps winding up")
 	o.free()
+	await wait_idle()  # the orc kick's real-time hitstop can outlast kick_at: don't spawn into it
 	var c := await spawn("crossbow_goblin", Vector2(26, 0))
 	c._set_state(c.State.AIM)
 	c._timer = 5.0

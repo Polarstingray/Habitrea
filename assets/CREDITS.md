@@ -11,4 +11,11 @@ whenever an asset is imported.
 
 ## Audio
 
-None yet.
+Only the files used are copied (75). Which file plays for which event: `data/sfx_sounds.gd`.
+
+| Files | Asset | Author | License | Source |
+|---|---|---|---|---|
+| `audio/sfx/impact/` | Impact Sounds 1.0 | Kenney (www.kenney.nl) | CC0 1.0 (credit not required) | https://kenney.nl/assets/impact-sounds |
+| `audio/sfx/rpg/` | RPG Audio | Kenney (www.kenney.nl) | CC0 1.0 (credit not required) | https://kenney.nl/assets/rpg-audio |
+| `audio/sfx/ui/` | Interface Sounds 1.0 | Kenney (www.kenney.nl) | CC0 1.0 (credit not required) | https://kenney.nl/assets/interface-sounds |
+| `audio/sfx/swishes/` | Swishes Sound Pack | artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack |

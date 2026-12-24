@@ -80,6 +80,7 @@ func _finish_pull() -> void:
 	_pull_tween = null
 	_pulled = true
 	_tell.visible = false
+	Sfx.play(&"lever", global_position)
 	pulled.emit()
 
 ## The goblin was hit or killed mid-pull: the handle springs back up.

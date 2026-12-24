@@ -18,7 +18,11 @@ const SMOOTHING := [0.0, 8.0, 4.0]   ## Camera2D position_smoothing_speed; 0 = o
 const SMOOTHING_NAMES := ["Off", "Light", "Heavy"]
 const ZOOMS := [0.75, 1.0, 1.25, 1.5]
 const ZOOM_NAMES := ["0.75x (see more)", "1x", "1.25x", "1.5x"]
-const KEYS := ["lock_face_target", "cam_lookahead", "cam_lock_framing", "cam_smoothing", "cam_zoom"]
+## E3: sound effect volume, index into SFX_VOLUMES.
+var sfx_volume: int = 4
+const SFX_VOLUMES := [0.0, 0.25, 0.5, 0.75, 1.0]
+const SFX_VOLUME_NAMES := ["Off", "25%", "50%", "75%", "100%"]
+const KEYS := ["lock_face_target", "cam_lookahead", "cam_lock_framing", "cam_smoothing", "cam_zoom", "sfx_volume"]
 
 var path: String
 
@@ -29,6 +33,9 @@ func _ready() -> void:
 
 func zoom() -> float:
 	return ZOOMS[clampi(cam_zoom, 0, ZOOMS.size() - 1)]
+
+func sfx_linear() -> float:
+	return SFX_VOLUMES[clampi(sfx_volume, 0, SFX_VOLUMES.size() - 1)]
 
 func smoothing_speed() -> float:
 	return SMOOTHING[clampi(cam_smoothing, 0, SMOOTHING.size() - 1)]
