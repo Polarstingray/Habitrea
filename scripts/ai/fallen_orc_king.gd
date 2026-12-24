@@ -34,6 +34,7 @@ var _fog_cd: float = 0.0
 var _haze_timer: float = 0.0
 
 func _ready() -> void:
+	can_grab = false  # E2: the grab is the Mutated Orc's; the boss keeps his three moves
 	super._ready()
 	health.changed.connect(_on_hp_changed)
 	_sit()

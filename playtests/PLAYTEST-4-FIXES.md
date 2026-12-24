@@ -303,6 +303,19 @@ Just noting this for now. Ideas to talk through:
       `roll_attack_window` 10 ticks of a roll's end = roll attack, startup -2, +10 px step-in, x1.2. Both open the combo
       as hit 1; shots unchanged; a stagger forgets them. Exports `run_*` / `roll_*` in `weapon_def.gd`. Tests in
       `tools/test_combos.gd` (69 checks in all).
+- [x] Step 5, the rest (2026-12-24, headless-verified, untested by hand; the kick's input and the grab's escape were
+      asked and got no answer, so the recommended options were built):
+      - Charged heavy: holding heavy past the wind-up holds it up to `heavy_charge_frames` 36 ticks, damage / shove
+        lerp to `charge_damage_mult` 1.6 / `charge_knockback_mult` 1.4 (`can_charge_heavy`, off for shots).
+      - Kick: light while guarding (`kick_*` on the player): 3 stamina, 1 damage, 320 shove, 8/4/18 ticks, a
+        `guard_break` hitbox. `Enemy.on_kicked()` hook: goblins reel `kick_stun_time` 0.9 s (not mid-lunge/sweep/leap),
+        the crossbow goblin too (breaks its aim); orcs and the king just get shoved.
+      - Crossbow goblin shove (`shove_*`): within 30 px in AWARE/REPOSITION/CHARGE/AIM, 0.3 s brace, 26 px burst, 2 dmg,
+        300 push, 20-frame stagger, 15 poise, parryable, 2 s cooldown, never from RECOVER.
+      - Orc grab (`grab_*`, `can_grab`, off for the king): `grab_chance` 0.35 of close moves, 0.5 s wind-up, 0.15 s
+        reach (34 px, 60° cone), unblockable, i-frames slip it; held 1 s then thrown (10 dmg, poise can't hold it);
+        whiff = 0.9 s open. The player's `grab()` / `release_grab()`; dying, reset or the orc's death lets go.
+      - Test: `tools/test_e2_moves.gd` (42 checks). The balance sim doesn't model these.
 
 **E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
 (humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.

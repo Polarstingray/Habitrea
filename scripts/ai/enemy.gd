@@ -75,6 +75,7 @@ func _ready() -> void:
 	health.died.connect(_die)
 	hurtbox.hit_taken.connect(_flash_hit)
 	hurtbox.hit_taken.connect(_knock_back)
+	hurtbox.hit_taken.connect(_check_kick)
 	_dev_label = Label.new()
 	_dev_label.add_theme_font_size_override("font_size", 8)
 	_dev_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.6))
@@ -163,6 +164,17 @@ func _knock_back(amount: float, source: Node) -> void:
 		return
 	_knock_vel = away.normalized() * kb * knockback_mult / maxf(push_mass, 0.01)
 	_knock_t = KNOCK_TIME
+
+## Playtest 4, E2: the player's kick (a guard-break hit) lands. After the
+## hit's own damage reaction, so a subclass can lengthen its stagger.
+func _check_kick(_amount: float, _source: Node) -> void:
+	var hb = hurtbox.last_hitbox
+	if not dead and hb != null and hb.get("guard_break") == true:
+		on_kicked()
+
+## Kicked. Default: only the shove (orcs, the king). Goblins reel.
+func on_kicked() -> void:
+	pass
 
 ## Text for the dev-mode label above the enemy. Override to add state info.
 func _debug_text() -> String:

@@ -32,6 +32,7 @@ enum State { IDLE, AWARE, WINDUP, LUNGE, RECOVER, STAGGER, GO_LEVER, PULLING, SW
 @export var swings: int = 1                ## hits per lunge (>1 = multi-hit, e.g. Mutated Goblin)
 @export var base_color: Color = Color(0.4, 0.7, 0.3)
 @export var parry_stun_time: float = 1.0  ## opened up after being parried
+@export var kick_stun_time: float = 0.9   ## E2: a kick staggers this long (a hit: stagger_time)
 @export var lever_run_mult: float = 0.85  ## speed toward the ambush lever, x chase_speed (~72 px/s, the old 1.2 x 60)
 @export var lever_reach: float = 14.0     ## pulls once this close to the lever
 @export_group("Follow-up sweep")
@@ -348,6 +349,13 @@ func _build_leap_mark() -> void:
 func on_parried() -> void:
 	_set_state(State.STAGGER)
 	_timer = parry_stun_time
+
+## E2: a kick in a wind-up (or while idle, chasing, recovering) reels it for
+## longer than a hit. Committed attacks shrug it off like any hit.
+func on_kicked() -> void:
+	if state not in [State.LUNGE, State.SWEEP, State.LEAP, State.LAND]:
+		_set_state(State.STAGGER)
+		_timer = kick_stun_time
 
 ## Committed attacks (lunge, sweep, leap, landing) don't stop for hits; wind-ups do.
 func _on_damaged(_hp: float, _max: float) -> void:

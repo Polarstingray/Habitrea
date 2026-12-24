@@ -8,8 +8,13 @@ extends "res://scripts/ai/enemy.gd"
 ## it REPOSITIONs to a spot 120-210 px from the player that can see them, and
 ## a lost line during CHARGE/AIM cancels the shot. Cornered (backing away gets
 ## it nowhere for `stuck_time`), it shoots anyway (C3).
+## Playtest 4, E2: a player who gets right up close (within shove_range,
+## while it's backing off, repositioning or lining up a shot) is shoved away:
+## a short "!" brace, then a burst around it that knocks them back and
+## staggers. Parryable. Not out of its post-shot RECOVER (the punish window).
+## A kick (guard break) knocks it out of its aim and reels it longer.
 
-enum State { IDLE, AWARE, CHARGE, AIM, RECOVER, STAGGER, REPOSITION }
+enum State { IDLE, AWARE, CHARGE, AIM, RECOVER, STAGGER, REPOSITION, SHOVE_WINDUP, SHOVE }
 
 const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 
@@ -47,6 +52,20 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 @export_range(0.0, 1.0) var direct_shot_chance: float = 0.33
 const PLAYER_RADIUS := 10.0
 @export var bolt_speed: float = 520.0      ## px/s. Playtest 4: 260 -> 520, the player's light crossbow shot
+@export_group("Shove")
+@export var shove_range: float = 30.0      ## centre to centre: bodies about touching
+@export var shove_windup: float = 0.3
+@export var shove_time: float = 0.1
+@export var shove_radius: float = 26.0
+@export var shove_damage: float = 2.0
+@export var shove_knockback: float = 300.0
+@export var shove_stagger_frames: int = 20
+@export var shove_poise: float = 15.0
+@export var shove_cooldown: float = 2.0
+@export var shove_recover: float = 0.4     ## then back to keeping its distance
+@export var parry_stun_time: float = 1.0
+@export var kick_stun_time: float = 0.9
+@export_group("")
 
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
@@ -63,8 +82,11 @@ var _spot_t: float = 0.0          ## re-pick the spot when this runs out
 var _vel_avg: Vector2 = Vector2.ZERO  ## the player's smoothed velocity
 var _direct_shot: bool = false    ## this shot aims at the player, not ahead
 var rng := RandomNumberGenerator.new()
+var _shove_cd: float = 0.0
+var hitbox: Hitbox  ## the shove's burst, built in _ready (the scene has none)
 
 func _ready() -> void:
+	_build_shove_hitbox()  # before super: its first _set_state switches it off
 	super._ready()
 	health.changed.connect(_on_damaged)
 	rng.randomize()
@@ -89,6 +111,10 @@ func _think(delta: float, to_player: Vector2) -> void:
 	_vel_avg = _vel_avg.lerp(v, 1.0 - exp(-delta / maxf(vel_smoothing, 0.001)))
 	if state != State.AWARE:
 		_backing = false
+	_shove_cd -= delta
+	if dist < shove_range and _shove_cd <= 0.0 and state in [State.AWARE, State.REPOSITION, State.CHARGE, State.AIM]:
+		_set_state(State.SHOVE_WINDUP)
+		return
 	match state:
 		State.IDLE:
 			if _can_notice(dist, sight_range):
@@ -150,6 +176,13 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
+		State.SHOVE_WINDUP:
+			if _timer <= 0.0:
+				_set_state(State.SHOVE)
+		State.SHOVE:
+			if _timer <= 0.0:
+				_set_state(State.RECOVER)
+				_timer = shove_recover
 
 ## Turn the aim line toward this shot's target, at most turn_rate.
 func _turn_aim(to_player: Vector2, delta: float) -> void:
@@ -226,6 +259,7 @@ func _wide_clear(from: Vector2, to: Vector2) -> bool:
 
 func _set_state(s: State) -> void:
 	state = s
+	hitbox.active = false
 	tell.visible = false
 	aim_line.visible = false
 	sprite.scale = Vector2.ONE
@@ -248,6 +282,47 @@ func _set_state(s: State) -> void:
 		State.REPOSITION:
 			_spot_t = 0.0
 			_has_spot = false
+		State.SHOVE_WINDUP:
+			_timer = shove_windup
+			_shove_cd = shove_cooldown
+			tell.visible = true                    # "!" tell
+			sprite.scale = Vector2(0.85, 1.2)      # braces, crossbow pulled in
+			sprite.color = Color(1.0, 0.9, 0.2)    # yellow = wind-up
+		State.SHOVE:
+			_timer = shove_time
+			sprite.scale = Vector2(1.3, 0.85)
+			sprite.color = Color(1.0, 0.25, 0.2)   # red = damaging
+			hitbox.active = true
+
+## The shove: a circle around the body, layers like every enemy hitbox.
+func _build_shove_hitbox() -> void:
+	hitbox = Hitbox.new()
+	hitbox.name = "ShoveHitbox"
+	hitbox.collision_layer = 8
+	hitbox.collision_mask = 16
+	hitbox.damage = shove_damage
+	hitbox.knockback = shove_knockback
+	hitbox.stagger_frames = shove_stagger_frames
+	hitbox.poise_damage = shove_poise
+	hitbox.parryable = true
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = shove_radius
+	shape.shape = circle
+	hitbox.add_child(shape)
+	add_child(hitbox)
+	hitbox.owner = self  # the hitbox skips its owner's own hurtbox
+	hitbox.hit.connect(func(_t): hitbox.active = false)  # one hit per shove
+
+## Parried shove: wide open, like the goblins.
+func on_parried() -> void:
+	_set_state(State.STAGGER)
+	_timer = parry_stun_time
+
+## E2: a kick breaks its aim (or brace) and reels it longer than a hit.
+func on_kicked() -> void:
+	_set_state(State.STAGGER)
+	_timer = kick_stun_time
 
 ## The aim line: thin while tracking, thick and red once locked. Playtest 4:
 ## shown only in dev mode (F3); the player reads the "!" and the goblin's
@@ -272,9 +347,11 @@ func _on_damaged(_hp: float, _max: float) -> void:
 		_set_state(State.STAGGER)  # getting hit interrupts charge/aim
 
 func _on_death() -> void:
+	hitbox.active = false
 	tell.visible = false
 	aim_line.visible = false
 
 func _on_reset() -> void:
+	_shove_cd = 0.0
 	get_tree().call_group(&"bolts", &"queue_free")
 	_set_state(State.IDLE)

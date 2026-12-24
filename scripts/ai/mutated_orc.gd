@@ -13,8 +13,13 @@ extends "res://scripts/ai/enemy.gd"
 ## Heavy enemy: hits never stagger it (only a parried slam does), so the
 ## punish windows are the way in. No class_name, so headless runs can load it.
 ## The design doc lists a 3s wind-up; these wind-ups are shorter starting points.
+##  - close  -> GRAB (playtest 4, E2; `grab_chance` of close moves): arms
+##              spread wide ("!"), then a short reach. Can't be blocked or
+##              parried: roll through it or step out of reach. Caught = held
+##              `grab_hold`, then thrown for big damage (always staggers).
+##              A miss leaves it open (grab_whiff_recover).
 
-enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, STEAM, STAMPEDE, RECOVER, STAGGER }
+enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, STEAM, STAMPEDE, RECOVER, STAGGER, GRAB_WINDUP, GRAB, GRAB_HOLD }
 
 @export var sight_range: float = 260.0
 @export var chase_speed: float = 60.0
@@ -61,6 +66,19 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 ## Anti-bait: a stampede that ends with the player in slam range goes
 ## straight into a quick slam (this wind-up) instead of the punish window.
 @export var followup_windup: float = 0.45
+@export_group("Grab")
+@export var can_grab: bool = true
+@export_range(0.0, 1.0) var grab_chance: float = 0.35  ## of close-range moves, when allowed
+@export var grab_windup: float = 0.5
+@export var grab_time: float = 0.15        ## the reach: catches during this window
+@export var grab_reach: float = 34.0       ## centre to centre
+@export var grab_cone_deg: float = 60.0    ## half-angle in front
+@export var grab_step: float = 90.0        ## px/s forward during the reach
+@export var grab_hold: float = 1.0
+@export var grab_damage: float = 10.0
+@export var grab_knockback: float = 300.0
+@export var grab_stagger_frames: int = 36
+@export var grab_whiff_recover: float = 0.9
 @export_group("")
 
 @onready var hitbox: Hitbox = $Hitbox
@@ -76,6 +94,7 @@ var _puff_timer: float = 0.0
 var _last_move: StringName = &""  ## heavy / combo / stampede
 var _repeats: int = 0             ## how many times in a row _last_move ran
 var _lunge_from: Vector2          ## where the current lunge started
+var _holding: bool = false        ## the player is in our grab
 
 func _ready() -> void:
 	super._ready()
@@ -92,6 +111,7 @@ func _debug_text() -> String:
 	return "%s [%s]" % [name, State.keys()[state]]
 
 func _on_player_dead() -> void:
+	_release_player()
 	if state != State.IDLE:
 		_set_state(State.IDLE)
 
@@ -110,7 +130,11 @@ func _think(delta: float, to_player: Vector2) -> void:
 				velocity = chase_velocity(chase_speed)  # no attacking into walls
 			elif dist < heavy_range:
 				# Heavy and combo are both valid this close: alternate after two repeats.
-				if _allowed(&"heavy") or not _clear_path_to(_player.global_position, lunge_stop_distance):
+				if can_grab and _allowed(&"grab") and randf() < grab_chance:
+					_note_move(&"grab")
+					_dir = dir
+					_set_state(State.GRAB_WINDUP)
+				elif _allowed(&"heavy") or not _clear_path_to(_player.global_position, lunge_stop_distance):
 					_start_heavy(dir)
 				else:
 					_start_combo(dir, dist)
@@ -181,6 +205,44 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
+		State.GRAB_WINDUP:
+			if _timer > grab_windup * 0.3:
+				_dir = dir  # tracks, then commits
+			if _timer <= 0.0:
+				_set_state(State.GRAB)
+		State.GRAB:
+			velocity = _dir * grab_step
+			if _in_grab_reach(to_player) and _player.grab(self, ceili((grab_hold + 0.5) * 60.0)):
+				_set_state(State.GRAB_HOLD)
+			elif _timer <= 0.0:
+				_set_state(State.RECOVER, grab_whiff_recover)
+		State.GRAB_HOLD:
+			_player.global_position = global_position + _dir * (_body_radius + 12.0)
+			if _timer <= 0.0:
+				_throw()
+				_set_state(State.RECOVER, heavy_recover)
+
+## The player is in front of us, close enough, and not in a roll's i-frames
+## (the player checks those too).
+func _in_grab_reach(to_player: Vector2) -> bool:
+	var reach := grab_reach * (float(get(&"reach_mult")) if get(&"reach_mult") != null else 1.0)
+	return to_player.length() <= reach and absf(_dir.angle_to(to_player)) <= deg_to_rad(grab_cone_deg)
+
+## Let go and hit: the hitbox carries the throw's stagger and shove, poise
+## can't hold it, guard was dropped by the grab, and it can't be parried.
+func _throw() -> void:
+	_release_player()
+	hitbox.damage = grab_damage
+	hitbox.poise_damage = 999.0
+	hitbox.parryable = false
+	hitbox.stagger_frames = grab_stagger_frames
+	hitbox.knockback = grab_knockback
+	_player.hurtbox.take_hit(grab_damage, self, false, hitbox)
+
+func _release_player() -> void:
+	if _holding and is_instance_valid(_player) and _player.get(&"_grab_by") == self:
+		_player.release_grab()
+	_holding = false
 
 func _start_heavy(dir: Vector2, windup: float = 0.0) -> void:
 	_note_move(&"heavy")
@@ -209,6 +271,8 @@ func _aim(dir: Vector2, dist: float) -> void:
 	_lunge_speed = clampf(dist - lunge_stop_distance, 24.0, max_lunge_distance) / lunge_time
 
 func _set_state(s: State, time: float = 0.0) -> void:
+	if s != State.GRAB_HOLD:
+		_release_player()  # dying, reset or anything else lets go
 	state = s
 	hitbox.active = false
 	tell.visible = false
@@ -258,6 +322,20 @@ func _set_state(s: State, time: float = 0.0) -> void:
 		State.STAGGER:
 			_timer = time
 			sprite.color = Color.WHITE
+		State.GRAB_WINDUP:
+			_timer = grab_windup
+			_show_tell("!")
+			sprite.scale = Vector2(1.5, 0.8)       # arms spread wide
+			sprite.color = Color(1.0, 0.9, 0.2)
+		State.GRAB:
+			_timer = grab_time
+			sprite.scale = Vector2(1.3, 0.9)
+			sprite.color = Color(1.0, 0.25, 0.2)
+		State.GRAB_HOLD:
+			_timer = grab_hold
+			_holding = true
+			sprite.scale = Vector2(1.15, 1.15)     # squeezing
+			sprite.color = Color(1.0, 0.25, 0.2)
 
 func _show_tell(text: String) -> void:
 	tell.text = text
@@ -296,6 +374,7 @@ func on_parried() -> void:
 	_set_state(State.STAGGER, parry_stun_time)
 
 func _on_death() -> void:
+	_release_player()
 	hitbox.active = false
 	tell.visible = false
 

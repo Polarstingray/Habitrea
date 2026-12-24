@@ -37,6 +37,12 @@ const DEFAULT_CRIT := 2.0
 ## the stab). Stops at walls and at an enemy's body.
 @export var light_lunge: float = 0.0
 @export var heavy_lunge: float = 0.0
+@export_group("Charged heavy")
+## Playtest 4, E2: hold heavy past its wind-up to charge it, up to the
+## player's heavy_charge_frames; damage and shove grow to these at full.
+@export var can_charge_heavy: bool = true
+@export var charge_damage_mult: float = 1.6
+@export var charge_knockback_mult: float = 1.4
 @export_group("Light combo")
 ## Playtest 4, E2 step 3: light presses from a light hit's first active frame
 ## on chain into the next hit, up to combo_hits (1 = no combo). A queued hit
@@ -105,6 +111,8 @@ func stat_lines() -> PackedStringArray:
 			line += ", finisher x%s" % _n(finisher_damage_mult)
 		lines.append(line)
 	lines.append("Run / roll attack x%s / x%s" % [_n(run_damage_mult), _n(roll_damage_mult)])
+	if can_charge_heavy:
+		lines.append("Charged heavy up to x%s" % _n(charge_damage_mult))
 	lines.append_array(_shared_lines())
 	return lines
 

@@ -183,6 +183,24 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
   2 ticks quicker, a 10 px step-in (on top of the Estoc's own), x1.2 damage.
 - Both are hit 1 of the light combo: hit 2 and the finisher follow as usual. Heavies and shots are unchanged.
 
+**Charged heavy and kick (playtest 4, E2)**
+
+- Charged heavy (melee weapons): still holding heavy when its wind-up ends holds the swing there, charging, for up to
+  0.6 s (the player keeps swelling, a flash at full). Releasing swings. Damage and shove grow to x1.6 / x1.4 at full
+  charge. A normal click is unchanged.
+- Kick: light while guarding. Drops the guard, 3 stamina, 1 damage, a big shove (320 px/s), 8 startup / 4 active / 18
+  recovery, a short narrow arc. It's a guard break: goblins reel for 0.9 s (a hit: 0.35 s) unless they're mid-lunge,
+  and a crossbow goblin loses its aim; orcs and the king are only shoved. Shield enemies will use the same hook.
+
+**Enemy additions (playtest 4, E2)**
+
+- Crossbow Goblin, point-blank shove: a player within 30 px while it backs off, repositions or lines up a shot gets a
+  0.3 s brace ("!", yellow), then a burst around it (26 px): 2 damage, a 300 px/s shove, a stagger, 15 poise. Parryable
+  (1 s open). 2 s cooldown; never out of its post-shot recovery.
+- Mutated Orc, grab: 35% of its close-range moves. Arms spread wide ("!", yellow) for 0.5 s, then a short reach (34 px,
+  in front). Can't be blocked or parried: roll through it or step out of reach. Caught: held 1 s, then thrown for 10
+  damage, always staggering. A miss leaves it open for 0.9 s. The Fallen Orc King doesn't grab.
+
 **Lock-on and movement (playtest 4)**
 
 - Locked on = facing the target in every case except sprinting: walking or backing up keeps you facing it, sprinting

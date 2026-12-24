@@ -22,6 +22,7 @@ func _init() -> void:
 	super()
 	can_block = false
 	combo_hits = 1
+	can_charge_heavy = false  # shots charge their own way
 
 func is_ranged() -> bool:
 	return true

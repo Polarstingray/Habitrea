@@ -16,6 +16,8 @@ signal hit(target: Hurtbox)
 ## Only hit a target the owner can see past world walls (layer 1). The player's
 ## swings use it (playtest 4: hitting the armory orc from behind a weapon rack).
 @export var needs_line_of_sight: bool = false
+## Playtest 4, E2: the player's kick. Enemies react in on_kicked().
+@export var guard_break: bool = false
 const LOS_SPREAD := 6.0  ## side rays this far either side of the target's centre: an exposed edge still counts
 var active: bool = false:
 	set(v):

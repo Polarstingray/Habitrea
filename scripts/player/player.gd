@@ -103,6 +103,29 @@ var _attack_variant: StringName = &""
 @export var run_attack_grace: int = 4    ## ticks after a sprint stops that a light press still runs
 @export var roll_attack_window: int = 10  ## ticks after a roll ends that a light press is a roll attack
 var _since_sprint: int = 999  ## ticks since the last sprinting tick
+## E2: holding heavy past its wind-up charges it (melee weapons with
+## can_charge_heavy): up to heavy_charge_frames more ticks, damage and shove
+## growing to the weapon's charge multipliers. -1 = not holding.
+@export var heavy_charge_frames: int = 36
+var _heavy_hold: int = -1
+## E2: kick (light while guarding). Low damage, a big shove, and a guard
+## break: goblins reel for a long time and a crossbow goblin loses its aim;
+## orcs and the king only get shoved.
+@export_group("Kick")
+@export var kick_cost: float = 3.0
+@export var kick_damage: float = 1.0
+@export var kick_knockback: float = 320.0
+@export var kick_startup: int = 8
+@export var kick_active: int = 4
+@export var kick_recovery: int = 18
+@export var kick_reach: float = 18.0      ## + 10 px tip, like a light swing
+@export var kick_arc_deg: float = 35.0
+@export_group("")
+## E2: held by an orc's grab (it moves us and throws us); nothing else runs.
+var _grab_by: Node2D = null
+var _grab_tick: int = 0
+var grabbed: bool:
+	get: return _grab_by != null
 var _since_roll: int = 999    ## ticks since the last roll ended
 var _combo_next: StringName = &""
 var _swing: Line2D                  ## arc drawn during active frames
@@ -202,6 +225,9 @@ func _physics_process(delta: float) -> void:
 	if delta == 0.0:
 		_record_buffer()  # but don't eat presses made during the freeze
 		return
+	if grabbed:
+		_process_grabbed()
+		return
 	if _stagger_tick > 0:
 		_drop_guard()
 		# Playtest 3: a roll released in the stagger's last buffer_frames
@@ -269,6 +295,10 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"heavy")
+			elif blocking and _wants("attack_light") and stamina >= kick_cost:
+				_drop_guard()
+				_clear_buffer()
+				_start_attack(&"kick")
 			elif _wants("debug_smite"):  # TESTING ONLY
 				_drop_guard()
 				_clear_buffer()
@@ -552,14 +582,17 @@ func _start_attack(kind: StringName, combo_step: int = 0, variant: StringName = 
 	_combo_next = &""
 	var heavy := kind == &"heavy"
 	var debug := kind == &"debug"  # TESTING ONLY: light swing, free, debug_damage
+	var kick := kind == &"kick"
+	_heavy_hold = -1
 	if not debug:
-		_spend(weapon.heavy_cost if heavy else _light_cost(_attack_variant))
+		_spend(kick_cost if kick else (weapon.heavy_cost if heavy else _light_cost(_attack_variant)))
 	_attack_tick = _attack_total()
 	if _is_shot():
 		_charge_tick = 0 if heavy else -1
 		return
-	attack_hitbox.damage = debug_damage if debug else Stats.weapon_damage(weapon, heavy)
-	attack_hitbox.knockback = weapon.heavy_knockback if heavy else weapon.light_knockback  # shoves the enemy (E2)
+	attack_hitbox.damage = debug_damage if debug else (kick_damage if kick else Stats.weapon_damage(weapon, heavy))
+	attack_hitbox.knockback = kick_knockback if kick else (weapon.heavy_knockback if heavy else weapon.light_knockback)  # shoves the enemy (E2)
+	attack_hitbox.guard_break = kick
 	if _is_finisher():
 		attack_hitbox.damage *= weapon.finisher_damage_mult
 		attack_hitbox.knockback *= weapon.finisher_knockback_mult
@@ -578,6 +611,8 @@ func _start_attack(kind: StringName, combo_step: int = 0, variant: StringName = 
 	(_attack_shape.shape as ConvexPolygonShape2D).points = outline
 
 func _is_thrust() -> bool:
+	if _attack_kind == &"kick":
+		return false
 	return weapon.hitbox_shape == WeaponDef.HitboxShape.THRUST
 
 ## What the swing draws, and the hitbox's outer edge.
@@ -592,6 +627,8 @@ func _is_finisher() -> bool:
 func _swing_reach(heavy: bool) -> float:
 	if heavy:
 		return weapon.heavy_reach + 10.0 * weapon.heavy_size
+	if _attack_kind == &"kick":
+		return kick_reach + 10.0
 	return weapon.light_reach + 10.0 + (weapon.finisher_reach_bonus if _is_finisher() else 0.0)
 
 ## A blade outline along +x, from the player's centre to a point at full reach.
@@ -604,13 +641,15 @@ func _thrust_points(heavy: bool) -> PackedVector2Array:
 ## the hitbox wedge and the drawn arc so they always match.
 func _arc_points(heavy: bool) -> PackedVector2Array:
 	var r := _swing_reach(heavy)
-	var half := deg_to_rad(weapon.heavy_arc_deg if heavy else (weapon.finisher_arc_deg if _is_finisher() else weapon.light_arc_deg))
+	var half := deg_to_rad(weapon.heavy_arc_deg if heavy else (kick_arc_deg if _attack_kind == &"kick" else (weapon.finisher_arc_deg if _is_finisher() else weapon.light_arc_deg)))
 	var pts := PackedVector2Array()
 	for i in 9:
 		pts.append(Vector2.from_angle(-half + 2.0 * half * i / 8.0) * r)
 	return pts
 
 func _attack_frames() -> Vector3i:  ## startup, active, recovery
+	if _attack_kind == &"kick":
+		return Vector3i(kick_startup, kick_active, kick_recovery)
 	if _attack_kind == &"heavy":
 		return Vector3i(weapon.heavy_startup, weapon.heavy_active, weapon.heavy_recovery)
 	if _is_finisher():
@@ -633,6 +672,10 @@ func _process_attack() -> void:
 	var in_active := elapsed >= f.x and elapsed < f.x + f.y
 	if elapsed < f.x and _attack_variant != &"run":
 		_track_lock_target()
+	if elapsed == f.x - 1 and _holds_heavy_charge():
+		return  # charging: the wind-up's last tick waits for the release
+	if elapsed == f.x and _heavy_hold > 0:
+		_apply_heavy_charge()
 	attack_hitbox.active = in_active
 	if elapsed < f.x:
 		_lunge_step(f.x)
@@ -660,6 +703,28 @@ func _process_attack() -> void:
 		_end_attack()
 		if next == &"heavy" and stamina >= weapon.heavy_cost:
 			_start_attack(&"heavy")
+
+## E2: still holding heavy at the end of its wind-up: hold there, charging,
+## until the release or heavy_charge_frames. True while it holds.
+func _holds_heavy_charge() -> bool:
+	if _attack_kind != &"heavy" or not weapon.can_charge_heavy or _input_dropped():
+		return false
+	if _heavy_hold >= heavy_charge_frames or not Input.is_action_pressed("attack_heavy"):
+		return false
+	_heavy_hold = maxi(_heavy_hold, 0) + 1
+	var c := float(_heavy_hold) / heavy_charge_frames
+	# Keeps swelling past the normal wind-up, with a pulse that quickens.
+	sprite.scale = Vector2.ONE * (1.2 + 0.12 * c + 0.03 * sin(_heavy_hold * (0.3 + 0.5 * c)))
+	if _heavy_hold == heavy_charge_frames:
+		sprite.modulate = Color(2.2, 2.0, 1.4)  # fully charged: a bright flash
+		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	return true
+
+## The charge's damage and shove, on the first active frame.
+func _apply_heavy_charge() -> void:
+	var c := float(_heavy_hold) / heavy_charge_frames
+	attack_hitbox.damage = Stats.weapon_damage(weapon, true) * lerpf(1.0, weapon.charge_damage_mult, c)
+	attack_hitbox.knockback = weapon.heavy_knockback * lerpf(1.0, weapon.charge_knockback_mult, c)
 
 ## E2 step 3: during a light hit, from its first active frame, a light press
 ## queues the next hit of the chain and a heavy press a heavy once it
@@ -889,6 +954,42 @@ func _apply_item(def: Resource) -> void:
 			DamageNumber.spawn(global_position, "+%d currency" % roundi(def.power), def.icon_color, true)
 
 ## Ends an item use (finished, or cut short by a hit).
+## E2: an orc's grab caught us (it checks our i-frames first). Everything
+## stops; the orc holds us in place and throws us (release_grab + a hit).
+## False if we can't be grabbed right now.
+func grab(by: Node2D, max_ticks: int) -> bool:
+	if dead or grabbed or not hurtbox.monitorable:
+		return false
+	_grab_by = by
+	_grab_tick = max_ticks
+	_drop_guard()
+	_clear_buffer()
+	_end_attack()
+	_cancel_reload()
+	_end_use()
+	_roll_tick = 0
+	_stagger_tick = 0
+	sprite.modulate.a = 1.0
+	sprinting = false
+	return true
+
+func release_grab() -> void:
+	_grab_by = null
+	_grab_tick = 0
+	sprite.scale = Vector2.ONE
+
+## Held: no input, no movement of our own (the orc places us). Lets go by
+## itself if the orc is gone or holds past its time.
+func _process_grabbed() -> void:
+	_drop_guard()
+	_clear_buffer()
+	velocity = Vector2.ZERO
+	sprite.scale = Vector2(0.85, 1.15)
+	_grab_tick -= 1
+	if _grab_tick <= 0 or not is_instance_valid(_grab_by) or _grab_by.get("dead"):
+		release_grab()
+	_regen(get_physics_process_delta_time())
+
 func _end_use() -> void:
 	_use_tick = 0
 	_using = null
@@ -912,6 +1013,8 @@ func _end_attack() -> void:
 	_combo_step = 0
 	_combo_next = &""
 	_attack_variant = &""
+	_heavy_hold = -1
+	attack_hitbox.guard_break = false
 	_charge_tick = -1
 	_aim_line.visible = false
 	attack_hitbox.active = false
@@ -1033,6 +1136,7 @@ func _on_died() -> void:
 	velocity = Vector2.ZERO
 	_roll_tick = 0
 	_since_roll = 999  # no roll or running attack out of a stagger / respawn
+	release_grab()
 	_since_sprint = 999
 	_end_attack()
 	_cancel_reload()
@@ -1047,6 +1151,7 @@ func respawn(pos: Vector2) -> void:
 	global_position = pos
 	dead = false
 	_stagger_tick = 0
+	release_grab()
 	_end_use()
 	_reset_ranged()
 	_drop_guard()
