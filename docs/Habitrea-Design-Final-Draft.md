@@ -505,6 +505,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 - Placeholder characters from 0x72 DungeonTileset II (CC0, 16 px) drawn over each actor; attack tells still shown by shape (scale) and a colour mix; credits in `assets/CREDITS.md`
 - Placeholder sound effects (Kenney CC0 packs + Swishes) through an `Sfx` autoload: combat first (hits, blocks, parries, swings, enemy attack whooshes), then movement and the world; menus silent; SFX volume option
+- Placeholder ambience per area (CC0, OpenGameArt) through an `Ambience` autoload: daytime wind outside, gusts on the ramparts, a near-silent dungeon hum indoors with a fireplace in the library, the full dungeon bed in the undercroft, a cavern bed in the boss arena; Ambience volume option
 
 **Dec 20, 2026 — first conflict-resolution pass**
 

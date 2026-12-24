@@ -22,7 +22,9 @@ const ZOOM_NAMES := ["0.75x (see more)", "1x", "1.25x", "1.5x"]
 var sfx_volume: int = 4
 const SFX_VOLUMES := [0.0, 0.25, 0.5, 0.75, 1.0]
 const SFX_VOLUME_NAMES := ["Off", "25%", "50%", "75%", "100%"]
-const KEYS := ["lock_face_target", "cam_lookahead", "cam_lock_framing", "cam_smoothing", "cam_zoom", "sfx_volume"]
+## E3: ambient loop volume, same steps as sound effects.
+var ambience_volume: int = 4
+const KEYS := ["lock_face_target", "cam_lookahead", "cam_lock_framing", "cam_smoothing", "cam_zoom", "sfx_volume", "ambience_volume"]
 
 var path: String
 
@@ -36,6 +38,9 @@ func zoom() -> float:
 
 func sfx_linear() -> float:
 	return SFX_VOLUMES[clampi(sfx_volume, 0, SFX_VOLUMES.size() - 1)]
+
+func ambience_linear() -> float:
+	return SFX_VOLUMES[clampi(ambience_volume, 0, SFX_VOLUMES.size() - 1)]
 
 func smoothing_speed() -> float:
 	return SMOOTHING[clampi(cam_smoothing, 0, SMOOTHING.size() - 1)]

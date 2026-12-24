@@ -107,7 +107,7 @@ func _run() -> void:
 		"defaults: lock-on facing, look-ahead, lock-on framing, light smoothing, 1x")
 	fresh.free()
 	for k in settings.KEYS:  # the tests below start from the old camera (all off)
-		settings.set(k, {"lock_face_target": true, "cam_lookahead": false, "cam_lock_framing": false, "cam_smoothing": 0, "cam_zoom": 1, "sfx_volume": 4}[k])
+		settings.set(k, {"lock_face_target": true, "cam_lookahead": false, "cam_lock_framing": false, "cam_smoothing": 0, "cam_zoom": 1, "sfx_volume": 4, "ambience_volume": 4}[k])
 
 	await _poise()
 	await _lock_facing()

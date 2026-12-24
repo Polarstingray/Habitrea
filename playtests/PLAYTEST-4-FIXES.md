@@ -323,7 +323,7 @@ Just noting this for now. Ideas to talk through:
   8-dir sword/bow attacks, no goblins), LPC (CC-BY-SA/GPL, 64 px, fullest set), Ninja Adventure (CC0, no goblins/orcs),
   Tiny Swords (custom license, skip). SFX: Kenney Impact Sounds / RPG Audio / Interface Sounds and artisticdude's
   Swishes (all CC0), CC0 ambient loops on OpenGameArt (dungeon, campfire, wind).
-- Decided: **0x72 DungeonTileset II at 16 px**; SFX from the Kenney packs (Impact, RPG Audio, Interface) and Swishes. No ambient loops picked yet.
+- Decided: **0x72 DungeonTileset II at 16 px**; SFX from the Kenney packs (Impact, RPG Audio, Interface) and Swishes. Ambient loops picked later the same day (below).
 - Built: the sprite layer (`scripts/combat/actor_art.gd` on each actor's `Sprite` Polygon2D, frames in
   `data/actor_art.gd`, tint shader `assets/shaders/tell_tint.gdshader`). The square is hidden and an animated sprite is
   drawn as a child, so scale/rotation tells, the hit flash, guard tint and i-frame see-through carry over unchanged;
@@ -343,6 +343,12 @@ Just noting this for now. Ideas to talk through:
 - After listening (2026-12-24): menu sounds removed (opening/closing, button clicks, level-up confirm were annoying);
   taking damage changed from the soft thud to a deep punch (also for death). Swings were tried as Kenney knife slices,
   then put back to the Swishes. The rest is fine as a placeholder.
+- Built (2026-12-24): the `Ambience` autoload (`autoload/ambience.gd`, beds per area in `data/ambience_loops.gd`, 6
+  CC0 files from OpenGameArt). The castle is in daytime: the grounds and courtyard get light wind (no crickets); the
+  ramparts stronger wind plus random gusts; indoor rooms the dungeon bed turned well down (about -38 dB overall), the library adds a
+  fireplace; the undercroft gets the dungeon bed in full (wind and drips); the orc king arena the dark cavern loop.
+  Test rooms are silent. Beds fade over 1.5 s on a scene change, and a bed shared by both rooms keeps running.
+  Ambience volume option next to Sound effects (now on their own row in the Game tab). Test: `tools/test_ambience.gd`.
 
 **E4.** Decided: Endurance also speeds up stamina recovery (Stamina already sets capacity). Built: the stamina regen
 multiplier gains +3% per Endurance point to 15, +1.5% after (x1.27 at 10, x1.42 at 15); menus list both effects.
