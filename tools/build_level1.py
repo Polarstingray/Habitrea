@@ -57,6 +57,10 @@ C_UNDER = (0.13, 0.12, 0.15)
 C_CELL = (0.1, 0.1, 0.12)
 C_WATER = (0.1, 0.16, 0.2)
 C_RUBBLE = (0.27, 0.25, 0.21)
+C_TENT = (0.38, 0.32, 0.22)  # canvas: must read against C_CAMP
+C_WOOD = (0.34, 0.23, 0.13)  # shelves, cask racks
+C_HEDGE = (0.14, 0.32, 0.12)
+MIN_CONTRAST = 0.05  # luma gap between a solid wall and its floor (check_contrast)
 
 
 def v2(x, y):
@@ -336,9 +340,30 @@ class Room:
         if bad:
             PROBLEMS.append("%s: unreachable: %s" % (self.file, ", ".join(bad)))
 
+    def check_contrast(self, owner):
+        """Solid rubble/furniture must stand out from the floor under it
+        (playtest 4: the war camp tents matched the ground, so they were
+        invisible walls). Luma difference of at least MIN_CONTRAST."""
+        def luma(c):
+            return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+        bad = []
+        for x, y, w, h, col in self.extra_walls:
+            seen = set()
+            for cy in range(int(y // CELL), int((y + h - 1) // CELL) + 1):
+                for cx in range(int(x // CELL), int((x + w - 1) // CELL) + 1):
+                    o = owner.get((cx, cy))
+                    if o is not None and o not in seen:
+                        seen.add(o)
+                        fcol = self.regions[o][1]
+                        if abs(luma(col) - luma(fcol)) < MIN_CONTRAST:
+                            bad.append("wall (%s, %s, %s, %s) on %s" % (x, y, w, h, self.regions[o][0]))
+        if bad:
+            PROBLEMS.append("%s: walls too close to the floor colour: %s" % (self.file, ", ".join(bad)))
+
     def write(self):
         owner = self._cells()
         self.check_reach(owner)
+        self.check_contrast(owner)
         out_blocks = []
         out_blocks.append(node(self.root_name, "Node2D", None, props={"script": self.res("res://scripts/areas/room.gd")}))
         # Floors: one Polygon2D per merged rect, named <Region>Floor (room.gd bakes them).
@@ -614,10 +639,10 @@ def east_grounds():
     # Camp tents; the chief's tent is open to the south.
     for x, y in [(2000, -1440), (2240, -1320), (2520, -1460), (2760, -1300), (2040, -1880), (2360, -1760),
                  (2700, -1900), (2120, -2300), (2440, -2200)]:
-        r.wall(x, y, 160, 112, C_CAMP)
-    r.wall(2720, -2704, 320, 16, C_CAMP)
-    r.wall(2720, -2704, 16, 200, C_CAMP)
-    r.wall(3024, -2704, 16, 200, C_CAMP)
+        r.wall(x, y, 160, 112, C_TENT)
+    r.wall(2720, -2704, 320, 16, C_TENT)
+    r.wall(2720, -2704, 16, 200, C_TENT)
+    r.wall(3024, -2704, 16, 200, C_TENT)
 
     add_player(r, 624, -1990)
     enemies(r, "Barracks", [("g", 760, -2200), ("g", 832, -2288), ("g", 1104, -2152), ("g", 1184, -2264),
@@ -659,7 +684,7 @@ def west_grounds():
     for x, y, w, h in [(-1560, -1760, 320, 24), (-1120, -1760, 240, 24), (-1560, -1560, 24, 280), (-1360, -1460, 360, 24),
                        (-1000, -1640, 24, 300), (-1560, -1180, 280, 24), (-1160, -1240, 24, 200), (-1000, -1120, 160, 24),
                        (-1840, -1600, 160, 24), (-1840, -1360, 24, 200)]:
-        r.wall(x, y, w, h, (0.16, 0.24, 0.12))  # hedges
+        r.wall(x, y, w, h, C_HEDGE)  # hedges
     r.pillar(-1304, -1336, 24)  # dry fountain
     for i in range(6):
         for j in range(3):
@@ -829,8 +854,10 @@ def east_wing():
     for i in range(5):  # bunks
         r.wall(1320 + i * 96, -3000, 48, 100)
         r.wall(1320 + i * 96, -2840, 48, 100)
-    r.wall(680, -3944, 24, 264)   # weapon racks
-    r.wall(1104, -3944, 24, 264)
+    # Weapon racks flush against the side walls: no gap behind them that fits
+    # the player but not the orc (playtest 4 cheese).
+    r.wall(640, -3944, 24, 264)
+    r.wall(1128, -3944, 24, 264)
     r.wall(1400, -3904, 160, 48)  # the captain's desk
 
     add_player(r, 690, -2952)
@@ -934,7 +961,7 @@ def library():
     r.floor("Doorways", C_CASTLE, -960, -3072, 96, 64)
     for j in range(5):
         for x in (-1740, -1480, -1200, -940):
-            r.wall(x, -3820 + j * 140, 180, 24, (0.24, 0.17, 0.11))  # shelves
+            r.wall(x, -3820 + j * 140, 180, 24, C_WOOD)  # shelves
     r.wall(-1700, -2960, 440, 24)
     r.wall(-1700, -2820, 440, 24)
     r.wall(-1000, -2900, 200, 120)
@@ -1063,10 +1090,10 @@ def undercroft():
     r.deco("Prisoner", (0.55, 0.5, 0.42), rect_pts(504, -3330, 16, 24))  # placeholder: the NPC later
     r.wall(-240, -3800, 480, 240, (0.03, 0.03, 0.04))  # the pit
     for j in range(4):
-        r.wall(-1800, -3840 + j * 140, 220, 40, (0.24, 0.17, 0.11))  # cask racks
-        r.wall(-1500, -3840 + j * 140, 220, 40, (0.24, 0.17, 0.11))
-    r.wall(-1840, -3000, 120, 40, (0.24, 0.17, 0.11))
-    r.wall(-1664, -2864, 140, 40, (0.24, 0.17, 0.11))
+        r.wall(-1800, -3840 + j * 140, 220, 40, C_WOOD)  # cask racks
+        r.wall(-1500, -3840 + j * 140, 220, 40, C_WOOD)
+    r.wall(-1840, -3000, 120, 40, C_WOOD)
+    r.wall(-1664, -2864, 140, 40, C_WOOD)
 
     add_player(r, -448, -3256)
     enemies(r, "Guard", [("g", -360, -3104), ("g", -256, -3160), ("c", -200, -3096)])

@@ -647,20 +647,20 @@ color = Color(0.27, 0.25, 0.21, 1)
 polygon = PackedVector2Array(1704, -2840, 1752, -2840, 1752, -2740, 1704, -2740)
 
 [node name="Rubble13" type="CollisionShape2D" parent="Walls"]
-position = Vector2(692, -3812)
+position = Vector2(652, -3812)
 shape = SubResource("Rect_24_264")
 
 [node name="Rubble13Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.27, 0.25, 0.21, 1)
-polygon = PackedVector2Array(680, -3944, 704, -3944, 704, -3680, 680, -3680)
+polygon = PackedVector2Array(640, -3944, 664, -3944, 664, -3680, 640, -3680)
 
 [node name="Rubble14" type="CollisionShape2D" parent="Walls"]
-position = Vector2(1116, -3812)
+position = Vector2(1140, -3812)
 shape = SubResource("Rect_24_264")
 
 [node name="Rubble14Visual" type="Polygon2D" parent="Walls"]
 color = Color(0.27, 0.25, 0.21, 1)
-polygon = PackedVector2Array(1104, -3944, 1128, -3944, 1128, -3680, 1104, -3680)
+polygon = PackedVector2Array(1128, -3944, 1152, -3944, 1152, -3680, 1128, -3680)
 
 [node name="Rubble15" type="CollisionShape2D" parent="Walls"]
 position = Vector2(1480, -3880)

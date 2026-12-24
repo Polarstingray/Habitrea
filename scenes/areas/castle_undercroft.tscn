@@ -949,7 +949,7 @@ position = Vector2(-1690, -3820)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble25Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3840, -1580, -3840, -1580, -3800, -1800, -3800)
 
 [node name="Rubble26" type="CollisionShape2D" parent="Walls"]
@@ -957,7 +957,7 @@ position = Vector2(-1390, -3820)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble26Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3840, -1280, -3840, -1280, -3800, -1500, -3800)
 
 [node name="Rubble27" type="CollisionShape2D" parent="Walls"]
@@ -965,7 +965,7 @@ position = Vector2(-1690, -3680)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble27Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3700, -1580, -3700, -1580, -3660, -1800, -3660)
 
 [node name="Rubble28" type="CollisionShape2D" parent="Walls"]
@@ -973,7 +973,7 @@ position = Vector2(-1390, -3680)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble28Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3700, -1280, -3700, -1280, -3660, -1500, -3660)
 
 [node name="Rubble29" type="CollisionShape2D" parent="Walls"]
@@ -981,7 +981,7 @@ position = Vector2(-1690, -3540)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble29Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3560, -1580, -3560, -1580, -3520, -1800, -3520)
 
 [node name="Rubble30" type="CollisionShape2D" parent="Walls"]
@@ -989,7 +989,7 @@ position = Vector2(-1390, -3540)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble30Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3560, -1280, -3560, -1280, -3520, -1500, -3520)
 
 [node name="Rubble31" type="CollisionShape2D" parent="Walls"]
@@ -997,7 +997,7 @@ position = Vector2(-1690, -3400)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble31Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1800, -3420, -1580, -3420, -1580, -3380, -1800, -3380)
 
 [node name="Rubble32" type="CollisionShape2D" parent="Walls"]
@@ -1005,7 +1005,7 @@ position = Vector2(-1390, -3400)
 shape = SubResource("Rect_220_40")
 
 [node name="Rubble32Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1500, -3420, -1280, -3420, -1280, -3380, -1500, -3380)
 
 [node name="Rubble33" type="CollisionShape2D" parent="Walls"]
@@ -1013,7 +1013,7 @@ position = Vector2(-1780, -2980)
 shape = SubResource("Rect_120_40")
 
 [node name="Rubble33Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1840, -3000, -1720, -3000, -1720, -2960, -1840, -2960)
 
 [node name="Rubble34" type="CollisionShape2D" parent="Walls"]
@@ -1021,7 +1021,7 @@ position = Vector2(-1594, -2844)
 shape = SubResource("Rect_140_40")
 
 [node name="Rubble34Visual" type="Polygon2D" parent="Walls"]
-color = Color(0.24, 0.17, 0.11, 1)
+color = Color(0.34, 0.23, 0.13, 1)
 polygon = PackedVector2Array(-1664, -2864, -1524, -2864, -1524, -2824, -1664, -2824)
 
 [node name="Player" parent="." instance=ExtResource("r1")]

@@ -78,9 +78,9 @@ func _run() -> void:
 	check(not menu._travel_btn.disabled, "Travel is available (see test_travel.gd)")
 
 	# Nothing opens on top.
-	for k in [KEY_T, KEY_I, KEY_E, KEY_F3]:
+	for k in [KEY_T, KEY_I, KEY_F3]:
 		await key(k)
-	check(menu.is_open and paused and not tasks.is_open and not inv_menu.is_open, "T, I, E and F3 do nothing over it")
+	check(menu.is_open and paused and not tasks.is_open and not inv_menu.is_open, "T, I and F3 do nothing over it")
 	tasks.open()
 	inv_menu.open()
 	check(not tasks.is_open and not inv_menu.is_open, "nor when opened from code")
@@ -166,6 +166,20 @@ func _run() -> void:
 	check(menu.is_open, "E opens it again")
 	await key(KEY_ESCAPE)
 	check(not menu.is_open and not paused, "Esc on the main page closes")
+
+	# E closes it too (playtest 4): backs out of a page, closes the main page,
+	# and the closing press doesn't rest again or reopen it.
+	await key(KEY_E)
+	check(menu.is_open and menu.page == menu.MAIN, "E opens it")
+	menu.show_page(menu.LEVEL_UP)
+	await key(KEY_E)
+	check(menu.is_open and menu.page == menu.MAIN, "E on Level Up goes back to the main page")
+	var rests := [0]
+	cp.rested.connect(func(): rests[0] += 1)
+	await key(KEY_E)
+	await physics(3)
+	check(not menu.is_open and not paused, "E on the main page closes")
+	check(rests[0] == 0, "the closing E doesn't rest again")
 	p.dead = true
 	check(not menu.open(cp), "won't open while dead")
 	p.dead = false

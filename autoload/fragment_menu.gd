@@ -56,7 +56,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	# E opened it, so E closes it too (playtest 4); like Esc it backs out one page.
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed(&"interact"):
 		back()
 	get_viewport().set_input_as_handled()  # nothing else reacts to keys (T, I, E)
 

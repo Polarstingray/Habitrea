@@ -107,11 +107,11 @@ func _think(delta: float, to_player: Vector2) -> void:
 				velocity = chase_velocity(chase_speed)  # no attacking into walls
 			elif dist < heavy_range:
 				# Heavy and combo are both valid this close: alternate after two repeats.
-				if _allowed(&"heavy") or not _clear_path_to(_player.global_position):
+				if _allowed(&"heavy") or not _clear_path_to(_player.global_position, lunge_stop_distance):
 					_start_heavy(dir)
 				else:
 					_start_combo(dir, dist)
-			elif not _clear_path_to(_player.global_position):
+			elif not _clear_path_to(_player.global_position, lunge_stop_distance):
 				# Playtest 2: the thin sight ray can see past a corner the body
 				# can't pass; lunging there just hits the wall. Go around.
 				velocity = chase_velocity(chase_speed)

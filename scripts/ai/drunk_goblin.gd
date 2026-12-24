@@ -93,7 +93,8 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.AWARE:
 			if to_player.length() > sight_range * 1.5:
 				_set_state(State.IDLE)
-			elif to_player.length() <= attack_range and has_line_of_sight() and _clear_path_to(_player.global_position):
+			elif to_player.length() <= attack_range and has_line_of_sight() \
+					and _clear_path_to(_player.global_position, lunge_stop_distance):
 				_dir = to_player.normalized()
 				_lunge_speed = clampf(to_player.length() - lunge_stop_distance, 24.0, max_lunge_distance) / lunge_time
 				_set_state(State.WINDUP)

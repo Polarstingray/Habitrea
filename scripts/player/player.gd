@@ -126,6 +126,7 @@ func _ready() -> void:
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	hurtbox.damage_modifier = _modify_damage
 	attack_hitbox.hit.connect(_on_attack_landed)
+	attack_hitbox.needs_line_of_sight = true  # no hitting through walls or around racks
 	_attack_shape = attack_hitbox.get_node("CollisionShape2D")
 	_attack_shape.shape = ConvexPolygonShape2D.new()  # own shape (the scene shares the body circle)
 	_swing = Line2D.new()
@@ -192,7 +193,9 @@ func _physics_process(delta: float) -> void:
 		var equip_load := Inventory.load_tier()
 		var walk: float = move_speed * equip_load.walk
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		if dir != Vector2.ZERO:
+		# An attack keeps the facing it committed to (playtest 4: steering
+		# mid-swing turned the drawn slash away from the hitbox).
+		if dir != Vector2.ZERO and not attacking:
 			_facing = dir.normalized()
 		if attacking:
 			_drop_guard()
@@ -425,7 +428,13 @@ func _try_roll(dir: Vector2) -> void:
 		if _charge_tick >= 0:
 			_end_attack()
 		_cancel_reload()
-		_start_roll(dir if dir != Vector2.ZERO else _facing)
+		_start_roll(dir if dir != Vector2.ZERO else _standing_roll_dir())
+
+## No move input: roll toward the locked target (locking on = facing it,
+## playtest 4), else the way the player faces.
+func _standing_roll_dir() -> Vector2:
+	var locked: Vector2 = lock_on.aim_direction()
+	return locked if locked != Vector2.ZERO else _facing
 
 func _start_roll(dir: Vector2) -> void:
 	_spend(roll_cost)
@@ -529,6 +538,8 @@ func _process_attack() -> void:
 	var f := _attack_frames()
 	var elapsed := _attack_total() - _attack_tick
 	var in_active := elapsed >= f.x and elapsed < f.x + f.y
+	if elapsed < f.x:
+		_track_lock_target()
 	attack_hitbox.active = in_active
 	if _attack_kind == &"heavy":
 		if elapsed < f.x:
@@ -542,6 +553,14 @@ func _process_attack() -> void:
 	_attack_tick -= 1
 	if _attack_tick == 0:
 		_end_attack()
+
+## Wind-up: keep turning toward the locked target (it moves during a 24-tick
+## heavy startup), then commit at the first active frame, like enemy wind-ups.
+func _track_lock_target() -> void:
+	var locked: Vector2 = lock_on.aim_direction()
+	if locked != Vector2.ZERO:
+		_facing = locked
+		attack_hitbox.rotation = _facing.angle()
 
 ## The attack in progress is a shot, not a swing (the debug smite always swings).
 func _is_shot() -> bool:

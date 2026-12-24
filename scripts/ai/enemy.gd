@@ -281,13 +281,23 @@ func _check_stuck(speed: float, dt: float) -> void:
 
 ## True if this enemy's body could slide straight to `target` without
 ## touching a wall (a thin ray would let it clip corners and stick).
-func _clear_path_to(target: Vector2) -> bool:
+## `stop_short`: the sweep ends this far before `target`. Attack checks pass
+## their lunge's stop distance: the body only has to fit where the lunge ends,
+## not on top of the player (playtest 4: a player near a wall was never
+## attacked, because a goblin-sized body didn't fit at their centre).
+func _clear_path_to(target: Vector2, stop_short: float = 0.0) -> bool:
+	var motion := target - global_position
+	if stop_short > 0.0:
+		var length := motion.length() - stop_short
+		if length <= 0.0:
+			return true
+		motion = motion.normalized() * length
 	var circle := CircleShape2D.new()
 	circle.radius = _body_radius
 	var q := PhysicsShapeQueryParameters2D.new()
 	q.shape = circle
 	q.transform = Transform2D(0.0, global_position)
-	q.motion = target - global_position
+	q.motion = motion
 	q.collision_mask = 1
 	q.exclude = [get_rid()]
 	var r := get_world_2d().direct_space_state.cast_motion(q)
