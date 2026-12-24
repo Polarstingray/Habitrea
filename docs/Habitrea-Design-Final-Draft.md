@@ -163,6 +163,17 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
   70 / 140. Divided by the enemy's weight: a goblin slides about 9 px from a light hit and 16 px from a heavy, an orc a third
   of that, the king a sixth, the seated king and the training dummy not at all. Goblins still stagger on hits; orcs still don't.
 
+**Light combos (playtest 4, E2)**
+
+- Light presses chain: from a light hit's first active frame, a light press queues the next hit, which starts 6 ticks
+  before the current recovery would end (bare hands 4). Each hit costs its light stamina; out of stamina, the chain stops.
+- Swords (Rusted, Arming): 3 hits. Hits 1 and 2 are the normal light slash, sweeping opposite ways. Hit 3, the finisher,
+  is a narrower (35°), longer (+6 px) overhead: x1.5 damage, x1.6 shove, +5 startup, +8 recovery, a small step forward.
+- Estoc: thrust, thrust, then a finishing thrust that steps in twice as far (28 px) and reaches +8 px, x1.5 damage.
+- Bare hands: 2 jabs, no finisher. Bows and the crossbow: no combo.
+- A heavy pressed during a light hit (before the last of the chain) comes out once that hit recovers; the latest press
+  wins. A roll still can't cut a swing short. Getting staggered, a heavy, or the chain running out resets it to hit 1.
+
 **Lock-on and movement (playtest 4)**
 
 - Locked on = facing the target in every case except sprinting: walking or backing up keeps you facing it, sprinting

@@ -29,3 +29,5 @@ heavy_size = 1.2
 heavy_arc_deg = 45.0
 heavy_step = 60.0
 weight = 0.0
+combo_hits = 2
+combo_cancel = 4

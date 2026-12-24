@@ -21,6 +21,7 @@ extends "res://scripts/items/weapon_def.gd"
 func _init() -> void:
 	super()
 	can_block = false
+	combo_hits = 1
 
 func is_ranged() -> bool:
 	return true

@@ -31,3 +31,6 @@ heavy_lunge = 30.0
 crit_multiplier = 3.0
 str_scaling = 0.5
 weight = 4.0
+finisher_reach_bonus = 8.0
+finisher_step = 0.0
+finisher_lunge_mult = 2.0

@@ -94,6 +94,11 @@ var _stagger_total: int = 1   ## length of the current stagger (knockback decays
 var _knockback: Vector2 = Vector2.ZERO
 var _attack_tick: int = 0
 var _attack_kind: StringName = &""  ## &"light" / &"heavy" while attacking
+## E2 step 3, light combos: which hit of the chain is swinging (0 = first),
+## and what a press during it has queued: &"light" (the next hit, chained
+## early) or &"heavy" (once this hit recovers).
+var _combo_step: int = 0
+var _combo_next: StringName = &""
 var _swing: Line2D                  ## arc drawn during active frames
 var _attack_shape: CollisionShape2D ## AttackHitbox's shape: a wedge matching the drawn arc
 ## Ranged weapons (ranged_weapon_def.gd).
@@ -331,11 +336,11 @@ func _process(_delta: float) -> void:
 	_facing_mark.rotation = _facing.angle()
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d  poise %.0f/%.0f" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d  poise %.0f/%.0f  combo %d %s" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
 			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
-			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick, poise_left, poise_max]
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick, poise_left, poise_max, _combo_step, _combo_next]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -512,9 +517,11 @@ func _update_aim() -> void:
 		if aim.length() > 1.0:
 			_facing = aim.normalized()
 
-func _start_attack(kind: StringName) -> void:
+func _start_attack(kind: StringName, combo_step: int = 0) -> void:
 	_update_aim()
 	_attack_kind = kind
+	_combo_step = combo_step
+	_combo_next = &""
 	var heavy := kind == &"heavy"
 	var debug := kind == &"debug"  # TESTING ONLY: light swing, free, debug_damage
 	if not debug:
@@ -525,6 +532,9 @@ func _start_attack(kind: StringName) -> void:
 		return
 	attack_hitbox.damage = debug_damage if debug else Stats.weapon_damage(weapon, heavy)
 	attack_hitbox.knockback = weapon.heavy_knockback if heavy else weapon.light_knockback  # shoves the enemy (E2)
+	if _is_finisher():
+		attack_hitbox.damage *= weapon.finisher_damage_mult
+		attack_hitbox.knockback *= weapon.finisher_knockback_mult
 	# Hitbox = the slash you see (playtest 2: swings that looked like hits
 	# missed, the old hitbox was a 20 px circle under a 52 px arc).
 	attack_hitbox.position = Vector2.ZERO
@@ -541,17 +551,27 @@ func _is_thrust() -> bool:
 func _swing_points(heavy: bool) -> PackedVector2Array:
 	return _thrust_points(heavy) if _is_thrust() else _arc_points(heavy)
 
+## The swing in progress is the last hit of a light combo (E2 step 3).
+func _is_finisher() -> bool:
+	return _attack_kind == &"light" and weapon.has_finisher() and _combo_step >= weapon.combo_hits - 1
+
+## Outer edge of the swing, px: the weapon's reach plus the 10 px blade tip.
+func _swing_reach(heavy: bool) -> float:
+	if heavy:
+		return weapon.heavy_reach + 10.0 * weapon.heavy_size
+	return weapon.light_reach + 10.0 + (weapon.finisher_reach_bonus if _is_finisher() else 0.0)
+
 ## A blade outline along +x, from the player's centre to a point at full reach.
 func _thrust_points(heavy: bool) -> PackedVector2Array:
-	var r: float = (weapon.heavy_reach + 10.0 * weapon.heavy_size) if heavy else (weapon.light_reach + 10.0)
+	var r := _swing_reach(heavy)
 	var half: float = weapon.thrust_width / 2.0
 	return PackedVector2Array([Vector2(0, -half), Vector2(r - half, -half), Vector2(r, 0), Vector2(r - half, half), Vector2(0, half)])
 
 ## Outer edge of the slash, around +x (rotate by the facing angle). Shared by
 ## the hitbox wedge and the drawn arc so they always match.
 func _arc_points(heavy: bool) -> PackedVector2Array:
-	var r: float = (weapon.heavy_reach + 10.0 * weapon.heavy_size) if heavy else (weapon.light_reach + 10.0)
-	var half := deg_to_rad(weapon.heavy_arc_deg if heavy else weapon.light_arc_deg)
+	var r := _swing_reach(heavy)
+	var half := deg_to_rad(weapon.heavy_arc_deg if heavy else (weapon.finisher_arc_deg if _is_finisher() else weapon.light_arc_deg))
 	var pts := PackedVector2Array()
 	for i in 9:
 		pts.append(Vector2.from_angle(-half + 2.0 * half * i / 8.0) * r)
@@ -560,6 +580,9 @@ func _arc_points(heavy: bool) -> PackedVector2Array:
 func _attack_frames() -> Vector3i:  ## startup, active, recovery
 	if _attack_kind == &"heavy":
 		return Vector3i(weapon.heavy_startup, weapon.heavy_active, weapon.heavy_recovery)
+	if _is_finisher():
+		return Vector3i(weapon.light_startup + weapon.finisher_startup_bonus, weapon.light_active,
+				weapon.light_recovery + weapon.finisher_recovery_bonus)
 	return Vector3i(weapon.light_startup, weapon.light_active, weapon.light_recovery)
 
 func _attack_total() -> int:
@@ -583,15 +606,51 @@ func _process_attack() -> void:
 			sprite.scale = Vector2.ONE
 		if in_active:
 			velocity += _facing * weapon.heavy_step
-	_show_swing(in_active)
+	elif in_active and _is_finisher():
+		velocity += _facing * weapon.finisher_step
+	_queue_combo(elapsed >= f.x)
+	_show_swing(in_active, float(elapsed - f.x + 1) / f.y)
 	_attack_tick -= 1
+	if _combo_next == &"light" and _attack_tick <= mini(weapon.combo_cancel, f.z - 1):
+		_chain_combo()
 	if _attack_tick == 0:
+		var next := _combo_next
 		_end_attack()
+		if next == &"heavy" and stamina >= weapon.heavy_cost:
+			_start_attack(&"heavy")
+
+## E2 step 3: during a light hit, from its first active frame, a light press
+## queues the next hit of the chain and a heavy press a heavy once it
+## recovers (the plain buffer only keeps presses for buffer_frames, too short
+## for a whole recovery). The latest press wins. Presses in the last hit of a
+## chain go through the plain buffer.
+func _queue_combo(open: bool) -> void:
+	if _attack_kind != &"light" or not open or _combo_step + 1 >= weapon.combo_hits:
+		return
+	if _wants("attack_heavy"):
+		_combo_next = &"heavy"
+		_clear_buffer()
+	elif _wants("attack_light"):
+		_combo_next = &"light"
+		_clear_buffer()
+
+## Start the queued hit, the current one's recovery cut short. Out of stamina,
+## the chain stops and this hit recovers in full.
+func _chain_combo() -> void:
+	_combo_next = &""
+	if stamina < weapon.light_cost:
+		return
+	attack_hitbox.active = false
+	_swing.visible = false
+	sprite.scale = Vector2.ONE
+	_start_attack(&"light", _combo_step + 1)
 
 ## D3: one tick of the weapon's step-in (light_lunge / heavy_lunge px spread
 ## over the startup), cut short so the body stops at an enemy's.
 func _lunge_step(startup: int) -> void:
 	var total: float = weapon.heavy_lunge if _attack_kind == &"heavy" else (weapon.light_lunge if _attack_kind == &"light" else 0.0)
+	if _is_finisher():
+		total *= weapon.finisher_lunge_mult
 	if total <= 0.0 or startup <= 0:
 		return
 	var step := minf(total / startup, _lunge_room())
@@ -796,6 +855,7 @@ func _on_weapon_changed(def: Resource) -> void:
 	# Swapped in the menu mid-attack: a shot can't carry over to another weapon.
 	if attacking and (weapon.is_ranged() or def.is_ranged()):
 		_end_attack()
+	_combo_next = &""  # a chain doesn't carry over to another weapon
 	weapon = def
 
 func _on_attack_landed(_target: Hurtbox) -> void:
@@ -805,6 +865,8 @@ func _on_attack_landed(_target: Hurtbox) -> void:
 func _end_attack() -> void:
 	_attack_tick = 0
 	_attack_kind = &""
+	_combo_step = 0
+	_combo_next = &""
 	_charge_tick = -1
 	_aim_line.visible = false
 	attack_hitbox.active = false
@@ -812,14 +874,23 @@ func _end_attack() -> void:
 	_swing.visible = false
 
 ## Placeholder slash: an arc in front of the player while the hitbox is live.
-func _show_swing(on: bool) -> void:
-	if on and not _swing.visible:
+## A slash draws itself across the active frames (`progress` 0-1), so the
+## sweep direction reads; combo hits alternate it (E2 step 3). The hitbox is
+## the whole arc from the first active frame.
+func _show_swing(on: bool, progress: float = 1.0) -> void:
+	if on:
 		var heavy := _attack_kind == &"heavy"
 		# A weapon buff (Shard of Light) shows as a thicker, golden slash.
 		var empowered := Stats.derived(&"weapon_power") > 1.0
-		_swing.width = (4.0 if heavy else 2.0) + (2.0 if empowered else 0.0)
+		_swing.width = (4.0 if heavy else (3.0 if _is_finisher() else 2.0)) + (2.0 if empowered else 0.0)
 		_swing.default_color = EMPOWERED_SWING if empowered else SWING
-		_swing.points = _swing_points(heavy)
+		var pts := _swing_points(heavy)
+		if not _is_thrust():
+			if _combo_step % 2 == 1:
+				pts.reverse()
+			var n := clampi(ceili(pts.size() * clampf(progress, 0.0, 1.0)), 2, pts.size())
+			pts = pts.slice(0, n)
+		_swing.points = pts
 		_swing.rotation = _facing.angle()
 	_swing.visible = on
 

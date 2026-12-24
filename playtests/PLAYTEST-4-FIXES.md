@@ -289,6 +289,14 @@ Just noting this for now. Ideas to talk through:
         toward the player at 40 px/s in the air (a roll still clears it), and a player closing within 48 px during the
         crouch gets the flurry instead. Sweep chance 0.5 -> 0.3. Damage numbers felt right.
       - Test: `tools/test_enemy_attacks.gd` (29 checks). The balance sim doesn't model either attack yet.
+- [x] Step 3, light combos (2026-12-24, headless-verified, untested by hand): a light press from a light hit's first
+      active frame queues the next hit, started `combo_cancel` (6) ticks before the recovery ends. Swords 3 hits
+      (backhand second, overhead finisher: x1.5 damage, x1.6 shove, 35° arc, +6 px, +5 startup / +8 recovery, 60 px/s
+      step), Estoc 3 (finisher lunge x2, +8 px), bare hands 2 jabs (cancel 4), shots none. A heavy pressed mid-swing is
+      held and comes out when the hit recovers (the 8-tick buffer alone dropped it). Slashes now draw across their
+      active frames so the sweep direction reads. Weapon details show "Combo 3 hits, finisher x1.5". Exports in
+      `weapon_def.gd` (`combo_hits`, `combo_cancel`, `finisher_*`). Test: `tools/test_combos.gd` (44 checks). The
+      balance sim still counts single light hits.
 
 **E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
 (humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.

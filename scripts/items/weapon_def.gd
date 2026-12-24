@@ -37,6 +37,21 @@ const DEFAULT_CRIT := 2.0
 ## the stab). Stops at walls and at an enemy's body.
 @export var light_lunge: float = 0.0
 @export var heavy_lunge: float = 0.0
+@export_group("Light combo")
+## Playtest 4, E2 step 3: light presses from a light hit's first active frame
+## on chain into the next hit, up to combo_hits (1 = no combo). A queued hit
+## cuts combo_cancel ticks off the current recovery. Hits alternate their
+## sweep direction; the last one of a chain of 3+ is the finisher.
+@export var combo_hits: int = 3
+@export var combo_cancel: int = 6
+@export var finisher_damage_mult: float = 1.5
+@export var finisher_knockback_mult: float = 1.6
+@export var finisher_reach_bonus: float = 6.0   ## px added to light_reach
+@export var finisher_arc_deg: float = 35.0      ## half-angle (slashes)
+@export var finisher_startup_bonus: int = 5
+@export var finisher_recovery_bonus: int = 8
+@export var finisher_step: float = 60.0         ## px/sec forward drift during its active frames
+@export var finisher_lunge_mult: float = 1.0    ## x light_lunge (the estoc's long thrust)
 @export_group("Hit reaction")
 ## Playtest 4, E2: how hard a hit shoves the enemy back, px/s on a goblin
 ## (push_mass 1); orcs take a third, the seated king none. It decays over
@@ -56,6 +71,10 @@ const DEFAULT_CRIT := 2.0
 func _init() -> void:
 	category = Category.WEAPON
 
+## The last hit of a chain of 3 or more is the stronger finisher.
+func has_finisher() -> bool:
+	return combo_hits >= 3
+
 ## True for weapons that shoot (ranged_weapon_def.gd).
 func is_ranged() -> bool:
 	return false
@@ -66,6 +85,11 @@ func stat_lines() -> PackedStringArray:
 	lines.append("Light   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, false)), _n(light_cost), (light_startup + light_active + light_recovery) / 60.0])
 	lines.append("Heavy   %s dmg   %s stam   %.2fs" % [_n(Stats.weapon_damage(self, true)), _n(heavy_cost), (heavy_startup + heavy_active + heavy_recovery) / 60.0])
 	lines.append("Reach   %d / %d px" % [roundi(light_reach + 10.0), roundi(heavy_reach + 10.0 * heavy_size)])
+	if combo_hits > 1:
+		var line := "Combo   %d hits" % combo_hits
+		if has_finisher():
+			line += ", finisher x%s" % _n(finisher_damage_mult)
+		lines.append(line)
 	lines.append_array(_shared_lines())
 	return lines
 
