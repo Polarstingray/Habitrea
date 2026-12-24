@@ -536,13 +536,17 @@ func _process_roll() -> void:
 		sprite.modulate.a = 1.0
 
 func _spawn_ghost() -> void:
-	var ghost := Polygon2D.new()
-	ghost.polygon = sprite.polygon
-	ghost.color = sprite.color
+	# Placeholder art (E3): copy the current frame; the plain square otherwise.
+	var ghost: CanvasItem = sprite.make_ghost(get_parent()) if sprite.has_method("make_ghost") else null
+	if ghost == null:
+		var square := Polygon2D.new()
+		square.polygon = sprite.polygon
+		square.color = sprite.color
+		get_parent().add_child(square)
+		square.global_transform = sprite.global_transform
+		ghost = square
 	ghost.modulate = Color(1, 1, 1, 0.5)
 	ghost.z_index = -1 + sprite.z_index
-	get_parent().add_child(ghost)
-	ghost.global_transform = sprite.global_transform
 	var tw := ghost.create_tween()
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(ghost.queue_free)

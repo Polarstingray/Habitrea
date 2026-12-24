@@ -319,6 +319,19 @@ Just noting this for now. Ideas to talk through:
 
 **E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
 (humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.
+- Shortlist (2026-12-24): art 0x72 DungeonTileset II (CC0, 16 px, idle + run only, side-on), Puny Characters (CC0,
+  8-dir sword/bow attacks, no goblins), LPC (CC-BY-SA/GPL, 64 px, fullest set), Ninja Adventure (CC0, no goblins/orcs),
+  Tiny Swords (custom license, skip). SFX: Kenney Impact Sounds / RPG Audio / Interface Sounds and artisticdude's
+  Swishes (all CC0), CC0 ambient loops on OpenGameArt (dungeon, campfire, wind).
+- Decided: **0x72 DungeonTileset II at 16 px**. SFX packs not picked yet; `Sfx` autoload not built yet.
+- Built: the sprite layer (`scripts/combat/actor_art.gd` on each actor's `Sprite` Polygon2D, frames in
+  `data/actor_art.gd`, tint shader `assets/shaders/tell_tint.gdshader`). The square is hidden and an animated sprite is
+  drawn as a child, so scale/rotation tells, the hit flash, guard tint and i-frame see-through carry over unchanged;
+  `sprite.color` tells are mixed into the art (60%) whenever it differs from the scene colour. Idle/run by speed,
+  flipped left/right by facing (the player's `_facing`, else movement, else toward the player while aware). Roll
+  ghosts copy the current frame. Player = knight, Drunk Goblin = goblin, Crossbow Goblin = goblin + bow, Mutated
+  Goblin = masked orc, Mutated Orc = orc warrior x1.5, Fallen Orc King = ogre x1.5. Hitboxes unchanged. The training
+  dummy, projectiles and pickups stay polygons. Credits in `assets/CREDITS.md`. Test: `tools/test_actor_art.gd`.
 
 **E4.** Decided: Endurance also speeds up stamina recovery (Stamina already sets capacity). Built: the stamina regen
 multiplier gains +3% per Endurance point to 15, +1.5% after (x1.27 at 10, x1.42 at 15); menus list both effects.

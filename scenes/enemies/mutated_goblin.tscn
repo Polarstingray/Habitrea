@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ai/drunk_goblin.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/actor_art.gd" id="art"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 11.0
@@ -28,6 +29,8 @@ can_leap = true
 [node name="Sprite" type="Polygon2D" parent="."]
 color = Color(0.55, 0.3, 0.6, 1)
 polygon = PackedVector2Array(-11, -11, 11, -11, 11, 11, -11, 11)
+script = ExtResource("art")
+art = &"masked_orc"
 
 [node name="Tell" type="Label" parent="."]
 visible = false

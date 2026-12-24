@@ -388,6 +388,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 - **Palette:** moody grim world, often cloudy but very saturated with sunlight in certain parts of the map (tune with playtesting)
 - **Silhouette readability:** enemies and interactables must read clearly from a top-down camera at play distance (tune with playtesting)
 - **Lighting approach:** dynamic lighting
+- **Placeholder (until final art):** 0x72 DungeonTileset II characters (CC0, 16 px, side-on idle/run); see `assets/CREDITS.md`
 
 **References:** Dark Souls 1–3 (mood and palette), Terraria (similar theme, a little more grim)
 
@@ -499,6 +500,10 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 - Endurance also speeds up stamina recovery; Ronin's Cell Key in the war camp chief's tent (built: Story and DialogueBox autoloads, NPC spots, ground notes)
 - Combat variety order: enemy hit reactions, new enemy attacks, sword light combos
 - Placeholder art/audio: sprite layer + Sfx autoload, CC0 pack shortlist to come
+
+**Dec 24, 2026 — placeholder art (E3)**
+
+- Placeholder characters from 0x72 DungeonTileset II (CC0, 16 px) drawn over each actor; attack tells still shown by shape (scale) and a colour mix; credits in `assets/CREDITS.md`
 
 **Dec 20, 2026 — first conflict-resolution pass**
 

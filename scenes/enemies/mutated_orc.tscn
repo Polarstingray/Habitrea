@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ai/mutated_orc.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/actor_art.gd" id="art"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 15.0
@@ -23,6 +24,9 @@ push_mass = 3.0
 [node name="Sprite" type="Polygon2D" parent="."]
 color = Color(0.35, 0.45, 0.35, 1)
 polygon = PackedVector2Array(-15, -15, 15, -15, 15, 15, -15, 15)
+script = ExtResource("art")
+art = &"orc_warrior"
+art_scale = 1.5
 
 [node name="Tell" type="Label" parent="."]
 visible = false
