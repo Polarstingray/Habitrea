@@ -113,14 +113,22 @@ Checks: `tools/test_playtest4.gd` (now 45), `tools/test_armor.gd` and `tools/tes
 - [x] Light 9 -> 6, held shot 14 -> 10, reload 1.25 -> 1.75 s (105 ticks). The king now takes 17 light / 10 held shots
 
 ### C2. Crossbow Goblins lead their shots [tune]
-- [x] They aim where you'll be if you keep moving the same way: your velocity when the aim locks, solved for the bolt's real
-      flight time (`_lead_dir` in `scripts/ai/crossbow_goblin.gd`). Capped at 110 px off, so a roll or sprint can't swing it wildly
-- [x] Lead is computed until the aim locks (0.25 s before the shot), so the thick aim line shows where the bolt goes.
-      Stopping, turning back or rolling in that window dodges
-- [x] `lead_factor` (1.0 = full lead, 0 = the old behaviour) on the goblin. Headless: a steady side-walker is hit, turning
-      back at the lock is missed, no lead misses the walker. A partial lead (e.g. 0.7) still missed a steady walker, which
-      was the complaint, so the default is full
-- [ ] Untested by hand: whether full lead feels fair at long range
+- [x] First pass: full lead over the whole windup. Playtest feedback: in slim hallways it over-predicted into the wall,
+      and running to the side then stopping just before the shot dodged it easily (the aim committed up to 110 px ahead)
+- [x] Rework (`_turn_aim` / `_shot_point` in `scripts/ai/crossbow_goblin.gd`):
+  - The aim line turns toward its target at most `turn_rate` 2.5 rad/s, so a roll or sudden turn can't snap it
+  - Lock 0.25 -> 0.18 s: the thick line is the shot. Rolling on it is the sure dodge
+  - Lead shots aim where you'll be when the bolt arrives, using your velocity averaged over ~0.25 s (`vel_smoothing`),
+    times the locked window plus the bolt's flight only (not the whole windup). Capped at `max_lead` 120 px
+  - The prediction stops at the first wall in your path, and if the goblin can't see the led point (a hallway corner,
+    a doorframe) it aims straight at you
+  - `direct_shot_chance` 0.33: a third of shots aim straight at you, so stopping on the line doesn't beat every shot
+  - The aim line is shown only in dev mode (F3). The tells left are the "!", yellow while charging and orange while aiming
+  - Bolt speed 260 -> 520 px/s (`bolt_speed`), the player's light crossbow shot
+- [x] Headless: a lead shot hits a steady side-walker and misses one who turns back on the lock; a direct shot hits a
+      player who stops on the lock and misses one who walks on; a hidden led point falls back to direct; a wall stops the lead
+- [ ] Untested by hand: turn rate, lock length and the direct-shot mix. A single lead shot still misses a player who stops
+      on the lock (one bolt can't cover both spots at range); the mix is what makes stopping a gamble
 
 ### C3. First boss: more Health Shards [tune]
 - [x] +2 (3 -> 5): `royal_corridor` CloisterShard (1632, -5024), north-east corner next to the crossbow goblin, inside the

@@ -307,12 +307,15 @@ func _renamed_shard() -> void:
 	saves.reset_progress()
 	await frames(4)
 
-# --- C2: crossbow goblins lead their shots -----------------------------------
+# --- C2: crossbow goblins lead their shots (reworked after playtest 4) -------
 
 ## One crossbow goblin in the stable yard, 150 px south of the player, aware.
-## The player walks east the whole time, or turns back west when the aim locks.
+## The player walks east the whole time, then on the thick (locked) line:
+## "walk" keeps going, "turn" turns back west, "stop" stops. `direct` forces
+## the shot kind. `wall_x` > 0 drops a wall north of the goblin from that x
+## east, so the led point is hidden behind it (a hallway corner).
 ## Returns the damage the player took from one shot.
-func strafe_shot(lead: float, turn_back: bool) -> float:
+func strafe_shot(direct: bool, on_lock: String, wall_x: float = 0.0) -> float:
 	for a in [&"move_left", &"move_right", &"move_up", &"move_down"]:
 		Input.action_release(a)
 	change_scene_to_file(AREAS + "east_grounds.tscn")
@@ -332,25 +335,89 @@ func strafe_shot(lead: float, turn_back: bool) -> float:
 	g.aggro_zone = null
 	g._lines_crossed = true
 	g.knows_player = true
-	g.lead_factor = lead
+	g.direct_shot_chance = 1.0 if direct else 0.0
+	if wall_x > 0.0:
+		var wall := StaticBody2D.new()
+		wall.collision_layer = 1
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(200, 20)
+		cs.shape = rect
+		wall.add_child(cs)
+		wall.global_position = Vector2(wall_x + 100, -1600)
+		current_scene.add_child(wall)
 	await physics(2)
 	Input.action_press(&"move_right")
+	await physics(10)  # up to speed, so the smoothed velocity has caught up
 	g._start_charge(p.global_position - g.global_position)
-	var turned := false
+	var locked := false
 	for t in 200:
 		await physics(1)
-		if turn_back and not turned and g.state == g.State.AIM and g._timer <= g.aim_lock_time:
-			turned = true
-			Input.action_release(&"move_right")
-			Input.action_press(&"move_left")
+		if not locked and g.state == g.State.AIM and g._timer <= g.aim_lock_time:
+			locked = true
+			if on_lock != "walk":
+				Input.action_release(&"move_right")
+			if on_lock == "turn":
+				Input.action_press(&"move_left")
 	for a in [&"move_left", &"move_right"]:
 		Input.action_release(a)
 	return 9999.0 - p.health.hp
 
 func _crossbow_leads() -> void:
-	check(await strafe_shot(0.0, false) == 0.0, "no lead (old behaviour): a strafing player is missed")
-	check(await strafe_shot(1.0, false) > 0.0, "with lead: a player walking steadily sideways is hit")
-	check(await strafe_shot(1.0, true) == 0.0, "turning back when the aim locks still dodges")
+	check(await strafe_shot(false, "walk") > 0.0, "lead shot: a player walking steadily sideways is hit")
+	check(await strafe_shot(false, "turn") == 0.0, "lead shot: turning back on the locked line dodges")
+	check(await strafe_shot(true, "stop") > 0.0, "direct shot: stopping on the locked line is hit")
+	check(await strafe_shot(true, "walk") == 0.0, "direct shot: walking on past it dodges")
+	# Walls, checked on the aim itself: goblin 150 px south, player walking east.
+	var g: Node = get_nodes_in_group(&"enemies")[0]
+	var put_wall := func(at: Vector2, size: Vector2) -> Node:
+		var wall := StaticBody2D.new()
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = size
+		cs.shape = rect
+		wall.add_child(cs)
+		wall.global_position = at
+		current_scene.add_child(wall)
+		return wall
+	g.global_position = Vector2(1200, -1550)
+	p.global_position = Vector2(1200, -1700)
+	await physics(2)
+	g._direct_shot = false
+	g._vel_avg = Vector2(96, 0)
+	var to_p: Vector2 = p.global_position - g.global_position
+	var free_aim: Vector2 = g._shot_point(to_p)
+	check(free_aim.x - to_p.x > 30.0, "open ground: the shot leads %.0f px" % (free_aim.x - to_p.x))
+	# a doorframe edge hides the led point but not the player (the hallway miss)
+	var frame: Node = put_wall.call(Vector2(1222 + 50, -1640), Vector2(100, 10))
+	await physics(2)
+	var aim: Vector2 = g._shot_point(to_p)
+	check(aim.is_equal_approx(to_p), "led point hidden by a wall: aims at the player instead (%s vs %s)" % [aim, to_p])
+	frame.free()
+	# a wall right in front of the walking player: the prediction stops there
+	put_wall.call(Vector2(1240, -1700), Vector2(20, 200))
+	await physics(2)
+	aim = g._shot_point(to_p)
+	# wall face at x 1230, player radius 10: 20 px of room left
+	check(aim.x - to_p.x <= 20.5, "player walking into a wall: no lead past it (%.1f px of room 20)" % (aim.x - to_p.x))
+	# the aim line is dev-mode only; the bolt is as fast as the player's light crossbow shot
+	var dev: Node = root.get_node("DevMode")
+	dev.enabled = false
+	g._start_charge(to_p)
+	await physics(3)
+	check(g.state == g.State.CHARGE and not g.aim_line.visible, "aim line hidden outside dev mode")
+	dev.enabled = true
+	await physics(2)
+	check(g.aim_line.visible, "and shown in dev mode")
+	dev.enabled = false
+	var bolt: Node = null
+	for t in 120:
+		await physics(1)
+		if bolt == null and not get_nodes_in_group(&"bolts").is_empty():
+			bolt = get_nodes_in_group(&"bolts")[0]
+			break
+	var player_speed: float = (load("res://data/items/crossbow.tres") as Resource).light_speed
+	check(bolt != null and is_equal_approx(bolt.speed, player_speed), "goblin bolt flies at the player's light shot speed (%s vs %s)" % [bolt.speed if bolt else -1, player_speed])
 
 # --- C3 / C4 / C5: placements --------------------------------------------------
 

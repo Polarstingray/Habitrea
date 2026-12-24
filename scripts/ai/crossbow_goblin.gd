@@ -19,7 +19,7 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 @export var move_speed: float = 76.0  ## playtest 3: 55 -> 76
 @export var charge_time: float = 0.4
 @export var aim_time: float = 1.0
-@export var aim_lock_time: float = 0.25    ## aim stops tracking this long before the shot
+@export var aim_lock_time: float = 0.18    ## aim stops tracking this long before the shot (playtest 4: 0.25 -> 0.18, roll on the thick line)
 @export var recover_time: float = 1.2      ## punish window
 @export var stagger_time: float = 0.35
 @export var aim_line_length: float = 240.0
@@ -29,13 +29,24 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 ## REPOSITION wants a lane this wide (each side of the centre line) clear
 ## of walls, so a small step by the player doesn't break the shot at once.
 @export var shot_margin: float = 14.0
-## Playtest 4: aim where the player will be if they keep moving the same way
-## (velocity when the aim locks, solved for the bolt's real flight time).
-## Stopping, turning or rolling during the lock still dodges. 1 = full lead,
-## lower = partial, 0 = aim straight at the player (the old behaviour).
-@export var lead_factor: float = 1.0
-@export var max_lead: float = 110.0  ## px: a roll or sprint can't drag the aim too far off
-const BOLT_SPEED := 260.0  ## crossbow_bolt.gd `speed`
+## Playtest 4 aim (rework after the C2 playtest). The aim line turns toward
+## its target at most `turn_rate`, so a roll or a sudden turn can't snap it,
+## and freezes for `aim_lock_time` before the shot: the thick line is the
+## shot, and rolling on it is the sure dodge. Each shot is one of two kinds:
+##  - lead: aims where the player will be when the bolt arrives (smoothed
+##    velocity x the locked window + the bolt's flight, not the whole
+##    windup, so a sudden stop is off by a few dozen px, not 110), clipped at the
+##    first wall in the player's way, and aimed straight at them if the goblin
+##    can't see the led point (no bolts into hallway walls).
+##  - direct (`direct_shot_chance` of shots): aims at the player, so stopping
+##    on the line doesn't beat every shot either.
+@export var lead_factor: float = 1.0       ## 1 = full lead, 0 = never lead
+@export var max_lead: float = 120.0        ## px: enough for a walker at the edge of shoot range
+@export var turn_rate: float = 2.5         ## rad/s the aim line can turn
+@export var vel_smoothing: float = 0.25    ## s: the player's velocity is averaged over about this long
+@export_range(0.0, 1.0) var direct_shot_chance: float = 0.33
+const PLAYER_RADIUS := 10.0
+@export var bolt_speed: float = 520.0      ## px/s. Playtest 4: 260 -> 520, the player's light crossbow shot
 
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
@@ -49,10 +60,14 @@ var _back_from: float = 0.0       ## distance to the player when this back-off w
 var _spot: Vector2                ## REPOSITION target
 var _has_spot: bool = false
 var _spot_t: float = 0.0          ## re-pick the spot when this runs out
+var _vel_avg: Vector2 = Vector2.ZERO  ## the player's smoothed velocity
+var _direct_shot: bool = false    ## this shot aims at the player, not ahead
+var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	super._ready()
 	health.changed.connect(_on_damaged)
+	rng.randomize()
 	_set_state(State.IDLE)
 
 func _is_aware() -> bool:
@@ -70,6 +85,8 @@ func _on_player_dead() -> void:
 
 func _think(delta: float, to_player: Vector2) -> void:
 	var dist := to_player.length()
+	var v: Vector2 = _player.velocity if _player is CharacterBody2D else Vector2.ZERO
+	_vel_avg = _vel_avg.lerp(v, 1.0 - exp(-delta / maxf(vel_smoothing, 0.001)))
 	if state != State.AWARE:
 		_backing = false
 	match state:
@@ -116,7 +133,7 @@ func _think(delta: float, to_player: Vector2) -> void:
 			if not has_line_of_sight():
 				_set_state(State.AWARE)  # lost the shot: no bolts into walls
 				return
-			_aim_dir = to_player.normalized()
+			_turn_aim(to_player, delta)
 			_update_aim_line()
 			if _timer <= 0.0:
 				_set_state(State.AIM)
@@ -125,7 +142,7 @@ func _think(delta: float, to_player: Vector2) -> void:
 				_set_state(State.AWARE)
 				return
 			if _timer > aim_lock_time:
-				_aim_dir = _lead_dir(to_player, _timer)  # tracks, then commits
+				_turn_aim(to_player, delta)  # tracks, then commits
 			_update_aim_line()
 			if _timer <= 0.0:
 				_fire()
@@ -134,19 +151,44 @@ func _think(delta: float, to_player: Vector2) -> void:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
 
-## Toward where the player will be when a bolt fired in `until_fire` seconds
-## reaches them (lead_factor of it, at most max_lead px off).
-func _lead_dir(to_player: Vector2, until_fire: float) -> Vector2:
-	var v: Vector2 = _player.velocity if _player is CharacterBody2D else Vector2.ZERO
+## Turn the aim line toward this shot's target, at most turn_rate.
+func _turn_aim(to_player: Vector2, delta: float) -> void:
+	var want := _shot_point(to_player)
+	if want.length() < 1.0:
+		return
+	var turn := _aim_dir.angle_to(want)
+	_aim_dir = _aim_dir.rotated(clampf(turn, -turn_rate * delta, turn_rate * delta)).normalized()
+
+## Where this shot wants to go, relative to the goblin.
+func _shot_point(to_player: Vector2) -> Vector2:
+	if _direct_shot or lead_factor <= 0.0:
+		return to_player
+	var space := get_world_2d().direct_space_state
+	var player_pos := global_position + to_player
 	var aim := to_player
-	for i in 3:  # intercept: the flight time depends on where we aim
-		var t := maxf(until_fire, 0.0) + aim.length() / BOLT_SPEED
-		aim = to_player + (v * t * lead_factor).limit_length(max_lead)
-	return aim.normalized() if aim.length() > 1.0 else to_player.normalized()
+	for i in 4:  # intercept: the flight time depends on where we aim
+		var t := aim_lock_time + aim.length() / bolt_speed  # the aim freezes, then the bolt flies
+		aim = to_player + (_vel_avg * t * lead_factor).limit_length(max_lead)
+	var lead := aim - to_player
+	if lead.length() > 1.0:
+		# the player can't walk through walls: stop the prediction at the first one
+		var q := PhysicsRayQueryParameters2D.create(player_pos, player_pos + lead + lead.normalized() * PLAYER_RADIUS, 1)
+		q.exclude = [_player.get_rid()] if _player is CollisionObject2D else []
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			var reach := maxf(player_pos.distance_to(hit.position) - PLAYER_RADIUS, 0.0)
+			aim = to_player + lead.normalized() * minf(reach, lead.length())
+	# can't see the led point (a hallway corner, a doorframe): aim at the player
+	var los := PhysicsRayQueryParameters2D.create(global_position, global_position + aim, 1)
+	los.exclude = [get_rid()]
+	if not space.intersect_ray(los).is_empty():
+		return to_player
+	return aim
 
 func _start_charge(to_player: Vector2) -> void:
 	_backing = false
 	_aim_dir = to_player.normalized()
+	_direct_shot = rng.randf() < direct_shot_chance
 	_set_state(State.CHARGE)
 
 ## Nearest reachable point in the firing band that can see the player.
@@ -194,11 +236,9 @@ func _set_state(s: State) -> void:
 			tell.visible = true                    # "!" tell
 			sprite.scale = Vector2(1.2, 0.85)
 			sprite.color = Color(1.0, 0.9, 0.2)    # yellow = charging
-			aim_line.visible = true
 		State.AIM:
 			_timer = aim_time
 			sprite.color = Color(1.0, 0.55, 0.2)   # orange = aiming
-			aim_line.visible = true
 		State.RECOVER:
 			_timer = recover_time
 			sprite.color = Color(0.5, 0.5, 0.6)    # grey = vulnerable
@@ -209,9 +249,11 @@ func _set_state(s: State) -> void:
 			_spot_t = 0.0
 			_has_spot = false
 
-## The aim line is the readable telegraph: thin while tracking, thick and
-## red once locked (shape change, not only colour).
+## The aim line: thin while tracking, thick and red once locked. Playtest 4:
+## shown only in dev mode (F3); the player reads the "!" and the goblin's
+## colour (yellow charging, orange aiming) instead.
 func _update_aim_line() -> void:
+	aim_line.visible = DevMode.enabled
 	var locked := state == State.AIM and _timer <= aim_lock_time
 	aim_line.points = PackedVector2Array([_aim_dir * 12.0, _aim_dir * aim_line_length])
 	aim_line.width = 3.0 if locked else 1.0
@@ -221,6 +263,7 @@ func _fire() -> void:
 	var bolt := BOLT_SCENE.instantiate()
 	bolt.direction = _aim_dir
 	bolt.shooter = self
+	bolt.speed = bolt_speed
 	bolt.position = global_position + _aim_dir * 14.0
 	get_parent().add_child(bolt, true)
 
