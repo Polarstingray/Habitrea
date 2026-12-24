@@ -5,8 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r3"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r4"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
-[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r6"]
-[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r6"]
+[ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r7"]
 [ext_resource type="Script" path="res://scripts/areas/door.gd" id="r8"]
 [ext_resource type="Script" path="res://scripts/areas/room.gd" id="r9"]
 [ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r10"]
@@ -235,10 +235,20 @@ z_index = -1
 color = Color(0.1, 0.16, 0.2, 1)
 polygon = PackedVector2Array(-1920, -2880, -1856, -2880, -1856, -2800, -1920, -2800)
 
+[node name="LadderLandingFloor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.13, 0.12, 0.15, 1)
+polygon = PackedVector2Array(-1664, -2816, -1472, -2816, -1472, -2752, -1664, -2752)
+
 [node name="FloodedVaultFloor" type="Polygon2D" parent="."]
 z_index = -1
 color = Color(0.1, 0.16, 0.2, 1)
-polygon = PackedVector2Array(-1856, -3200, -1472, -3200, -1472, -2752, -1856, -2752)
+polygon = PackedVector2Array(-1856, -3200, -1472, -3200, -1472, -2816, -1856, -2816)
+
+[node name="FloodedVault2Floor" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.1, 0.16, 0.2, 1)
+polygon = PackedVector2Array(-1856, -2816, -1664, -2816, -1664, -2752, -1856, -2752)
 
 [node name="LadderFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -1054,6 +1064,9 @@ position = Vector2(424, -3560)
 [node name="PitMutated3" parent="." instance=ExtResource("r4")]
 position = Vector2(0, -3504)
 
+[node name="PitShard" parent="." instance=ExtResource("r6")]
+position = Vector2(544, -3488)
+
 [node name="SewerGoblin1" parent="." instance=ExtResource("r2")]
 position = Vector2(-1000, -3600)
 
@@ -1072,16 +1085,16 @@ position = Vector2(-1704, -3752)
 [node name="CaskGoblin4" parent="." instance=ExtResource("r2")]
 position = Vector2(-1304, -3608)
 
-[node name="FragmentVault" parent="." instance=ExtResource("r6")]
-position = Vector2(-1496, -2832)
+[node name="FragmentVault" parent="." instance=ExtResource("r7")]
+position = Vector2(-1632, -2800)
 id = &"castle_fragment_vault"
 display_name = "Flooded Vault"
 
-[node name="RustedChestplate" parent="." instance=ExtResource("r7")]
+[node name="RustedChestplate" parent="." instance=ExtResource("r6")]
 position = Vector2(-1824, -3880)
 item = "rusted_chestplate"
 
-[node name="StaminaDraught" parent="." instance=ExtResource("r7")]
+[node name="StaminaDraught" parent="." instance=ExtResource("r6")]
 position = Vector2(-1888, -2840)
 item = "stamina_draught"
 

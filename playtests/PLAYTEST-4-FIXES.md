@@ -104,48 +104,43 @@ Checks added to `tools/test_playtest4.gd` (now 37).
 
 ---
 
-## C. Tuning and placement
+## C. Tuning and placement (done 2026-12-23, headless-verified, untested by hand)
+
+Checks: `tools/test_playtest4.gd` (now 45), `tools/test_armor.gd` and `tools/test_weapons.gd` updated.
+`tools/balance_sim.py`: all six targets still met (it doesn't model Health Shards or Endurance leveling).
 
 ### C1. Crossbow (player) too strong [tune]
-- Now: light 9 dmg / 1.25 s reload, held shot up to 14.
-- [ ] Default: light 9 -> 6, held shot 14 -> 10, reload 1.25 -> 1.75 s. Rerun `tools/balance_sim.py`
+- [x] Light 9 -> 6, held shot 14 -> 10, reload 1.25 -> 1.75 s (105 ticks). The king now takes 17 light / 10 held shots
 
 ### C2. Crossbow Goblins lead their shots [tune]
-- `scripts/ai/crossbow_goblin.gd`: aim at `player_pos + player_velocity × flight_time × lead_factor`
-  (lead_factor ~0.6-0.75, not perfect, so changing direction still dodges)
-- [ ] Lead computed when the aim locks (`aim_lock_time`), so the thick aim line shows where the shot goes
-- [ ] Roll i-frames and sudden reversals are still the counter; keep a dev toggle to compare lead and no lead
+- [x] They aim where you'll be if you keep moving the same way: your velocity when the aim locks, solved for the bolt's real
+      flight time (`_lead_dir` in `scripts/ai/crossbow_goblin.gd`). Capped at 110 px off, so a roll or sprint can't swing it wildly
+- [x] Lead is computed until the aim locks (0.25 s before the shot), so the thick aim line shows where the bolt goes.
+      Stopping, turning back or rolling in that window dodges
+- [x] `lead_factor` (1.0 = full lead, 0 = the old behaviour) on the goblin. Headless: a steady side-walker is hit, turning
+      back at the lock is missed, no lead misses the walker. A partial lead (e.g. 0.7) still missed a steady walker, which
+      was the complaint, so the default is full
+- [ ] Untested by hand: whether full lead feels fair at long range
 
 ### C3. First boss: more Health Shards [tune]
-- [ ] +2 Health Shards (3 -> 5), decided:
-  - `royal_corridor`: royal cloister, top-right (north-east) corner next to `CloisterCrossbowB` (1600, -5000),
-    about (1630, -5030). Inside the cloister's aggro zone
-  - `castle_undercroft`: pit chamber, bottom-right (south-east) corner near the east orc (424, -3560),
-    about (540, -3490)
-- [ ] Rerun the balance sim; check whether the king's lunge can go back to 8 once there are more heals
+- [x] +2 (3 -> 5): `royal_corridor` CloisterShard (1632, -5024), north-east corner next to the crossbow goblin, inside the
+      cloister's aggro zone; `castle_undercroft` PitShard (544, -3488), pit chamber's south-east corner by the east orc
+- [ ] Not done: putting the king's lunge back to 8. Try the fight with 5 shards first
 
 ### C4. Flooded Vault Fragment out of the water [tune]
-- Now at (-1496, -2832), inside the flooded vault.
-- [ ] Move it to the dry floor of the mausoleum ladder (`Ladder` floor, x -1600..-1504, y -2752..-2656), clear
-      of the rungs and the door. Decided. The ladder's arrival spot (-1552, -2790) is in the water: move it onto
-      the dry landing as well, next to the Fragment but not on top of it
-- [ ] Keep the old `castle_fragment_vault` id, so saves and waypoints keep working (`_snap_to_checkpoint` handles the move)
+- [x] New dry floor `LadderLanding` (192 x 64) at the foot of the mausoleum ladder. The Fragment is at (-1632, -2800) on it, and
+      the ladder's arrival spot (-1552, -2790) is now on dry floor too. Same id, so saves and travel keep working
 
 ### C5. Armor that feels heavy [tune] [build]
-- Now: the Heavy tier has `walk: 1.0` (no slowdown), and the full Guard set + Rusted Sword (27 / 30 capacity, 90%)
-  is only Heavy at level 1.
-- [ ] Load tiers (`autoload/inventory.gd` `LOAD_TIERS`): Normal walk 1.0, Heavy walk 0.85 + sprint 0.85, Overloaded
-      walk 0.6. A heavy roll is slower **and** shorter: more `roll_frames`, fewer i-frames, +1 stamina cost
-- [ ] Level 1 capacity 30 -> about 18 (decided): the Guard chestplate + leggings with the Rusted Sword (19) already
-      overload at level 1, and the full Guard set (27, ~150%) is far too heavy. The Rusted set (15) is Heavy. Endurance
-      growth may need to be faster to compensate
-- [ ] Move the Guard Chestplate from the armory (`castle_east`) to the far corner of ground-floor room G3
-      (`castle_ground`, the room with three Mutated Goblins, x -544..-160, y -3328..-3104). Decided. Far from the
-      corridor doorway means the south-west corner, about (-520, -3128). It should be hard to get without dying: the
-      goblins stand between the door and the chestplate, so nothing can be grabbed on the run. Check that the
-      undercroft stairs (north-west) don't give a free back way in. If they do, move the goblins toward that corner
-      as well
-- [ ] Rerun the balance sim (the explorer route assumes the Rusted set)
+- [x] Equip load at Endurance 1: 30 -> **18**, and **+2.5** per Endurance point (was 1.5; after the soft cap 1.25). At level 1:
+      Guard chestplate + leggings + Rusted Sword (19) is Overloaded, the full Guard set (27) 150%, the Rusted set + sword (15) Heavy.
+      Guard + one sword is Heavy at Endurance 5 and Normal at Endurance 10
+- [x] Heavy tier: walk and sprint 0.85x, roll 0.75x as far **and** 1.25x as long (30 ticks, about 115 px/s instead of 192),
+      4 fewer i-frames (as before), +1 stamina a roll (5). Overloaded: half walk, no roll or sprint (as before)
+- [x] Guard Chestplate moved from the armory to G3's south-west corner (-520, -3128); its three Mutated Goblins now stand
+      between it and both ways in (corridor door east, undercroft stairs north-west)
+- Side effect: the sim's explorer build puts no points in Endurance, so their Rusted set + Arming Sword is now Heavy (94%).
+  A Rusted-set player needs a few Endurance points to roll normally. Check this feels right in play
 
 ---
 

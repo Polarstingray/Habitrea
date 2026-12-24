@@ -16,7 +16,7 @@ const PLACED := {
 	&"guard_helm": ["castle_east", "GuardHelm"],
 	&"guard_boots": ["castle_east", "GuardBoots"],
 	&"guard_leggings": ["castle_east", "GuardLeggings"],
-	&"guard_chestplate": ["castle_east", "GuardChestplate"],
+	&"guard_chestplate": ["castle_ground", "GuardChestplate"],
 }
 var fails := 0
 
@@ -53,12 +53,14 @@ func settle() -> void:
 		await process_frame
 	await physics(2)
 
-## Roll right from `from`, in real physics ticks: [distance, ticks without a hurtbox].
+## Roll right from `from`, in real physics ticks: [distance, ticks without a hurtbox, roll length, stamina spent].
 func roll(p: Node, from: Vector2) -> Array:
 	await settle()
 	p.global_position = from
 	p.stamina = p.max_stamina
 	p._start_roll(Vector2.RIGHT)
+	var spent: float = p.max_stamina - p.stamina
+	var ticks: int = p._roll_tick
 	p.set_physics_process(true)
 	var safe := 0
 	var end: float = from.x
@@ -68,7 +70,7 @@ func roll(p: Node, from: Vector2) -> Array:
 			safe += 1
 		end = p.global_position.x
 	p.set_physics_process(false)
-	return [end - from.x, safe]
+	return [end - from.x, safe, ticks, spent]
 
 ## Stamina regained in one second.
 func regen(p: Node) -> float:
@@ -132,30 +134,47 @@ func _run() -> void:
 	check(near(inv.absorption(), 0.6) and near(hit(p), 4.0), "absorption capped at 60%")
 	chest.defense = real
 
-	# Load tiers.
-	check(near(inv.equip_weight(), 15.0) and inv.load_tier().id == &"normal", "Rusted set + Rusted Sword: normal")
+	# Load tiers (playtest 4: capacity 18 at Endurance 1, +2.5 a point).
+	check(near(stats.equip_load_capacity(), 18.0), "Endurance 1: capacity 18")
+	check(near(inv.equip_weight(), 15.0) and inv.load_tier().id == &"heavy", "Rusted set + Rusted Sword: heavy at level 1")
+	var heavy: Array = await roll(p, spot)
+	var heavy_regen := regen(p)
+	inv.unequip_armor(0)
+	inv.unequip_armor(3)
+	check(near(inv.equip_weight(), 11.0) and inv.load_tier().id == &"normal", "Rusted chest + legs: normal")
 	var normal: Array = await roll(p, spot)
 	inv.add(&"arming_sword")
 	inv.equip_weapon(1, &"arming_sword")
-	check(near(inv.equip_weight(), 20.0) and inv.load_tier().id == &"normal", "both weapons count, still normal")
+	check(near(inv.equip_weight(), 16.0) and inv.load_tier().id == &"heavy", "both weapons count: heavy")
 	inv.unequip_weapon(1)
-	wear(inv, GUARD)
-	check(near(inv.absorption(), 0.45) and inv.load_tier().id == &"heavy", "Castle Guard: 45%%, heavy (%.0f%%)" % (inv.load_ratio() * 100.0))
-	var heavy: Array = await roll(p, spot)
 	check(near(normal[0], 76.8, 1.0), "normal roll is the old one (%.1f px)" % normal[0])
 	check(light[0] > normal[0] + 5.0 and heavy[0] < normal[0] - 5.0, "roll: light %.1f > normal %.1f > heavy %.1f" % [light[0], normal[0], heavy[0]])
 	check(light[1] == 11 and normal[1] == 11 and heavy[1] == 7, "i-frames %d / %d / %d" % [light[1], normal[1], heavy[1]])
-	check(near(light_regen, 2.0) and near(regen(p), 1.4), "heavy: stamina regen 2 -> 1.4 per second")
-	stats.add_modifier("t", &"equip_load", 27.0 - stats.equip_load_capacity())
+	check(heavy[2] == 30 and normal[2] == 24, "heavy roll lasts longer: %d ticks vs %d" % [heavy[2], normal[2]])
+	check(near(light_regen, 2.0) and near(heavy_regen, 1.4), "heavy: stamina regen 2 -> 1.4 per second")
+	check(near(heavy[3], 5.0) and near(normal[3], 4.0), "heavy roll costs 5 stamina, normal 4 (%.1f / %.1f)" % [heavy[3], normal[3]])
+	wear(inv, GUARD)
+	check(near(inv.absorption(), 0.45) and inv.load_tier().id == &"overloaded", "Castle Guard at level 1: overloaded (%.0f%%)" % (inv.load_ratio() * 100.0))
+	inv.unequip_armor(0)
+	inv.unequip_armor(3)
+	check(near(inv.equip_weight(), 19.0) and inv.load_tier().id == &"overloaded", "Guard chest + legs alone: overloaded at level 1")
+	wear(inv, GUARD)
+	stats.add_modifier("t", &"equip_load", inv.equip_weight() - stats.equip_load_capacity())
 	check(near(inv.load_ratio(), 1.0) and inv.load_tier().id == &"heavy", "exactly 100% is still heavy")
-	stats.add_modifier("t", &"equip_load", 90.0 - 30.0)
+	stats.remove_modifiers("t")
+	stats.add_modifier("t", &"equip_load", inv.equip_weight() / 0.3 - stats.equip_load_capacity())
 	check(near(inv.load_ratio(), 0.3) and inv.load_tier().id == &"normal", "exactly 30% is normal")
 	stats.remove_modifiers("t")
-	stats.level_up({&"endurance": 6})
-	check(inv.load_tier().id == &"normal", "Endurance 7: Castle Guard is normal")
+	stats.level_up({&"endurance": 4})
+	check(inv.load_tier().id == &"heavy", "Endurance 5: Castle Guard is heavy (%.0f%%)" % (inv.load_ratio() * 100.0))
+	stats.level_up({&"endurance": 5})
+	check(inv.load_tier().id == &"normal", "Endurance 10: Castle Guard is normal (%.0f%%)" % (inv.load_ratio() * 100.0))
 	stats.reset()
 
-	# Overloaded, through the real input path.
+	# Overloaded, through the real input path. Capacity held at 30 here (Castle
+	# Guard + Rusted Sword = 90%, heavy), so a second sword tips it over.
+	stats.add_modifier("cap", &"equip_load", 30.0 - stats.equip_load_capacity())
+	check(inv.load_tier().id == &"heavy", "Castle Guard at capacity 30: heavy")
 	inv.equip_weapon(1, &"arming_sword")
 	check(inv.load_tier().id == &"overloaded", "Castle Guard + both swords: overloaded (%.0f%%)" % (inv.load_ratio() * 100.0))
 	await settle()
@@ -177,7 +196,16 @@ func _run() -> void:
 	Input.action_press(&"move_right")
 	p.global_position = spot
 	await physics(3)
+	check(inv.load_tier().id == &"heavy" and near(p.velocity.length(), 81.6), "heavy: walks at 0.85x (%.1f)" % p.velocity.length())
+	Input.action_press(&"dodge")
+	await physics(p.sprint_hold_frames * 2 + 6)  # sprint ticks past sprint_hold_frames: the release won't roll
+	check(p.sprinting and near(p.velocity.length(), 136.0), "heavy: sprints at 0.85x (%.1f)" % p.velocity.length())
+	Input.action_release(&"dodge")  # after a real sprint: no roll on release
+	await physics(2)
+	stats.add_modifier("t", &"equip_load", 200.0)
+	await physics(3)
 	var walk: float = p.velocity.length()
+	stats.remove_modifiers("t")
 	inv.equip_weapon(1, &"arming_sword")
 	p._space_hold = 60
 	Input.action_press(&"dodge")
@@ -186,6 +214,7 @@ func _run() -> void:
 	Input.action_release(&"dodge")
 	Input.action_release(&"move_right")
 	inv.unequip_weapon(1)
+	stats.remove_modifiers("cap")
 	await physics(3)
 
 	# Accessory.
@@ -218,7 +247,7 @@ func _run() -> void:
 	check(button.text == "Equip", "Equip button")
 	button.pressed.emit()
 	check(inv.armor_slots[1] == &"guard_chestplate" and menu._d_actions.get_child(0).text == "Unequip", "it equips, then offers Unequip")
-	check("Load 27.0 / 30.0 (90%)  Heavy" in menu._load_label.text, "load shown: %s" % menu._load_label.text.replace("\n", " | "))
+	check("Load 27.0 / 18.0 (150%)  Overloaded" in menu._load_label.text, "load shown: %s" % menu._load_label.text.replace("\n", " | "))
 	for id in items.all_ids():  # a full bag, dev buttons on: the widest the menu gets
 		inv.add(id)
 	menu._dev_box.visible = true

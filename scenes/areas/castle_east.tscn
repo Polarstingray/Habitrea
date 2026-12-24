@@ -796,10 +796,6 @@ item = "guard_boots"
 position = Vector2(1816, -2720)
 item = "guard_leggings"
 
-[node name="GuardChestplate" parent="." instance=ExtResource("r8")]
-position = Vector2(1064, -3920)
-item = "guard_chestplate"
-
 [node name="CaptainOrc1" parent="." instance=ExtResource("r7")]
 position = Vector2(1600, -3856)
 

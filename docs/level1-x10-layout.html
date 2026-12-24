@@ -131,7 +131,7 @@ footer{height:48px}
 <li><b>Royal portcullis</b>, opened by the winch in the royal corridor. Stair hall to the boss without the ramparts.</li>
 <li><b>Mausoleum ladder (hidden)</b>, the undercroft's flooded vault up into the graveyard mausoleum. Opens from below only. This is the design doc's one hidden shortcut.</li>
 <li><b>Stamina Draught</b>, the only one in the level. It sits in a niche off the flooded vault at the far west end of the undercroft, under the west wing. That is two optional areas away from the castle route (G3 stairs, guard post, pit chamber, sewer, cask hall, vault), with nothing on the way that points to it. Once the mausoleum ladder is open it's a short climb down from the graveyard, which is a reward for whoever finds that.</li>
-<li><b>Health Shards</b> stay at three, in the same places: the tutorial alcove, the east courtyard and the end of the walkway.</li>
+<li><b>Health Shards</b>: five (playtest 4 added two for the first boss). The tutorial alcove, the east courtyard and the end of the walkway, plus the royal cloister's north-east corner by the crossbow goblin and the pit chamber's south-east corner by the east orc.</li>
 </ul>
 
 <h2 id="size">Size by scene</h2>
@@ -157,15 +157,15 @@ footer{height:48px}
 <tr><td>Gardens</td><td>4 drunk · 3 crossbow · 2 mutated</td><td>Rusted Helm</td></tr>
 <tr><td>Graveyard</td><td>3 drunk · 2 crossbow · 1 mutated</td><td>Mausoleum (hidden ladder, opens from below) · postern into the west wing (opens from inside)</td></tr>
 <tr><td>Chapel</td><td>1 orc + 2 mutated at the altar (aggro zone)</td><td>Future item on the altar</td></tr>
-<tr><td>Castle ground floor</td><td>G1 orc + 2 mutated · G2 2 orcs · G3 3 mutated · G4 orc + mutated + crossbow · great hall 4 drunk at the tables, 2 crossbow on the dais, 1 mutated</td><td>Gatehouse Fragment · G1 door to the west wing · G2 door to the east wing · G3 stairs down · G4 loot · portcullis (shut)</td></tr>
+<tr><td>Castle ground floor</td><td>G1 orc + 2 mutated · G2 2 orcs · G3 3 mutated · G4 orc + mutated + crossbow · great hall 4 drunk at the tables, 2 crossbow on the dais, 1 mutated</td><td>Gatehouse Fragment · G1 door to the west wing · G2 door to the east wing · G3 stairs down · Castle Guard Chestplate (G3, far south-west corner, behind its 3 mutated goblins) · G4 loot · portcullis (shut)</td></tr>
 <tr><td>West wing</td><td>Servants' hall 3 drunk + crossbow · larders 2 mutated · kitchen orc + 4 drunk · well court 2 drunk + 2 crossbow · scullery 1 mutated</td><td>Rusted Leggings (larders) · Faded Coin (well court) · stairs down to the cellar</td></tr>
-<tr><td>East wing</td><td>Guard room 3 drunk + crossbow · dormitory 4 drunk · drill yard ambush 3 (5 drunk + 2 crossbow, gates on both doorways, lever) · armory orc · captain's quarters orc + mutated + crossbow</td><td>Arming Sword and Castle Guard Chestplate (armory) · Castle Guard Helm, Leggings and Boots (dormitory) · Rampart Key (captain's quarters)</td></tr>
+<tr><td>East wing</td><td>Guard room 3 drunk + crossbow · dormitory 4 drunk · drill yard ambush 3 (5 drunk + 2 crossbow, gates on both doorways, lever) · armory orc · captain's quarters orc + mutated + crossbow</td><td>Arming Sword (armory, racks flush to the walls) · Castle Guard Helm, Leggings and Boots (dormitory; the Chestplate moved to G3) · Rampart Key (captain's quarters)</td></tr>
 <tr><td>Upper floor</td><td>As now: U1 orc · U2 mutated · U3 3 drunk · U4 2 drunk + crossbow · ambush 2 in the south hall · plus 3 drunk and a crossbow on the ring</td><td>Silver Necklace (U1) · Shard of Sacrifice (U2) · Faded Coin (U3) · Shard of Light (U4) · library door (west ring) · keep door (north ring, needs the key)</td></tr>
 <tr><td>Library</td><td>Reading hall 4 drunk · 3 crossbow · 2 mutated · scriptorium 2 drunk · map room 1 mutated</td><td>Future item at the north end · Estoc (reading hall, north-west corner) · Noble's Purse (scriptorium) · Shard of Discipline (map room)</td></tr>
 <tr><td>Ramparts</td><td>West: 3 drunk, crossbow in the tower · gatehouse 2 orcs · east: 2 drunk, 2 mutated, 2 crossbow</td><td>Crossbow (north-west tower)</td></tr>
 <tr><td>Royal cloister</td><td>2 orcs · 2 mutated · 2 crossbow (one aggro zone)</td><td></td></tr>
-<tr><td>Royal corridor</td><td>None, on purpose</td><td>Winch for the portcullis · Fragment 2 in the antechamber</td></tr>
-<tr><td>Undercroft</td><td>Guard post 2 drunk + crossbow · cells 2 drunk + mutated · pit chamber 2 orcs + mutated · sewer 2 drunk · cask hall 2 drunk + 2 mutated</td><td>Rusted Chestplate (cask hall) · Flooded Vault Fragment · Stamina Draught (flooded vault niche) · mausoleum ladder</td></tr>
+<tr><td>Royal corridor</td><td>None, on purpose</td><td>Winch for the portcullis · Fragment 2 in the antechamber · Health Shard (cloister, north-east corner)</td></tr>
+<tr><td>Undercroft</td><td>Guard post 2 drunk + crossbow · cells 2 drunk + mutated · pit chamber 2 orcs + mutated · sewer 2 drunk · cask hall 2 drunk + 2 mutated</td><td>Rusted Chestplate (cask hall) · Health Shard (pit chamber, south-east corner) · Flooded Vault Fragment (dry landing at the foot of the mausoleum ladder) · Stamina Draught (flooded vault niche) · mausoleum ladder</td></tr>
 </tbody>
 </table>
 </div>
@@ -312,7 +312,7 @@ function drawLevel(svg,F,opt){
    [`47 → <em>${nfoes}</em>`,'enemies, ambush spawns included'],
    ['5 → <em>12</em>','scenes, arena included'],
    ['2 → <em>4</em>','Fragments of Light'],
-   ['0 → <em>1</em>','Stamina Draught, hidden; Health Shards stay at 3']
+   ['0 → <em>1</em>','Stamina Draught, hidden; Health Shards 3 → 5 (playtest 4)']
   ];
   document.getElementById('stats').innerHTML=items.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
   document.getElementById('areanote').textContent=`${M(S.old_total)} px² today, ${M(S.total)} px² here (×${S.ratio.toFixed(2)}), counted from the same 8 px grid the build script uses; the arena is left out of both`;

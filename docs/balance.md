@@ -298,3 +298,17 @@ Level-up cost: L1 80, L2 92, L3 106, L4 122, L5 140, L8 213, L10 281, L12 372, L
 | Explorer level 8 to 12 is what critical path + side areas gives | **NOT MET** | L13 |
 | Phase 1 is the hardest part | MET | pressure 584, then 463 and 174 |
 | A day of 5 medium tasks = 1 or 2 levels early on | MET | 125 currency: +1 at L1, +1 at L2, +1 at L3, +1 at L4 |
+
+## Playtest 4 changes (2026-12-23)
+
+| Changed | Before | After | Why |
+|---|---|---|---|
+| Crossbow light / held / reload | 9 / 14 / 1.25 s | 6 / 10 / 1.75 s | Too strong in playtest 4 |
+| Equip load at Endurance 1 | 30 | 18 | Guard chestplate + leggings should already overload a level 1 player |
+| Equip load per Endurance point | 1.5 (0.75 past 15) | 2.5 (1.25 past 15) | So investing in Endurance makes the heavy sets wearable mid-game |
+| Heavy tier | roll 0.75x, walk 1.0 | roll 0.75x and 1.25x as long, walk and sprint 0.85x, +1 stamina a roll | Heavy armor has to feel heavy |
+| Health Shards in Level 1 | 3 | 5 | The first boss was too hard for a new player |
+
+All six targets above are still met. The simulation doesn't model Health Shards or Endurance leveling. Its explorer build
+(no Endurance) is now Heavy in the Rusted set with the Arming Sword (94%), so a Rusted-set explorer needs a few points in Endurance.
+

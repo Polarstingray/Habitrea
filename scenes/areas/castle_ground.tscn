@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r2"]
@@ -7,11 +7,12 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r6"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r7"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r8"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r9"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r10"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r11"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r9"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r10"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r13"]
 
 [sub_resource type="RectangleShape2D" id="Rect_128_12"]
 size = Vector2(128, 12)
@@ -95,7 +96,7 @@ size = Vector2(8, 88)
 radius = 22.0
 
 [node name="CastleGround" type="Node2D"]
-script = ExtResource("r9")
+script = ExtResource("r10")
 
 [node name="GatehouseHallFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -953,15 +954,15 @@ collision_mask = 2
 shape = SubResource("Rect_48_48")
 
 [node name="G3MutatedA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
-position = Vector2(-360, -3168)
+position = Vector2(-440, -3168)
 aggro_lines = [NodePath("../G3Line"), NodePath("../G3Line2")]
 
 [node name="G3MutatedB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
-position = Vector2(-272, -3240)
+position = Vector2(-392, -3232)
 aggro_lines = [NodePath("../G3Line"), NodePath("../G3Line2")]
 
 [node name="G3MutatedC" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
-position = Vector2(-296, -3136)
+position = Vector2(-480, -3216)
 aggro_lines = [NodePath("../G3Line"), NodePath("../G3Line2")]
 
 [node name="G4Line" type="Area2D" parent="."]
@@ -984,16 +985,20 @@ aggro_lines = [NodePath("../G4Line")]
 position = Vector2(472, -3280)
 aggro_lines = [NodePath("../G4Line")]
 
-[node name="HallGoblin1" parent="." instance=ExtResource("r8")]
+[node name="GuardChestplate" parent="." instance=ExtResource("r8")]
+position = Vector2(-520, -3128)
+item = "guard_chestplate"
+
+[node name="HallGoblin1" parent="." instance=ExtResource("r9")]
 position = Vector2(-296, -3616)
 
-[node name="HallGoblin2" parent="." instance=ExtResource("r8")]
+[node name="HallGoblin2" parent="." instance=ExtResource("r9")]
 position = Vector2(-240, -3584)
 
-[node name="HallGoblin3" parent="." instance=ExtResource("r8")]
+[node name="HallGoblin3" parent="." instance=ExtResource("r9")]
 position = Vector2(240, -3616)
 
-[node name="HallGoblin4" parent="." instance=ExtResource("r8")]
+[node name="HallGoblin4" parent="." instance=ExtResource("r9")]
 position = Vector2(296, -3584)
 
 [node name="HallCrossbow5" parent="." instance=ExtResource("r7")]
@@ -1006,9 +1011,9 @@ position = Vector2(224, -3776)
 position = Vector2(0, -3640)
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r10")
+script = ExtResource("r11")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r11")]
+[node name="DeathScreen" parent="." instance=ExtResource("r12")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r12")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r13")]
 player = NodePath("../Player")

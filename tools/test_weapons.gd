@@ -193,7 +193,7 @@ func _test_crossbow() -> void:
 	press(&"attack_light")  # mashing during recovery and reload
 	await physics(15)
 	release(&"attack_light")
-	check(near(hurt(), 9.0), "the bolt hits the dummy for 9")
+	check(near(hurt(), 6.0), "the bolt hits the dummy for 6")
 	check(shots().is_empty(), "and is gone")
 	check(p._unloaded.has(&"crossbow") and p._reload_tick > 0 and p._reload_bar.visible, "reloading by itself")
 	press(&"move_up")
@@ -205,7 +205,7 @@ func _test_crossbow() -> void:
 		await tap(&"attack_light", 1)
 		fired += shots().size()
 		ticks += 2
-	check(fired == 0 and ticks > 50 and ticks < 90, "can't fire until reloaded (%d more ticks)" % ticks)
+	check(fired == 0 and ticks > 80 and ticks < 120, "can't fire until reloaded (%d more ticks)" % ticks)
 	await until_free()
 	await physics(12)
 	dummy.reset()
@@ -213,14 +213,14 @@ func _test_crossbow() -> void:
 	p._cancel_reload()
 	await tap(&"attack_light")
 	await physics(25)
-	check(near(hurt(), 9.0), "fires again once loaded")
+	check(near(hurt(), 6.0), "fires again once loaded")
 
 	# Lock-on aims.
 	await setup(&"crossbow", Vector2(0, 90))
 	p.lock_on._set_target(dummy)
 	await tap(&"attack_light")
 	await physics(30)
-	check(near(hurt(), 9.0), "locked on: aims at the target, not where the player faces")
+	check(near(hurt(), 6.0), "locked on: aims at the target, not where the player faces")
 
 	# Walls stop it; nothing behind one is hit.
 	await setup(&"crossbow", Vector2(230, 0))
@@ -231,7 +231,7 @@ func _test_crossbow() -> void:
 	await setup(&"crossbow", Vector2(4, 0))
 	await tap(&"attack_light")
 	await physics(20)
-	check(near(hurt(), 9.0), "hits point blank")
+	check(near(hurt(), 6.0), "hits point blank")
 
 	for id in [&"crossbow", &"hunting_bow"]:
 		await setup(id)
@@ -251,18 +251,18 @@ func _test_charge() -> void:
 	check(near(p._aim_line.points[1].x, 144.0, 1.5), "the line stops at the wall (%.0f)" % p._aim_line.points[1].x)
 	release(&"attack_heavy")
 	await physics(3)
-	check(not p._aim_line.visible and shots().size() == 1 and near(shots()[0].damage, 14.0), "release fires for 14")
+	check(not p._aim_line.visible and shots().size() == 1 and near(shots()[0].damage, 10.0), "release fires for 10")
 	await physics(20)
-	check(near(hurt(), 14.0), "and hits")
+	check(near(hurt(), 10.0), "and hits")
 	await setup(&"crossbow")
 	await tap(&"attack_heavy", 20)
 	await physics(25)
-	check(hurt() > 9.0 and hurt() < 14.0, "half steadied: in between (%.1f)" % hurt())
+	check(hurt() > 6.0 and hurt() < 10.0, "half steadied: in between (%.1f)" % hurt())
 	await setup(&"crossbow")
 	press(&"attack_heavy")
 	await physics(140)
 	release(&"attack_heavy")
-	check(near(hurt(), 14.0), "held too long, it fires by itself")
+	check(near(hurt(), 10.0), "held too long, it fires by itself")
 
 func _test_cleanup() -> void:
 	print("--- interrupted shots and reloads")
@@ -281,7 +281,7 @@ func _test_cleanup() -> void:
 	await tap(&"attack_light")
 	await physics(50)
 	var left: int = p._reload_tick
-	check(left > 0 and left < 60, "reload under way (%d left)" % left)
+	check(left > 0 and left < 90, "reload under way (%d left)" % left)
 	await tap(&"dodge")
 	await physics(2)
 	check(p.rolling and p._reload_tick == 0 and not p._reload_bar.visible and p._unloaded.has(&"crossbow"), "roll cancels the reload")
@@ -376,10 +376,10 @@ func _test_hits() -> void:
 	await physics(8)
 	check(shots().size() == 1 and shots()[0].empowered, "Shard of Light: golden bolt")
 	await physics(20)
-	check(near(hurt(), 10.8), "and +20%% on the hit (%.1f)" % hurt())
+	check(near(hurt(), 7.2), "and +20%% on the hit (%.1f)" % hurt())
 	stats.clear_item_buffs()
 	stats.level_up({&"strength": 5})
-	check(near(stats.weapon_damage(items.get_def(&"crossbow"), false), 9.0), "Strength does nothing for the crossbow")
+	check(near(stats.weapon_damage(items.get_def(&"crossbow"), false), 6.0), "Strength does nothing for the crossbow")
 	check(stats.weapon_damage(items.get_def(&"hunting_bow"), false) > 3.0, "and a little for the bow")
 
 	# Ripostes on a real enemy: the weapon that hits decides the multiplier.
@@ -400,7 +400,7 @@ func _test_hits() -> void:
 	inv.equip_weapon(0, &"estoc")
 	orc.open_riposte()
 	await physics(15)
-	check(near(orc.health.max_hp - orc.health.hp, 18.0), "a bolt in flight keeps its own x2 (%.1f)" % (orc.health.max_hp - orc.health.hp))
+	check(near(orc.health.max_hp - orc.health.hp, 12.0), "a bolt in flight keeps its own x2 (%.1f)" % (orc.health.max_hp - orc.health.hp))
 	inv.equip_weapon(0, &"crossbow")
 	await setup(&"crossbow", Vector2(30, 0))
 	await tap(&"debug_smite")

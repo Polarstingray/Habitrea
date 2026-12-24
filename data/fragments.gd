@@ -9,5 +9,5 @@ const ALL: Dictionary = {
 	&"castle_fragment_1": {"name": "Courtyard Crossroads", "scene": "res://scenes/areas/castle_courtyard.tscn", "pos": Vector2(0, -1424), "spawn": Vector2(0, -1396)},
 	&"castle_fragment_gate": {"name": "Gatehouse Hall", "scene": "res://scenes/areas/castle_ground.tscn", "pos": Vector2(96, -2720), "spawn": Vector2(96, -2692)},
 	&"castle_fragment_2": {"name": "Royal Antechamber", "scene": "res://scenes/areas/royal_corridor.tscn", "pos": Vector2(128, -5072), "spawn": Vector2(128, -5044)},
-	&"castle_fragment_vault": {"name": "Flooded Vault", "scene": "res://scenes/areas/castle_undercroft.tscn", "pos": Vector2(-1496, -2832), "spawn": Vector2(-1496, -2804)},
+	&"castle_fragment_vault": {"name": "Flooded Vault", "scene": "res://scenes/areas/castle_undercroft.tscn", "pos": Vector2(-1632, -2800), "spawn": Vector2(-1632, -2772)},
 }

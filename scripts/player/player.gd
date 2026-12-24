@@ -73,6 +73,7 @@ var _roll_tick: int = 0
 var _roll_dir: Vector2 = Vector2.ZERO
 var _roll_speed: float = 0.0  ## this roll's speed and i-frames, set by the equip load when it starts
 var _roll_iframes: int = 0
+var _roll_frames: int = 0  ## this roll's length: roll_frames x the load tier's roll_time
 var dead: bool = false
 var _stagger_tick: int = 0
 var _stagger_total: int = 1   ## length of the current stagger (knockback decays over it)
@@ -225,7 +226,7 @@ func _physics_process(delta: float) -> void:
 			sprinting = _space_hold >= sprint_hold_frames and dir != Vector2.ZERO \
 					and not blocking and not _sprint_locked and stamina > 0.0 and equip_load.sprint
 			if sprinting:
-				speed = sprint_speed
+				speed = sprint_speed * equip_load.sprint_mult
 				_sprint_ticks += 1
 				_spend(sprint_cost * delta)
 				if stamina <= 0.0:
@@ -422,7 +423,7 @@ func _try_roll(dir: Vector2) -> void:
 	if Inventory.load_tier().roll <= 0.0:
 		_clear_buffer()
 		DamageNumber.spawn(global_position, "Too heavy", Color(0.9, 0.85, 0.7), false)
-	elif stamina >= roll_cost:
+	elif stamina >= roll_cost + Inventory.load_tier().roll_cost:
 		_drop_guard()
 		_clear_buffer()
 		if _charge_tick >= 0:
@@ -437,16 +438,17 @@ func _standing_roll_dir() -> Vector2:
 	return locked if locked != Vector2.ZERO else _facing
 
 func _start_roll(dir: Vector2) -> void:
-	_spend(roll_cost)
-	_roll_dir = dir.normalized()
-	_roll_tick = roll_frames
 	var equip_load := Inventory.load_tier()
-	_roll_speed = roll_distance * equip_load.roll * 60.0 / roll_frames
+	_spend(roll_cost + equip_load.roll_cost)
+	_roll_dir = dir.normalized()
+	_roll_frames = roundi(roll_frames * equip_load.roll_time)
+	_roll_tick = _roll_frames
+	_roll_speed = roll_distance * equip_load.roll * 60.0 / _roll_frames
 	_roll_iframes = iframes + equip_load.iframes
 
 func _process_roll() -> void:
 	velocity = _roll_dir * _roll_speed
-	var elapsed := roll_frames - _roll_tick
+	var elapsed := _roll_frames - _roll_tick
 	var invulnerable := elapsed < _roll_iframes  # i-frames at start
 	hurtbox.monitorable = not invulnerable
 	# Visible i-frame tell (not color-only): see-through + afterimage trail,

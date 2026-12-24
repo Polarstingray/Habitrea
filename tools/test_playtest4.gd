@@ -74,6 +74,8 @@ func _run() -> void:
 	await _level_up_preview()
 	await _toasts()
 	await _renamed_shard()
+	await _crossbow_leads()
+	_placements()
 
 	saves.reset_progress()
 	await frames(4)
@@ -304,3 +306,78 @@ func _renamed_shard() -> void:
 	check(m.get("source", "") == "item:shard_of_might" and m.get("label", "").begins_with("Shard of Might ("), "a running buff is renamed %s" % [m])
 	saves.reset_progress()
 	await frames(4)
+
+# --- C2: crossbow goblins lead their shots -----------------------------------
+
+## One crossbow goblin in the stable yard, 150 px south of the player, aware.
+## The player walks east the whole time, or turns back west when the aim locks.
+## Returns the damage the player took from one shot.
+func strafe_shot(lead: float, turn_back: bool) -> float:
+	for a in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+		Input.action_release(a)
+	change_scene_to_file(AREAS + "east_grounds.tscn")
+	await frames(8)
+	var g: Node = null
+	for e in get_nodes_in_group(&"enemies"):
+		if g == null and e.scene_file_path.ends_with("crossbow_goblin.tscn"):
+			g = e
+		else:
+			e.free()
+	p = current_scene.get_node("Player")
+	p._move_keys = {}
+	p.health.max_hp = 9999.0
+	p.health.hp = 9999.0
+	p.global_position = Vector2(1200, -1700)
+	g.global_position = Vector2(1200, -1550)
+	g.aggro_zone = null
+	g._lines_crossed = true
+	g.knows_player = true
+	g.lead_factor = lead
+	await physics(2)
+	Input.action_press(&"move_right")
+	g._start_charge(p.global_position - g.global_position)
+	var turned := false
+	for t in 200:
+		await physics(1)
+		if turn_back and not turned and g.state == g.State.AIM and g._timer <= g.aim_lock_time:
+			turned = true
+			Input.action_release(&"move_right")
+			Input.action_press(&"move_left")
+	for a in [&"move_left", &"move_right"]:
+		Input.action_release(a)
+	return 9999.0 - p.health.hp
+
+func _crossbow_leads() -> void:
+	check(await strafe_shot(0.0, false) == 0.0, "no lead (old behaviour): a strafing player is missed")
+	check(await strafe_shot(1.0, false) > 0.0, "with lead: a player walking steadily sideways is hit")
+	check(await strafe_shot(1.0, true) == 0.0, "turning back when the aim locks still dodges")
+
+# --- C3 / C4 / C5: placements --------------------------------------------------
+
+const LEVEL1 := ["castle_courtyard", "east_grounds", "west_grounds", "castle_ground", "castle_west", "castle_east",
+	"castle_upper", "castle_library", "castle_ramparts", "royal_corridor", "castle_undercroft"]
+
+func _placements() -> void:
+	var shards := []
+	for id in LEVEL1:
+		var scene: Node = load(AREAS + id + ".tscn").instantiate()
+		for n in scene.get_children():
+			if n.scene_file_path.ends_with("shard_pickup.tscn") and n.get("item") == &"health_shard":
+				shards.append("%s/%s" % [id, n.name])
+		if id == "castle_undercroft":
+			var frag: Node2D = scene.get_node("FragmentVault")
+			var on := scene.get_children().filter(func(f): return f is Polygon2D and f.name.ends_with("Floor") \
+				and Geometry2D.is_point_in_polygon(frag.position, f.polygon)).map(func(f): return String(f.name))
+			check(on.size() == 1 and on[0].begins_with("LadderLanding"), "vault Fragment stands on the dry landing %s" % [on])
+			var stand: Vector2 = frag.position + Vector2(0, 28)
+			var water := scene.get_children().filter(func(f): return f is Polygon2D and f.name.begins_with("FloodedVault") \
+				and Geometry2D.is_point_in_polygon(stand, f.polygon))
+			check(water.is_empty(), "resting there puts you out of the water too")
+		if id == "castle_ground":
+			var chest: Node2D = scene.get_node_or_null("GuardChestplate")
+			check(chest != null and chest.position.x < -480 and chest.position.y > -3160, "Guard Chestplate in G3's south-west corner")
+		if id == "castle_east":
+			check(scene.get_node_or_null("GuardChestplate") == null, "no longer in the armory")
+		scene.free()
+	check(shards.size() == 5 and "royal_corridor/CloisterShard" in shards and "castle_undercroft/PitShard" in shards,
+		"5 Health Shards, new ones in the cloister and the pit: %s" % [shards])

@@ -110,8 +110,8 @@ func _test_buffs(p: Node) -> void:
 	# Discipline: Vitality and Endurance up, share of HP kept.
 	p.health.damage(10.0)
 	use(p, &"shard_of_might")
-	check(p.health.max_hp == 28.0 and near(p.health.hp, 14.0), "Discipline: 28 max HP, still half full")
-	check(near(stats.equip_load_capacity(), 36.0), "Discipline: 36 equip load")
+	check(p.health.max_hp == 28.0 and near(p.health.hp, 14.0), "Might: 28 max HP, still half full")
+	check(near(stats.equip_load_capacity(), 28.0), "Might: 28 equip load (18 + 4 x 2.5)")
 	check(inv.count(&"shard_of_might") == 0, "the shard is used up")
 	fast_forward(5.0)
 	use(p, &"shard_of_might")

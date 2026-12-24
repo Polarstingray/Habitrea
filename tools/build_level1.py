@@ -775,10 +775,13 @@ def ground():
         "G2": ([(104, -2968, 8, 64), (496, -2960, 48, 96)],
                [("OrcA", ORC, 304, -2928), ("OrcB", ORC, 432, -3008)]),
         "G3": ([(-104, -3224, 8, 64), (-448, -3248, 48, 48)],
-               [("MutatedA", MUTATED, -360, -3168), ("MutatedB", MUTATED, -272, -3240), ("MutatedC", MUTATED, -296, -3136)]),
+               # Playtest 4: they guard the Guard Chestplate in the far (south-west) corner,
+               # between it and both ways in (corridor doorway east, undercroft stairs north-west).
+               [("MutatedA", MUTATED, -440, -3168), ("MutatedB", MUTATED, -392, -3232), ("MutatedC", MUTATED, -480, -3216)]),
         "G4": ([(104, -3224, 8, 64)],
                [("Orc", ORC, 304, -3200), ("Mutated", MUTATED, 440, -3168), ("Crossbow", CROSSBOW, 472, -3280)]),
     })
+    r.item("GuardChestplate", -520, -3128, "guard_chestplate")  # G3, far corner (playtest 4)
     enemies(r, "Hall", [("g", -296, -3616), ("g", -240, -3584), ("g", 240, -3616), ("g", 296, -3584),
                         ("c", -224, -3776), ("c", 224, -3776), ("M", 0, -3640)])
     r.write()
@@ -880,11 +883,11 @@ def east_wing():
     r.enemy("ArmoryOrc", ORC, 904, -3856)
     r.item("ArmingSword", 720, -3904, "arming_sword")
     # Castle Guard, the heavy set: three pieces in the dormitory (the guards'
-    # barracks), the chestplate in the armory. Both are off the route.
+    # barracks). The chestplate is in ground-floor room G3, behind its three
+    # Mutated Goblins (playtest 4: the full set should be harder to get).
     r.item("GuardHelm", 1392, -2784, "guard_helm")
     r.item("GuardBoots", 1584, -3040, "guard_boots")
     r.item("GuardLeggings", 1816, -2720, "guard_leggings")
-    r.item("GuardChestplate", 1064, -3920, "guard_chestplate")
     enemies(r, "Captain", [("O", 1600, -3856), ("M", 1504, -3784), ("c", 1784, -3920)])
     r.item("RampartKey", 1800, -3800, "rampart_key")
 
@@ -1040,6 +1043,7 @@ def royal():
     zoned(r, "CloisterZone", (448, -5056, 1216, 640), [
         ("CloisterOrcA", ORC, 864, -4896), ("CloisterOrcB", ORC, 1256, -4896), ("CloisterMutatedA", MUTATED, 760, -4560),
         ("CloisterMutatedB", MUTATED, 1360, -4560), ("CloisterCrossbowA", CROSSBOW, 520, -5000), ("CloisterCrossbowB", CROSSBOW, 1600, -5000)])
+    r.shard("CloisterShard", 1632, -5024)  # playtest 4: north-east corner, next to the crossbow goblin
     r.checkpoint("Fragment2", 128, -5072, "castle_fragment_2", "Royal Antechamber")
     r.add(node("BossFogGate", parent=".", instance=r.res(AREAS + "fog_gate.tscn"), props={
         "position": v2(0, -5128), "target_scene": '"res://scenes/areas/orc_king_arena.tscn"',
@@ -1071,6 +1075,9 @@ def undercroft():
     r.floor("CaskHall", C_UNDER, -1856, -3904, 640, 640)
     r.floor("VaultDoor", C_UNDER, -1760, -3264, 96, 64)
     r.floor("Niche", C_WATER, -1920, -2880, 64, 80)
+    # Dry landing at the foot of the mausoleum ladder (playtest 4: the Fragment
+    # goes here, out of the water). Listed before the vault, so it wins the overlap.
+    r.floor("LadderLanding", C_UNDER, -1664, -2816, 192, 64)
     r.floor("FloodedVault", C_WATER, -1856, -3200, 384, 448)
     r.floor("Ladder", C_UNDER, -1600, -2752, 96, 96)
 
@@ -1099,10 +1106,11 @@ def undercroft():
     enemies(r, "Guard", [("g", -360, -3104), ("g", -256, -3160), ("c", -200, -3096)])
     enemies(r, "Cells", [("g", 200, -3200), ("M", 360, -3200), ("g", 480, -3200)])
     enemies(r, "Pit", [("O", -424, -3560), ("O", 424, -3560), ("M", 0, -3504)])
+    r.shard("PitShard", 544, -3488)  # playtest 4: pit chamber, south-east corner by the east orc
     enemies(r, "Sewer", [("g", -1000, -3600), ("g", -800, -3600)])
     enemies(r, "Cask", [("M", -1504, -3496), ("M", -1360, -3336), ("g", -1704, -3752), ("g", -1304, -3608)])
-    # East of the cask, clear of the ladder's arrival spot (-1552, -2790).
-    r.checkpoint("FragmentVault", -1496, -2832, "castle_fragment_vault", "Flooded Vault")
+    # On the dry landing by the ladder (playtest 4), west of the ladder's arrival spot.
+    r.checkpoint("FragmentVault", -1632, -2800, "castle_fragment_vault", "Flooded Vault")
     r.item("RustedChestplate", -1824, -3880, "rusted_chestplate")  # cask hall, north-west corner
     r.item("StaminaDraught", -1888, -2840, "stamina_draught")
 

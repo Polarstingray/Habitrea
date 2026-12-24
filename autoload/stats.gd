@@ -56,7 +56,9 @@ const DERIVED := {
 	&"strength_bonus": {"attribute": &"strength", "base": 0.0, "per_point": 0.08, "soft_cap": 15, "per_point_after": 0.04,
 		"min": -0.5, "max": INF, "whole": false, "text": "Strength bonus %+.2f"},
 	# Weight units. Inventory.load_tier() compares armor and weapons with this.
-	&"equip_load": {"attribute": &"endurance", "base": 30.0, "per_point": 1.5, "soft_cap": 15, "per_point_after": 0.75,
+	# Playtest 4: at level 1 the Guard chestplate + leggings already overload you, so the
+	# base is low and each point matters more (Guard + a sword is Heavy at Endurance 5, Normal at 10).
+	&"equip_load": {"attribute": &"endurance", "base": 18.0, "per_point": 2.5, "soft_cap": 15, "per_point_after": 1.25,
 		"min": 1.0, "max": INF, "whole": false, "text": "Equip load %.1f"},
 	# Perfect-block window in physics ticks: +1 per 4 points, 9 at Discipline 17.
 	&"parry_frames": {"attribute": &"discipline", "base": 5.0, "per_point": 0.25, "soft_cap": 17, "per_point_after": 0.0,

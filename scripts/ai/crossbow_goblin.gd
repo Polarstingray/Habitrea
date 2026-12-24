@@ -29,6 +29,13 @@ const BOLT_SCENE := preload("res://scenes/enemies/crossbow_bolt.tscn")
 ## REPOSITION wants a lane this wide (each side of the centre line) clear
 ## of walls, so a small step by the player doesn't break the shot at once.
 @export var shot_margin: float = 14.0
+## Playtest 4: aim where the player will be if they keep moving the same way
+## (velocity when the aim locks, solved for the bolt's real flight time).
+## Stopping, turning or rolling during the lock still dodges. 1 = full lead,
+## lower = partial, 0 = aim straight at the player (the old behaviour).
+@export var lead_factor: float = 1.0
+@export var max_lead: float = 110.0  ## px: a roll or sprint can't drag the aim too far off
+const BOLT_SPEED := 260.0  ## crossbow_bolt.gd `speed`
 
 @onready var sprite: Polygon2D = $Sprite
 @onready var tell: Label = $Tell
@@ -118,7 +125,7 @@ func _think(delta: float, to_player: Vector2) -> void:
 				_set_state(State.AWARE)
 				return
 			if _timer > aim_lock_time:
-				_aim_dir = to_player.normalized()  # tracks, then commits
+				_aim_dir = _lead_dir(to_player, _timer)  # tracks, then commits
 			_update_aim_line()
 			if _timer <= 0.0:
 				_fire()
@@ -126,6 +133,16 @@ func _think(delta: float, to_player: Vector2) -> void:
 		State.RECOVER, State.STAGGER:
 			if _timer <= 0.0:
 				_set_state(State.AWARE)
+
+## Toward where the player will be when a bolt fired in `until_fire` seconds
+## reaches them (lead_factor of it, at most max_lead px off).
+func _lead_dir(to_player: Vector2, until_fire: float) -> Vector2:
+	var v: Vector2 = _player.velocity if _player is CharacterBody2D else Vector2.ZERO
+	var aim := to_player
+	for i in 3:  # intercept: the flight time depends on where we aim
+		var t := maxf(until_fire, 0.0) + aim.length() / BOLT_SPEED
+		aim = to_player + (v * t * lead_factor).limit_length(max_lead)
+	return aim.normalized() if aim.length() > 1.0 else to_player.normalized()
 
 func _start_charge(to_player: Vector2) -> void:
 	_backing = false

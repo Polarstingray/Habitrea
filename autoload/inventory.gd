@@ -30,17 +30,20 @@ const ABSORB_CAP := 0.6  ## most damage a full set of armor can absorb
 
 ## TUNING TABLE. The first tier whose `below` is above load / capacity
 ## applies; exactly 100% is still heavy. The last tier is over 100%.
-## `roll`: roll distance multiplier (0 = can't roll). `iframes`: added to the
-## roll's i-frames. `regen`, `walk`: stamina regen and walk speed multipliers.
+## `roll`: roll distance multiplier (0 = can't roll). `roll_time`: roll
+## duration multiplier (longer = slower). `iframes`: added to the roll's
+## i-frames. `roll_cost`: added stamina per roll. `regen`, `walk`, `sprint_mult`:
+## stamina regen, walk and sprint speed multipliers. Playtest 4: heavy armor has
+## to feel like weights (slower walk, a slow short roll that costs more).
 const LOAD_TIERS: Array[Dictionary] = [
-	{"id": &"light", "name": "Light", "below": 0.3, "roll": 1.2, "iframes": 0, "regen": 1.0, "walk": 1.0, "sprint": true,
-		"text": "Longer roll"},
-	{"id": &"normal", "name": "Normal", "below": 0.7, "roll": 1.0, "iframes": 0, "regen": 1.0, "walk": 1.0, "sprint": true,
-		"text": "Normal roll"},
-	{"id": &"heavy", "name": "Heavy", "below": 1.00001, "roll": 0.75, "iframes": -4, "regen": 0.7, "walk": 1.0, "sprint": true,
-		"text": "Short roll, slow stamina"},
-	{"id": &"overloaded", "name": "Overloaded", "below": INF, "roll": 0.0, "iframes": 0, "regen": 0.7, "walk": 0.5, "sprint": false,
-		"text": "Can't roll or sprint"},
+	{"id": &"light", "name": "Light", "below": 0.3, "roll": 1.2, "roll_time": 1.0, "iframes": 0, "roll_cost": 0.0,
+		"regen": 1.0, "walk": 1.0, "sprint": true, "sprint_mult": 1.0, "text": "Longer roll"},
+	{"id": &"normal", "name": "Normal", "below": 0.7, "roll": 1.0, "roll_time": 1.0, "iframes": 0, "roll_cost": 0.0,
+		"regen": 1.0, "walk": 1.0, "sprint": true, "sprint_mult": 1.0, "text": "Normal roll"},
+	{"id": &"heavy", "name": "Heavy", "below": 1.00001, "roll": 0.75, "roll_time": 1.25, "iframes": -4, "roll_cost": 1.0,
+		"regen": 0.7, "walk": 0.85, "sprint": true, "sprint_mult": 0.85, "text": "Slow, short roll; slower walk and stamina"},
+	{"id": &"overloaded", "name": "Overloaded", "below": INF, "roll": 0.0, "roll_time": 1.0, "iframes": 0, "roll_cost": 0.0,
+		"regen": 0.7, "walk": 0.5, "sprint": false, "sprint_mult": 0.0, "text": "Can't roll or sprint"},
 ]
 
 var counts: Dictionary = {}    ## StringName -> int
