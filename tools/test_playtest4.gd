@@ -2,6 +2,8 @@ extends SceneTree
 ## Headless checks for the playtest 4 bug fixes (playtests/PLAYTEST-4-FIXES.md, section A):
 ## Mutated Goblin attacks a player by a wall (A2), no melee hits through walls (A3),
 ## lock-on attack direction (A4), standing roll toward the lock (A5).
+## Section B: bars grow with their max (B1), necklace +5 (B2), level-up preview (B3),
+## task categories required and buff toasts (B4), item buffs say what they do (B5).
 ##   HABITREA_SAVE=user://test_save.json flatpak run org.godotengine.Godot --headless --path . --script tools/test_playtest4.gd
 ## Refuses to run against the real save (it resets progress).
 
@@ -68,6 +70,10 @@ func _run() -> void:
 	await _no_hits_through_walls()
 	await _lock_on_attack()
 	await _standing_roll()
+	await _bars_grow()
+	await _level_up_preview()
+	await _toasts()
+	await _renamed_shard()
 
 	saves.reset_progress()
 	await frames(4)
@@ -206,3 +212,95 @@ func _no_hits_through_walls() -> void:
 	# The first stall wall: x 960..976, y -1984..-1864.
 	check(await heavy_across(-1920) == 0.0, "a heavy doesn't hit through a 16 px wall")
 	check(await heavy_across(-1840) > 0.0, "the same heavy hits past the wall's end")
+
+# --- B1 / B2: bars as long as their max; the necklace shows ------------------
+
+func _bars_grow() -> void:
+	await setup(Vector2(200, 0))
+	var hp_bar: ProgressBar = current_scene.find_child("HpBar", true, false)
+	var st_bar: ProgressBar = current_scene.find_child("StaminaBar", true, false)
+	var hud := hp_bar.owner
+	check(is_equal_approx(hp_bar.custom_minimum_size.x, 20.0 * hud.PX_PER_HP), "20 HP bar is 20 x px-per-HP long")
+	check(hud._hp_text.text == "20 / 20", "HP numbers on the bar")
+	var inv = root.get_node("Inventory")
+	inv.add(&"silver_necklace")
+	inv.equip_accessory(&"silver_necklace")
+	await frames(2)
+	check(p.health.max_hp == 25.0, "Silver Necklace: +5 max HP")
+	check(is_equal_approx(hp_bar.custom_minimum_size.x, 25.0 * hud.PX_PER_HP), "the HP bar grows with it")
+	check(hp_bar.get_children().any(func(c): return c is ColorRect), "the new length flashes")
+	check(hud._hp_text.text.ends_with("/ 25"), "numbers follow")
+	var stats = root.get_node("Stats")
+	stats.add_modifier("test", &"stamina", 20.0)
+	await frames(2)
+	check(st_bar.custom_minimum_size.x > 20.0 * hud.PX_PER_STAMINA, "the stamina bar grows too")
+	stats.add_modifier("test", &"vitality", 500.0)
+	await frames(2)
+	check(hp_bar.custom_minimum_size.x == hud.MAX_BAR_PX, "bars stop at MAX_BAR_PX")
+	stats.remove_modifiers("test")
+	inv.equip_accessory(&"")
+
+# --- B3: level-up preview ----------------------------------------------------
+
+func _level_up_preview() -> void:
+	await setup(Vector2(200, 0))
+	var menu = root.get_node("FragmentMenu")
+	var gs = root.get_node("GameState")
+	menu.open(current_scene.get_node("Checkpoint"))
+	menu.show_page(menu.LEVEL_UP)
+	await frames(2)
+	check(menu._info_label.text.begins_with("Vitality:"), "the page explains the first attribute")
+	menu._show_info(&"endurance")
+	check("Equip load" in menu._info_label.text, "Endurance says it is equip load")
+	gs.currency = 5000
+	check(not ("→" in menu._load_label.text), "nothing staged: load shown once")
+	menu.stage(&"endurance", 1)
+	check("→" in menu._load_label.text, "staged Endurance previews the new load %s" % menu._load_label.text)
+	menu.close()
+
+# --- B4 / B5: toasts for task and item effects --------------------------------
+
+func _toasts() -> void:
+	await setup(Vector2(200, 0))
+	var stats = root.get_node("Stats")
+	var tasks = root.get_node("Tasks")
+	var task_menu = root.get_node("TaskMenu")
+	var hud: Node = current_scene.find_child("HpBar", true, false).owner
+	stats.pending_toasts.clear()
+	task_menu.open()
+	var t: Dictionary = tasks.add_task("Morning run", tasks.Kind.HABIT, tasks.Rank.EASY, &"fitness")
+	tasks.complete_task(t)
+	await physics(10)
+	check(stats.pending_toasts.size() == 1 and not hud._toast.visible, "a buff started in the task menu waits for it to close")
+	task_menu.close()
+	await frames(3)
+	check(hud._toast.visible and hud._toast.text.begins_with("Morning run: Vitality +2 for"), "then shows: %s" % hud._toast.text)
+	tasks.fail_task(t)
+	check(stats.pending_toasts.size() == 1 and stats.pending_toasts[0].penalty, "a fail queues a red toast")
+	stats.reset()
+	tasks.remove_task(t)
+	# Item buffs say what they do.
+	stats.apply_item_buff(root.get_node("Items").get_def(&"shard_of_might"))
+	check(stats.timed_effects()[0].label == "Shard of Might (Vitality +4, Endurance +4)", "shard label: %s" % stats.timed_effects()[0].label)
+	stats.reset()
+
+# --- Shard of Discipline -> Shard of Might: old saves --------------------------
+
+func _renamed_shard() -> void:
+	var saves = root.get_node("SaveSystem")
+	var inv = root.get_node("Inventory")
+	var stats = root.get_node("Stats")
+	var f := FileAccess.open(saves.SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"currency": 0,
+		"inventory": {"counts": {"rusted_sword": 1, "shard_of_discipline": 2}, "weapon_slots": ["rusted_sword", ""],
+			"hotbar": ["shard_of_discipline", "", "", "", ""]},
+		"stats": {"level": 1, "modifiers": [{"source": "item:shard_of_discipline", "stat": "vitality", "add": 4.0,
+			"mult": 1.0, "time_left": 30.0, "label": "Shard of Discipline"}]}}))
+	f.close()
+	check(saves.load_game(), "old save loads")
+	check(inv.count(&"shard_of_might") == 2 and inv.count(&"shard_of_discipline") == 0, "old shards become Shards of Might")
+	check(inv.hotbar[0] == &"shard_of_might", "and stay on the hotbar")
+	var m: Dictionary = stats.modifiers[0] if not stats.modifiers.is_empty() else {}
+	check(m.get("source", "") == "item:shard_of_might" and m.get("label", "").begins_with("Shard of Might ("), "a running buff is renamed %s" % [m])
+	saves.reset_progress()
+	await frames(4)

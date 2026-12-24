@@ -36,6 +36,8 @@ var _level_label: Label
 var _currency_label: Label
 var _cost_label: Label
 var _weapon_label: Label
+var _load_label: Label  ## equip load now -> after the staged Endurance
+var _info_label: Label  ## what the hovered / focused attribute does
 var _rows: Dictionary = {}  ## attribute -> {"value", "now", "after": Label, "minus", "plus": Button}
 var _confirm_btn: Button
 var _dev_btn: Button
@@ -173,7 +175,16 @@ func _refresh() -> void:
 		row.plus.disabled = not more
 	var w: Resource = Inventory.active_weapon()
 	_weapon_label.text = "%s: light %s, heavy %s" % [w.display_name, _damage_text(w, false), _damage_text(w, true)]
+	var load_now := Inventory.load_text()
+	var load_after := Inventory.load_text(staged)
+	_load_label.text = "Equip load " + load_now + ("" if load_after == load_now else "  →  " + load_after)
+	var tier_changes: bool = Inventory.tier_for(Inventory.equip_weight() / Stats.equip_load_capacity(staged)).id \
+			!= Inventory.load_tier().id
+	_load_label.modulate = GOLD if tier_changes else DIM
 	_confirm_btn.disabled = n == 0 or not affordable
+
+func _show_info(attr: StringName) -> void:
+	_info_label.text = "%s: %s" % [Stats.ATTRIBUTES[attr], Stats.ATTRIBUTE_INFO[attr]]
 
 func _damage_text(weapon: Resource, heavy: bool) -> String:
 	var now := "%.1f" % Stats.weapon_damage(weapon, heavy)
@@ -249,7 +260,7 @@ func _build() -> void:
 	header.add_child(_title)
 	header.add_child(_spacer())
 	var hint := Label.new()
-	hint.text = "    Esc to go back"
+	hint.text = "    E / Esc to go back"
 	hint.modulate = DIM
 	header.add_child(hint)
 
@@ -290,7 +301,10 @@ func _build_level_up() -> Control:
 	box.add_child(grid)
 	for a: StringName in Stats.ATTRIBUTES:
 		var row := {}
-		grid.add_child(_cell(Stats.ATTRIBUTES[a], 70))
+		var name_cell := _cell(Stats.ATTRIBUTES[a], 70)
+		name_cell.mouse_filter = Control.MOUSE_FILTER_PASS
+		name_cell.mouse_entered.connect(_show_info.bind(a))
+		grid.add_child(name_cell)
 		row.minus = _button("-", stage.bind(a, -1))
 		row.value = _cell("", 24)
 		row.value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -300,13 +314,23 @@ func _build_level_up() -> Control:
 		row.after.add_theme_color_override("font_color", GOLD)
 		for b: Button in [row.minus, row.plus]:
 			b.custom_minimum_size = Vector2(22, 0)
+			b.mouse_entered.connect(_show_info.bind(a))
+			b.focus_entered.connect(_show_info.bind(a))
 		for key in ["minus", "value", "plus", "now", "after"]:
 			grid.add_child(row[key])
 		_rows[a] = row
 
+	_info_label = Label.new()
+	_info_label.add_theme_font_size_override("font_size", 10)
+	_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info_label.custom_minimum_size = Vector2(400, 0)
+	box.add_child(_info_label)
 	_weapon_label = Label.new()
 	_weapon_label.modulate = DIM
 	box.add_child(_weapon_label)
+	_load_label = Label.new()
+	_load_label.modulate = DIM
+	box.add_child(_load_label)
 	_cost_label = Label.new()
 	box.add_child(_cost_label)
 
@@ -339,6 +363,7 @@ func _build_travel() -> Control:
 
 func _on_level_up_shown() -> void:
 	_dev_btn.visible = DevMode.enabled
+	_show_info(Stats.ATTRIBUTES.keys()[0])
 	_refresh()
 
 func _button(text: String, on_press: Callable) -> Button:

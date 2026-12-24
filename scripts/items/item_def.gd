@@ -38,7 +38,8 @@ static func modifier_lines(mods: Array[Dictionary]) -> PackedStringArray:
 		var add: float = m.get("add", 0.0)
 		var mult: float = m.get("mult", 1.0)
 		if not is_zero_approx(add):
-			lines.append("%s %s%s" % [stat_name, "+" if add > 0.0 else "", String.num(add, 2)])
+			var num := str(roundi(add)) if is_equal_approx(add, roundf(add)) else String.num(add, 2)
+			lines.append("%s %s%s" % [stat_name, "+" if add > 0.0 else "", num])
 		if not is_equal_approx(mult, 1.0):
 			lines.append("%s %+d%%" % [stat_name, roundi((mult - 1.0) * 100.0)])
 	return lines

@@ -121,9 +121,10 @@ func _run() -> void:
 		tasks.fail_task(gym)
 	check(near(stats.time_left(FIT_FAIL), 3 * 3600.0), "penalty time stops at 3 hours")
 	stats.reset()
+	gs.currency = 100
 	tasks.fail_task(tasks.add_task("Loose", K.HABIT, R.DEMON))
-	check(stats.ATTRIBUTES.keys().all(func(a): return stats.attribute(a) == 0.0) and stats.timed_effects().size() == 1, "no category: every attribute -1, one effect")
-	check(near(stats.time_left("task_fail:"), 120.0), "blanket penalty lasts 2 min at demon")
+	check(stats.timed_effects().is_empty() and gs.currency == 99, "old task without a category: currency only, no penalty")
+	stats.add_modifier("task_fail:", &"vitality", -1.0)  # the floor check below still wants a second penalty
 
 	# The floor.
 	tasks.fail_task(gym)
@@ -253,15 +254,19 @@ func _run() -> void:
 	task_menu._begin_edit(garden)
 	check(task_menu._cat_opt.selected == 4, "edit form shows it again")
 	task_menu._end_edit()
+	var count: int = tasks.tasks.size()
 	task_menu._title_edit.text = "New one"
 	task_menu._on_submit()
-	check(tasks.tasks[-1].title == "New one" and tasks.tasks[-1].category == &"", "form adds a task without a category")
+	check(tasks.tasks.size() == count, "form refuses a task without a category")
+	task_menu._cat_opt.select(1)
+	task_menu._on_submit()
+	check(tasks.tasks[-1].title == "New one" and tasks.tasks[-1].category == &"fitness", "with one picked it adds it")
 	task_menu.close()
 
 	# Dev buttons and reset.
 	tasks.dev_apply_effects(true)
 	tasks.dev_apply_effects(false)
-	check(stats.timed_effects().size() == 13, "dev: 6 buffs, 6 penalties, 1 blanket")
+	check(stats.timed_effects().size() == 12, "dev: 6 buffs, 6 penalties")
 	var titles: Array = tasks.tasks.map(func(t): return t.title)
 	saves.reset_progress()
 	await frames(6)

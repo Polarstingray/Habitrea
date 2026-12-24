@@ -110,7 +110,7 @@ A 2D top-down action-RPG where real-life habits and goals feed a souls-like’s 
 | Strength | Likely melee damage scaling | TBD |
 | Endurance | Weight load (equip load) |  |
 | Stamina | Stamina pool |  |
-| Discipline | Role not yet defined | Name overlaps with the “Shard of Discipline” consumable in Section 8 — worth a distinct name later |
+| Discipline | Widens the parry window (perfect-block frames) | The consumable once called “Shard of Discipline” is now the Shard of Might (Section 8); a future item may boost Discipline itself |
 | Intelligence | Mana pool / magic power |  |
 
 Task categories (Section 4) are meant to map onto these six attributes; the exact category-to-attribute mapping is still TBD.
@@ -245,7 +245,7 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 **Consumables — 3 for 0.1.0, Health Shard mandatory:**
 
 - Health Shard — heals a portion of health, refilled at bonfires *(mandatory)*
-- - 2 more TBD, chosen from: Shard of Discipline (temporarily boosts endurance and vitality), Shard of Sacrifice (temporarily boosts strength while debuffing vitality), Shard of Magic (temporarily boosts mana), Shard of Light (temporarily deals lightning damage from weapon), Shard of the Abyss (temporarily deals abyssal damage — wielder takes it too after a few hits)
+- - 2 more TBD, chosen from: Shard of Might (temporarily boosts endurance and vitality; formerly “Shard of Discipline”), Shard of Sacrifice (temporarily boosts strength while debuffing vitality), Shard of Magic (temporarily boosts mana), Shard of Light (temporarily deals lightning damage from weapon), Shard of the Abyss (temporarily deals abyssal damage — wielder takes it too after a few hits)
 
 **Equipment — 5 pieces, no offhand for now:**
 

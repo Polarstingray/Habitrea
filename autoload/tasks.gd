@@ -41,7 +41,9 @@ const MAX_HISTORY := 120  ## completed/missed dates kept per task (calendar view
 const REWARD := {Rank.TRIVIAL: 5, Rank.EASY: 10, Rank.MEDIUM: 25, Rank.HARD: 60, Rank.DEMON: 150}
 const PENALTY := {Rank.TRIVIAL: 10, Rank.EASY: 8, Rank.MEDIUM: 5, Rank.HARD: 3, Rank.DEMON: 1}
 
-## Fixed picklist, one per attribute (Stats.ATTRIBUTES). &"" = no category.
+## Fixed picklist, one per attribute (Stats.ATTRIBUTES). Every new task picks
+## one (playtest 4: "None" quietly gave no buff). &"" only remains on tasks
+## from old saves until they are edited: currency only, no buff, no penalty.
 ## Saves hold the ids: rename `name` freely. `points` = how much a completed
 ## task raises the attribute (Discipline needs 4 for a whole parry frame).
 const CATEGORIES := {
@@ -57,7 +59,6 @@ const CATEGORIES := {
 const BUFF_MINUTES := {Rank.TRIVIAL: 5, Rank.EASY: 10, Rank.MEDIUM: 20, Rank.HARD: 40, Rank.DEMON: 60}
 const PENALTY_MINUTES_PER_POINT := 2.0  ## times PENALTY: 20 / 16 / 10 / 6 / 2 minutes
 const PENALTY_POINTS := 2               ## off the category's attribute
-const BLANKET_PENALTY_POINTS := 1       ## off every attribute, for a task without a category
 const EFFECT_CAP_MINUTES := 180.0       ## most time one buff or penalty can stack up to
 ## A streak adds this much to currency and buff time per day after the first, up to the max.
 const STREAK_STEP := 0.05
@@ -295,23 +296,28 @@ func buff_text(t: Dictionary) -> String:
 	var c: Dictionary = CATEGORIES[t.category]
 	return "%s +%d" % [Stats.ATTRIBUTES[c.attribute], c.points]
 
-## "Vitality -2", or "All stats -1" without a category.
+## "Vitality -2", or "" without a category.
 func penalty_text(t: Dictionary) -> String:
 	if t.category == &"":
-		return "All stats -%d" % BLANKET_PENALTY_POINTS
+		return ""
 	return "%s -%d" % [Stats.ATTRIBUTES[CATEGORIES[t.category].attribute], PENALTY_POINTS]
 
 func _apply_buff(t: Dictionary) -> void:
 	if t.category == &"":
 		return  # currency only
 	var c: Dictionary = CATEGORIES[t.category]
-	_apply_effect(BUFF_SOURCE + t.category, [c.attribute], c.points, buff_seconds(t, t.streak), _effect_label(t, buff_text(t)))
+	var seconds := buff_seconds(t, t.streak)
+	_apply_effect(BUFF_SOURCE + t.category, [c.attribute], c.points, seconds, _effect_label(t, buff_text(t)))
+	Stats.announce("%s: %s for %s" % [t.title, buff_text(t), Stats.time_text(seconds)], false)
 
 func _apply_penalty(t: Dictionary) -> void:
-	var blanket: bool = t.category == &""
-	_apply_effect(Stats.PENALTY_SOURCE + t.category,
-		Stats.ATTRIBUTES.keys() if blanket else [CATEGORIES[t.category].attribute],
-		-BLANKET_PENALTY_POINTS if blanket else -PENALTY_POINTS, penalty_seconds(t), _effect_label(t, penalty_text(t)))
+	if t.category == &"":
+		return  # old uncategorized task: currency only
+	var seconds := penalty_seconds(t)
+	_apply_effect(Stats.PENALTY_SOURCE + t.category, [CATEGORIES[t.category].attribute], -PENALTY_POINTS, seconds,
+		_effect_label(t, penalty_text(t)))
+	Stats.announce("%s failed: %s for %s" % [t.title, penalty_text(t), Stats.time_text(seconds)], true)
+
 
 ## Names the latest task: "Morning run (Vitality +2)".
 func _effect_label(t: Dictionary, effect: String) -> String:
@@ -327,10 +333,10 @@ func _apply_effect(source: String, attributes: Array, points: int, seconds: floa
 	for a in attributes:
 		Stats.add_modifier(source, a, points, 1.0, minf(seconds, cap), label)
 
-## Dev mode: one medium task's worth of buff (or penalty) in every category,
-## and without one. Touches no task and no currency.
+## Dev mode: one medium task's worth of buff (or penalty) in every category.
+## Touches no task and no currency.
 func dev_apply_effects(buffs: bool) -> void:
-	for id in [&""] + CATEGORIES.keys():
+	for id in CATEGORIES.keys():
 		var t := {"title": "Dev task", "rank": Rank.MEDIUM, "category": id, "streak": 0}
 		if buffs:
 			_apply_buff(t)

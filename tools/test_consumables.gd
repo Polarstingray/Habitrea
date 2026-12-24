@@ -9,13 +9,13 @@ const ENEMIES := "res://scenes/enemies/"
 ## [scene, node name, item id]
 const PLACED := [
 	["east_grounds", "BarracksPurse", &"nobles_purse"],
-	["east_grounds", "OrchardShard", &"shard_of_discipline"],
+	["east_grounds", "OrchardShard", &"shard_of_might"],
 	["castle_west", "WellCoin", &"faded_coin"],
 	["castle_upper", "U2Shard", &"shard_of_sacrifice"],
 	["castle_upper", "U3Coin", &"faded_coin"],
 	["castle_upper", "U4Shard", &"shard_of_light"],
 	["castle_library", "ScriptoriumPurse", &"nobles_purse"],
-	["castle_library", "MapRoomShard", &"shard_of_discipline"],
+	["castle_library", "MapRoomShard", &"shard_of_might"],
 ]
 ## Expected drop chance per enemy: relics, shards.
 const TABLES := {
@@ -109,13 +109,13 @@ func _test_buffs(p: Node) -> void:
 	print("--- buffs and relics")
 	# Discipline: Vitality and Endurance up, share of HP kept.
 	p.health.damage(10.0)
-	use(p, &"shard_of_discipline")
+	use(p, &"shard_of_might")
 	check(p.health.max_hp == 28.0 and near(p.health.hp, 14.0), "Discipline: 28 max HP, still half full")
 	check(near(stats.equip_load_capacity(), 36.0), "Discipline: 36 equip load")
-	check(inv.count(&"shard_of_discipline") == 0, "the shard is used up")
+	check(inv.count(&"shard_of_might") == 0, "the shard is used up")
 	fast_forward(5.0)
-	use(p, &"shard_of_discipline")
-	check(near(stats.time_left(source(&"shard_of_discipline")), 60.0) and p.health.max_hp == 28.0, "a second one restarts the timer, no stronger")
+	use(p, &"shard_of_might")
+	check(near(stats.time_left(source(&"shard_of_might")), 60.0) and p.health.max_hp == 28.0, "a second one restarts the timer, no stronger")
 
 	# Sacrifice next to it: Strength up, Vitality down.
 	var sword = inv.active_weapon()
@@ -140,7 +140,8 @@ func _test_buffs(p: Node) -> void:
 
 	# HUD, and the clock: runs in play, stops in menus and while paused.
 	await frames(2)
-	check(hud_texts() == ["Shard of Light  0:45"], "HUD timer %s" % [hud_texts()])
+	check(hud_texts() == ["Shard of Light (Weapon damage +20%)  0:45"], "HUD timer says what it does %s" % [hud_texts()])
+	check(stats.pending_toasts.any(func(t): return t.text.begins_with("Shard of Light (Weapon damage +20%) for")), "using it queues a toast")
 	stats.add_modifier("task:fitness", &"vitality", 1.0, 1.0, 3900.0, "Went running")
 	stats.add_modifier("always", &"vitality", 1.0)
 	await frames(2)
@@ -156,7 +157,7 @@ func _test_buffs(p: Node) -> void:
 	t0 = stats.time_left(source(&"shard_of_light"))
 	await physics(20)
 	check(menu.is_open and stats.time_left(source(&"shard_of_light")) == t0, "stops in the inventory")
-	check(menu._stats_text().contains("Shard of Light:  0:4"), "Stats tab lists it")
+	check(menu._stats_text().contains("Shard of Light (Weapon damage +20%):  0:4"), "Stats tab lists it")
 	menu.close()
 	paused = true
 	await physics(20)
@@ -202,8 +203,8 @@ func _test_doors_and_saves() -> void:
 	print("--- doors, saves, death")
 	var p = current_scene.get_node("Player")
 	fast_forward(15.0)
-	inv.add(&"shard_of_discipline")
-	use(p, &"shard_of_discipline")
+	inv.add(&"shard_of_might")
+	use(p, &"shard_of_might")
 	p.health.reset()
 	gs.travel(p, AREAS + "castle_ground.tscn", Vector2(0, -2690))
 	await frames(6)
@@ -217,8 +218,8 @@ func _test_doors_and_saves() -> void:
 	fast_forward(12.5)
 	saves.save_game()
 	stats.reset()
-	check(saves.load_game() and near(stats.time_left(source(&"shard_of_discipline")), 12.5) and stats.max_hp() == 28.0, "saved with 12.5s left")
-	check(near(stats.derived(&"stamina_regen"), 2.5) and stats.timed_effects()[0].label == "Stamina Draught", "the draught too")
+	check(saves.load_game() and near(stats.time_left(source(&"shard_of_might")), 12.5) and stats.max_hp() == 28.0, "saved with 12.5s left")
+	check(near(stats.derived(&"stamina_regen"), 2.5) and stats.timed_effects()[0].label.begins_with("Stamina Draught ("), "the draught too")
 	var f := FileAccess.open(saves.SAVE_PATH, FileAccess.WRITE)
 	f.store_string('{"currency": 7, "stats": {"level": 2}}')
 	f.close()

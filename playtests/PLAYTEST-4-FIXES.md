@@ -62,41 +62,45 @@ New test: `tools/test_playtest4.gd` (17 checks; each fix was confirmed to fail t
 
 ---
 
-## B. Readability (you can't feel what you can't see)
+## B. Readability (done 2026-12-23, headless-verified, untested by hand)
+
+Checks added to `tools/test_playtest4.gd` (now 37).
 
 ### B1. HP and stamina bars grow with their max [feel]
-- Now: `scripts/player/hud.gd` only changes `max_value`, so a bigger max never shows.
-- [ ] Bar width = max × px-per-point (with a cap), the way Dark Souls does it; a short gold flash on the new segment
-      when the max goes up
-- [ ] Show `22 / 22` on the HP bar (or only while the inventory or Fragment menu is open)
+- [x] Bar length = max × 8 px (`PX_PER_HP`, `PX_PER_STAMINA` in `scripts/player/hud.gd`), capped at 420 px. 20 HP = 160 px
+- [x] The new length flashes gold for 0.9 s when the max goes up (levels, necklace, buffs)
+- [x] `25 / 25` on the HP bar
 
 ### B2. Silver Necklace [fix] [tune]
-- The data says `max_hp` ×1.1, which is +2 HP at 20. You expected +10. Decide which is right:
-  - [ ] Default: change it to a flat +5 HP (+25% at level 1, less later), and make the text match the actual modifier
-        (generate the description line from `modifiers`, so text and effect can't drift apart again)
-- B1 makes the change visible.
+- [x] Flat +5 max HP (decided). It used to be ×1.1, shown as "Max HP +10%"
+- [x] Item text already came from the modifiers. Whole numbers now print without ".0" ("Max HP +5", not "+5.0")
 
 ### B3. Level-up preview at the Fragment [feel]
-- You can't tell whether Endurance did anything. It only adds +1.5 equip load per point, so nothing changes until a
-  load tier changes.
-- [ ] Each staged attribute shows its effect: `Endurance 3 -> 4: Equip load 33.0 -> 34.5 (Heavy 90% -> 87%)`
-- [ ] One-line description per attribute in the menu (from `Stats.ATTRIBUTES`)
-- [discuss] Should Endurance do more (Dark Souls 1: stamina + equip load)? See E5.
+- [x] One line explaining the hovered or focused attribute (`Stats.ATTRIBUTE_INFO`), e.g. Endurance: "how much armor and
+      weapons you carry before your roll gets short and slow"
+- [x] "Equip load 27.0 / 30.0 (Heavy 90%)  →  27.0 / 31.5 (Heavy 86%)" under the weapon line, gold when the staged points
+      change the load tier
+- [x] Header hint now says "E / Esc to go back"
+- [discuss] Should Endurance do more? See E4.
 
 ### B4. Task buffs you can actually notice [feel]
-- Task 8 already did this: categories are a fixed list mapped to attributes (`CATEGORIES` in `autoload/tasks.gd`),
-  with buffs and penalties. Most likely your old tasks became **None** when they were migrated (only currency, and -1 to
-  every attribute on a fail). Check what category your tasks have.
-- [ ] Creating a task requires picking a category (no silent None). The picker shows the attribute and what it does
-      ("Fitness: Vitality, +4 max HP for 20 min")
-- [ ] A toast when a buff or penalty starts: "Morning run complete: Vitality +2 (20:00)" in green, penalties in red
-- [ ] The Stats tab shows buffed values as `HP 24 (+4)` in green and penalties in red
-- [ ] Rename the None category, or drop its -1 to everything; a "none" fail that quietly weakens you is the worst case
+- [x] Every new or edited task has to pick a category ("Category..." is refused with a message). No more None
+- [x] Old tasks without one still load. They give currency only, with **no** penalty (the -1 to every attribute is gone),
+      and are marked "no category" in orange until edited
+- [x] Toast at the top of the screen when a buff or penalty starts ("Morning run: Vitality +2 for 10:00", penalties in red).
+      Toasts queue in `Stats.pending_toasts` and only show once no menu is open, so buffs from the task menu and from missed
+      days at launch are seen when you get back to the game (up to 6 kept)
+- [x] Stats tab: buffed attributes in green, penalized ones in red, with the value without the effect ("Max HP 24 ... (Max HP 20 without)");
+      timers colored the same way
 
-### B5. Shard of Discipline: hard to notice [feel] [tune]
-- [ ] While it is active, a perfect parry gets a stronger flash/sound cue, and a HUD buff row shows the parry window in frames
-- [ ] Tune: its effect may be too small to change a fight. Raise it (e.g. +3 frames instead of the current amount)
-      and recheck against the parry-is-easy note from playtest 3
+### B5. Shard of Discipline (now Shard of Might): hard to notice [feel]
+- Found: it never touched parrying. By the design doc (§8) and the task list it gives **Vitality +4 and Endurance +4** for 60 s.
+  Easier parrying comes from the *Discipline attribute*, not this shard, so the easier parries you noticed weren't from the shard.
+- [x] Item buffs say what they do, in their HUD row and Stats tab ("Shard of Discipline (Vitality +4, Endurance +4)  0:58")
+      and as a toast when used. The same goes for Shard of Light and the Stamina Draught
+- [x] Renamed to **Shard of Might** (decided): it keeps Vitality +4 / Endurance +4, and the Discipline name is free for a
+      future item that boosts Discipline. Id `shard_of_might`; old saves migrate (`Items.RENAMED`: owned shards, hotbar,
+      a buff still running)
 
 ---
 
@@ -132,8 +136,9 @@ New test: `tools/test_playtest4.gd` (17 checks; each fix was confirmed to fail t
   is only Heavy at level 1.
 - [ ] Load tiers (`autoload/inventory.gd` `LOAD_TIERS`): Normal walk 1.0, Heavy walk 0.85 + sprint 0.85, Overloaded
       walk 0.6. A heavy roll is slower **and** shorter: more `roll_frames`, fewer i-frames, +1 stamina cost
-- [ ] Level 1 capacity 30 -> about 24, so the full Guard set overloads and 3/4 of it is Heavy. The Guard Helm or set
-      should clearly hurt movement at level 1 (Endurance growth may need to be a bit faster to compensate)
+- [ ] Level 1 capacity 30 -> about 18 (decided): the Guard chestplate + leggings with the Rusted Sword (19) already
+      overload at level 1, and the full Guard set (27, ~150%) is far too heavy. The Rusted set (15) is Heavy. Endurance
+      growth may need to be faster to compensate
 - [ ] Move the Guard Chestplate from the armory (`castle_east`) to the far corner of ground-floor room G3
       (`castle_ground`, the room with three Mutated Goblins, x -544..-160, y -3328..-3104). Decided. Far from the
       corridor doorway means the south-west corner, about (-520, -3128). It should be hard to get without dying: the

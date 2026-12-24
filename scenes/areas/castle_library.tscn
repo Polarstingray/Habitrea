@@ -531,7 +531,7 @@ item = "nobles_purse"
 
 [node name="MapRoomShard" parent="." instance=ExtResource("r5")]
 position = Vector2(-760, -2720)
-item = "shard_of_discipline"
+item = "shard_of_might"
 
 [node name="Estoc" parent="." instance=ExtResource("r5")]
 position = Vector2(-1768, -3880)

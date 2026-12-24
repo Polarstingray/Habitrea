@@ -192,14 +192,14 @@ func _run() -> void:
 	inv.add(&"silver_necklace")
 	check(stats.max_hp() == 20.0, "a necklace in the bag does nothing")
 	inv.equip_accessory(&"silver_necklace")
-	check(stats.max_hp() == 22.0 and p.health.max_hp == 22.0, "Silver Necklace: 20 -> 22 HP")
+	check(stats.max_hp() == 25.0 and p.health.max_hp == 25.0, "Silver Necklace: 20 -> 25 HP")
 	inv.equip_accessory(&"silver_necklace")
-	check(stats.max_hp() == 22.0, "equipping it again doesn't stack")
+	check(stats.max_hp() == 25.0, "equipping it again doesn't stack")
 	inv.equip_accessory(&"")
 	check(stats.max_hp() == 20.0 and stats.modifiers.is_empty(), "unequip: back to 20")
 	inv.equip_accessory(&"rusted_helm")
 	check(inv.accessory == &"", "armor doesn't go in the accessory slot")
-	check(items.get_def(&"silver_necklace").stat_lines() == PackedStringArray(["Max HP +10%"]), "necklace stat line")
+	check(items.get_def(&"silver_necklace").stat_lines() == PackedStringArray(["Max HP +5"]), "necklace stat line %s" % [items.get_def(&"silver_necklace").stat_lines()])
 	print("   ", ", ".join(chest.stat_lines()))
 
 	# Menu.
@@ -251,7 +251,7 @@ func _run() -> void:
 	check(inv.armor_slots.count(&"") == 4 and stats.max_hp() == 20.0, "reset empties the slots")
 	saves.load_game()
 	check(inv.armor_slots == [&"guard_helm", &"guard_chestplate", &"guard_leggings", &""], "worn armor saved")
-	check(inv.accessory == &"silver_necklace" and stats.max_hp() == 22.0 and stats.modifiers.size() == 1, "necklace saved, bonus applied once")
+	check(inv.accessory == &"silver_necklace" and stats.max_hp() == 25.0 and stats.modifiers.size() == 1, "necklace saved, bonus applied once")
 
 	# Old save: no armor field.
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saves.SAVE_PATH))

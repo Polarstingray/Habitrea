@@ -58,7 +58,7 @@ var _d_desc: Label
 var _d_actions: VBoxContainer
 var _discard_dialog: ConfirmationDialog
 var _dev_box: HBoxContainer
-var _stats_label: Label
+var _stats_label: RichTextLabel  ## BBCode: buffed values green, penalties red
 
 func _ready() -> void:
 	layer = 40  # under the task menu (50): T over an open inventory still works
@@ -283,7 +283,11 @@ func _build_bag() -> Control:
 	_grid_note = Label.new()
 	_grid_note.modulate = DIM
 	inner.add_child(_grid_note)
-	_stats_label = Label.new()
+	_stats_label = RichTextLabel.new()
+	_stats_label.bbcode_enabled = true
+	_stats_label.fit_content = true
+	_stats_label.scroll_active = false
+	_stats_label.custom_minimum_size = Vector2(260, 0)
 	inner.add_child(_stats_label)
 	return box
 
@@ -527,6 +531,13 @@ func _load_text() -> String:
 	return "Load %.1f / %.1f (%d%%)  %s" % [Inventory.equip_weight(), Stats.equip_load_capacity(),
 		roundi(Inventory.load_ratio() * 100.0), Inventory.load_tier().name]
 
+## "Max HP 20": the attribute's derived value from bought points only.
+func _effect_without_modifiers(attr: StringName) -> String:
+	for stat in Stats.DERIVED:
+		if Stats.DERIVED[stat].get("attribute", &"") == attr:
+			return Stats.DERIVED[stat].text % Stats.derived(stat, {}, false)
+	return "no effect"
+
 func _stats_text() -> String:
 	var lines := PackedStringArray()
 	lines.append("Level %d      next level: %d currency" % [Stats.level, Stats.level_up_cost()])
@@ -534,10 +545,17 @@ func _stats_text() -> String:
 	for a: StringName in Stats.ATTRIBUTES:
 		var bought: int = Stats.attributes[a]
 		var diff := Stats.attribute(a) - bought  # active buffs and penalties
-		var mod := " (%+.1f)" % diff if not is_zero_approx(diff) else ""
-		lines.append("%s %d%s:  %s" % [Stats.ATTRIBUTES[a], bought, mod, Stats.effect_text(a)])
+		var line := "%s %d:  %s" % [Stats.ATTRIBUTES[a], bought, Stats.effect_text(a)]
+		if not is_zero_approx(diff):
+			# Task buffs / penalties (playtest 4: they have to be visible): green or red,
+			# with what the bought points alone would give.
+			line = "[color=%s]%s %d (%+d):  %s[/color]  [color=#999999](%s without)[/color]" % [
+				"#99ff99" if diff > 0.0 else "#ff8c8c", Stats.ATTRIBUTES[a], bought, roundi(diff),
+				Stats.effect_text(a), _effect_without_modifiers(a)]
+		lines.append(line)
 	for e in Stats.timed_effects():
-		lines.append("%s:  %s left" % [e.label, Stats.time_text(e.time_left)])
+		var col := "#ff8c8c" if Stats.is_penalty(e) else "#99ff99"
+		lines.append("[color=%s]%s:  %s left[/color]" % [col, e.label.replace("[", "[lb]"), Stats.time_text(e.time_left)])  # task titles are free text
 	lines.append("")
 	lines.append(_load_text())
 	lines.append("Armor absorbs %d%% of damage" % roundi(Inventory.absorption() * 100.0))

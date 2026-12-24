@@ -12,6 +12,13 @@ extends Node
 
 ## Level, attributes or the set of modifiers changed (not emitted as timers tick).
 signal changed
+## A buff or penalty the player should notice just started (task done or failed,
+## item used). Also queued in `pending_toasts` ({text, penalty}); the HUD shows
+## them one at a time once no menu is open, so effects started in the task menu
+## or from missed days at launch still get seen (playtest 4).
+signal announced(text: String, is_penalty: bool)
+var pending_toasts: Array[Dictionary] = []
+const MAX_TOASTS := 6  ## a week away: only the latest few
 
 const START := 1  ## starting player level and starting level of each attribute
 
@@ -23,6 +30,17 @@ const ATTRIBUTES := {
 	&"stamina": "Stamina",
 	&"discipline": "Discipline",
 	&"intelligence": "Intelligence",  # no magic in 0.1.0: feeds no derived stat yet
+}
+
+## What each attribute is for, in the Fragment menu (playtest 4: Endurance
+## seemed to do nothing, as it only shows once armor gets heavy).
+const ATTRIBUTE_INFO := {
+	&"vitality": "Max HP.",
+	&"strength": "Melee damage. Weapons scale with it differently (see each weapon's Strength %).",
+	&"endurance": "Equip load: how much armor and weapons you carry before your roll gets short and slow.",
+	&"stamina": "Max stamina: more attacks, rolls and blocks in a row.",
+	&"discipline": "Parry window: perfect blocks are easier to time.",
+	&"intelligence": "No effect yet: magic comes later.",
 }
 
 ## TUNING TABLE. value = base + per_point for each attribute point above 1,
@@ -77,6 +95,7 @@ func _set_defaults() -> void:
 
 func reset() -> void:
 	_set_defaults()
+	pending_toasts.clear()
 	changed.emit()
 
 # --- values --------------------------------------------------------------------
@@ -223,8 +242,22 @@ func time_text(seconds: float) -> String:
 ## Start the buff of a used item (consumable_def.gd). Using the same item
 ## again restarts its timer; different items run side by side.
 func apply_item_buff(def: Resource) -> void:
+	# The label says what it does (playtest 4: the Shard of Might's effect went unnoticed (then called the Shard of Discipline)).
+	var label := _item_label(def)
 	for m in def.modifiers:
-		add_modifier(ITEM_SOURCE + def.id, m.stat, m.get("add", 0.0), m.get("mult", 1.0), def.duration, def.display_name)
+		add_modifier(ITEM_SOURCE + def.id, m.stat, m.get("add", 0.0), m.get("mult", 1.0), def.duration, label)
+	announce("%s for %s" % [label, time_text(def.duration)], false)
+
+## "Shard of Might (Vitality +4, Endurance +4)".
+func _item_label(def: Resource) -> String:
+	var effects := ", ".join(def.modifier_lines(def.modifiers))
+	return def.display_name + (" (%s)" % effects if effects != "" else "")
+
+func announce(text: String, is_penalty: bool) -> void:
+	pending_toasts.append({"text": text, "penalty": is_penalty})
+	if pending_toasts.size() > MAX_TOASTS:
+		pending_toasts.pop_front()
+	announced.emit(text, is_penalty)
 
 ## Death and Fragment travel end item buffs. Other sources keep running.
 func clear_item_buffs() -> void:
@@ -279,7 +312,15 @@ func load_save(data) -> void:
 		for m in data.get("modifiers", []):
 			var stat := StringName(m.get("stat", ""))
 			if ATTRIBUTES.has(stat) or DERIVED.has(stat):  # skip stats that no longer exist
-				modifiers.append({"source": str(m.get("source", "")), "stat": stat,
+				var source := str(m.get("source", ""))
+				var label := str(m.get("label", ""))
+				if source.begins_with(ITEM_SOURCE):  # a renamed item's buff keeps running under its new name
+					var id := StringName(source.trim_prefix(ITEM_SOURCE))
+					var now := Items.current_id(id)
+					if now != id and Items.has(now):
+						source = ITEM_SOURCE + now
+						label = _item_label(Items.get_def(now))
+				modifiers.append({"source": source, "stat": stat,
 					"add": float(m.get("add", 0.0)), "mult": float(m.get("mult", 1.0)),
-					"time_left": float(m.get("time_left", PERMANENT)), "label": str(m.get("label", ""))})
+					"time_left": float(m.get("time_left", PERMANENT)), "label": label})
 	changed.emit()

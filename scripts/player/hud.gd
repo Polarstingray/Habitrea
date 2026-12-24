@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Minimal HUD: HP + stamina bars, player level and currency (top left; the stamina bar
-## turns green while stamina regen is boosted), what's running on a timer in
+## turns green while stamina regen is boosted). The bars are as long as their
+## max (Dark Souls style, playtest 4: a bigger max has to be visible), with a
+## gold flash on the new length and the HP numbers on the bar, what's running on a timer in
 ## Stats (buffs and penalties, any source), and the Dark Souls
 ## style quick slots (bottom left): weapon in hand (X switches), shard
 ## slot (F, charges left / owned), selected hotbar item (G uses, C cycles;
@@ -25,14 +27,39 @@ var _stamina_color: Color  ## the bar's own tint, from hud.tscn
 const PENALTY_COLOR := Color(1, 0.55, 0.55)
 const BOOSTED_STAMINA := Color(0.6, 1.6, 0.8)
 var _effect_labels: Dictionary = {}  ## Stats source -> Label
+## Bar length per point of max HP / stamina, capped so it never runs off screen.
+const PX_PER_HP := 8.0
+const PX_PER_STAMINA := 8.0
+const MAX_BAR_PX := 420.0
+const GROW_FLASH := Color(1.0, 0.85, 0.3, 0.9)
+var _hp_text: Label
+## Buff / penalty toasts (Stats.pending_toasts), top centre, one at a time,
+## only counting down while no menu is open.
+const TOAST_TIME := 3.5
+var _toast: Label
+var _toast_t: float = 0.0
 
 func _ready() -> void:
-	player.health.changed.connect(func(hp, m): hp_bar.max_value = m; hp_bar.value = hp)
-	player.stamina_changed.connect(func(v, m): stamina_bar.max_value = m; stamina_bar.value = v)
+	_hp_text = Label.new()
+	_hp_text.add_theme_font_size_override("font_size", 8)
+	_hp_text.add_theme_color_override("font_outline_color", Color.BLACK)
+	_hp_text.add_theme_constant_override("outline_size", 3)
+	_hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_text.modulate = Color(1, 1, 1) / hp_bar.modulate  # undo the bar's red tint
+	_hp_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_bar.add_child(_hp_text)
+	for bar in [hp_bar, stamina_bar]:
+		bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	player.health.changed.connect(_on_hp)
+	player.stamina_changed.connect(func(v, m): _set_bar(stamina_bar, m, PX_PER_STAMINA); stamina_bar.value = v)
 	GameState.currency_changed.connect(_refresh_currency.unbind(1))
 	Stats.changed.connect(_refresh_currency)
-	hp_bar.max_value = player.health.max_hp; hp_bar.value = player.health.max_hp
-	stamina_bar.max_value = player.max_stamina; stamina_bar.value = player.max_stamina
+	_set_bar(hp_bar, player.health.max_hp, PX_PER_HP, false)
+	_set_bar(stamina_bar, player.max_stamina, PX_PER_STAMINA, false)
+	_on_hp(player.health.hp, player.health.max_hp)
+	stamina_bar.value = player.max_stamina
 	_refresh_currency()
 	_stamina_color = stamina_bar.modulate
 	_effects_box = VBoxContainer.new()
@@ -41,8 +68,35 @@ func _ready() -> void:
 	Stats.changed.connect(_refresh_effects)
 	_refresh_effects()
 	_build_quick_slots()
+	_build_toast()
 	Inventory.changed.connect(_refresh_slots)
 	_refresh_slots()
+
+func _on_hp(hp: float, max_hp: float) -> void:
+	_set_bar(hp_bar, max_hp, PX_PER_HP)
+	hp_bar.value = hp
+	_hp_text.text = "%d / %d" % [ceili(hp), roundi(max_hp)]
+
+## Bar length follows the max. Growing flashes the added length gold.
+func _set_bar(bar: ProgressBar, max_value: float, px_per_point: float, flash: bool = true) -> void:
+	var old_width := bar.custom_minimum_size.x
+	var width := minf(max_value * px_per_point, MAX_BAR_PX)
+	bar.max_value = max_value
+	if is_equal_approx(width, old_width):
+		return
+	bar.custom_minimum_size.x = width
+	bar.size.x = width
+	if flash and width > old_width and old_width > 0.0:
+		var glow := ColorRect.new()
+		glow.color = GROW_FLASH
+		glow.modulate = Color(1, 1, 1) / bar.modulate
+		glow.position = Vector2(old_width, 0)
+		glow.size = Vector2(width - old_width, bar.custom_minimum_size.y)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_child(glow)
+		var tw := glow.create_tween()
+		tw.tween_property(glow, "color:a", 0.0, 0.9)
+		tw.tween_callback(glow.queue_free)
 
 func _refresh_currency() -> void:
 	currency_label.text = "Lv %d   Currency: %d" % [Stats.level, GameState.currency]
@@ -72,9 +126,44 @@ func _refresh_effects() -> void:
 			label.add_theme_color_override("font_color", PENALTY_COLOR)
 		row.add_child(label)
 		_effect_labels[e.source] = label
-	_process(0.0)
+	_update_effect_labels()
 
-func _process(_delta: float) -> void:
+func _build_toast() -> void:
+	_toast = Label.new()
+	_toast.add_theme_font_size_override("font_size", 10)
+	_toast.add_theme_color_override("font_outline_color", Color.BLACK)
+	_toast.add_theme_constant_override("outline_size", 4)
+	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toast.offset_top = 40.0
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.visible = false
+	add_child(_toast)
+
+func _update_toast(delta: float) -> void:
+	if get_tree().paused or Stats._menu_open():
+		return
+	if _toast_t > 0.0:
+		_toast_t -= delta
+		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)  # fade over the last half second
+		if _toast_t <= 0.0:
+			_toast.visible = false
+		return
+	if Stats.pending_toasts.is_empty():
+		return
+	var next: Dictionary = Stats.pending_toasts.pop_front()
+	_toast.text = next.text
+	_toast.add_theme_color_override("font_color", PENALTY_COLOR if next.penalty else Color(0.6, 1.0, 0.6))
+	_toast.modulate.a = 1.0
+	_toast.visible = true
+	_toast_t = TOAST_TIME
+
+func _process(delta: float) -> void:
+	_update_toast(delta)
+	_update_effect_labels()
+
+func _update_effect_labels() -> void:
 	if _effect_labels.is_empty():
 		return
 	for e in Stats.timed_effects():

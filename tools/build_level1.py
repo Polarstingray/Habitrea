@@ -657,7 +657,7 @@ def east_grounds():
     zoned(r, "ChiefZone", (2560, -2752, 576, 400), [("ChiefOrc", ORC, 2680, -2440), ("ChiefMutated", MUTATED, 3000, -2440)])
     r.item("RustedBoots", 1820, -1180, "rusted_boots")  # stable yard, south-east corner
     r.item("BarracksPurse", 1800, -2510, "nobles_purse")  # barracks yard, north-east corner
-    r.item("OrchardShard", 1910, -340, "shard_of_discipline")  # orchard, south-east corner
+    r.item("OrchardShard", 1910, -340, "shard_of_might")  # orchard, south-east corner
     r.pedestal("ChiefFutureItem", 2880, -2624)
 
     r.door("CourtyardArchDoor", 624, -1926, 96, 12, "castle_courtyard", (624, -1830), "Courtyard")
@@ -972,7 +972,7 @@ def library():
     enemies(r, "Scriptorium", [("g", -1504, -2760), ("g", -1304, -2880)])
     enemies(r, "MapRoom", [("M", -904, -2736)])
     r.item("ScriptoriumPurse", -1760, -2720, "nobles_purse")  # scriptorium, south-west corner
-    r.item("MapRoomShard", -760, -2720, "shard_of_discipline")  # map room, south-east corner
+    r.item("MapRoomShard", -760, -2720, "shard_of_might")  # map room, south-east corner
     r.item("Estoc", -1768, -3880, "estoc")  # reading hall, north-west corner behind the shelves
     r.pedestal("LibraryFutureItem", -1248, -3872)
     r.door("UpperDoor", -582, -3280, 12, 96, "castle_upper", (-520, -3280), "Upper floor")

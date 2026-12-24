@@ -917,7 +917,7 @@ item = "nobles_purse"
 
 [node name="OrchardShard" parent="." instance=ExtResource("r6")]
 position = Vector2(1910, -340)
-item = "shard_of_discipline"
+item = "shard_of_might"
 
 [node name="CourtyardArchDoor" type="Area2D" parent="."]
 position = Vector2(624, -1926)

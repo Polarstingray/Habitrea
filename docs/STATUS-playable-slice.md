@@ -121,7 +121,7 @@ The chief's tent, chapel and library pedestals are still empty, and the undercro
 
 | Item | Effect | Time |
 |---|---|---|
-| Shard of Discipline | +4 Vitality (+8 max HP), +4 Endurance (+6 equip load) | 60 s |
+| Shard of Might (was Shard of Discipline, renamed in playtest 4) | +4 Vitality (+8 max HP), +4 Endurance (+6 equip load) | 60 s |
 | Shard of Sacrifice | +8 Strength (+32% sword damage at Strength 1), -3 Vitality (-6 max HP) | 45 s |
 | Shard of Light | +20% weapon damage, golden and thicker slash | 45 s |
 | Faded Coin | 50 currency | instant |
@@ -149,13 +149,13 @@ The chief's tent, chapel and library pedestals are still empty, and the undercro
 | Pickup | Spot | Position |
 |---|---|---|
 | Noble's Purse | East grounds: barracks yard, north-east corner | (1800, -2510) |
-| Shard of Discipline | East grounds: orchard, south-east corner | (1910, -340) |
+| Shard of Might | East grounds: orchard, south-east corner | (1910, -340) |
 | Faded Coin | West wing: well court, north-west corner | (-1820, -3936) |
 | Shard of Sacrifice | Upper floor: room U2 | (400, -3040) |
 | Faded Coin | Upper floor: room U3 | (-400, -3300) |
 | Shard of Light | Upper floor: room U4 | (400, -3300) |
 | Noble's Purse | Library: scriptorium, south-west corner | (-1760, -2720) |
-| Shard of Discipline | Library: map room, south-east corner | (-760, -2720) |
+| Shard of Might | Library: map room, south-east corner | (-760, -2720) |
 
 **Verified headless:** `tools/test_consumables.gd` (new), `tools/test_armor.gd`, `tools/test_stats.gd`, `tools/test_fragment_menu.gd`, `tools/test_travel.gd`, `tools/test_level1.gd`, `tools/build_level1.py`. `test_travel.gd` was edited in two places because the player's own boost timer is gone; it checks the same thing.
 

@@ -16,7 +16,7 @@ collision_layer = 4
 collision_mask = 1
 motion_mode = 1
 script = ExtResource("1")
-drops = Array[Dictionary]([{"chance": 0.1, "item": &"faded_coin"}, {"chance": 0.05, "item": &"nobles_purse"}, {"chance": 0.05, "item": &"shard_of_discipline"}])
+drops = Array[Dictionary]([{"chance": 0.1, "item": &"faded_coin"}, {"chance": 0.05, "item": &"nobles_purse"}, {"chance": 0.05, "item": &"shard_of_might"}])
 reward = 50
 push_mass = 3.0
 

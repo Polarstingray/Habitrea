@@ -245,7 +245,15 @@ func load_ratio() -> float:
 
 ## The LOAD_TIERS row in effect.
 func load_tier() -> Dictionary:
-	var ratio := load_ratio()
+	return tier_for(load_ratio())
+
+## "27.0 / 30.0 (Heavy 90%)", with `staged` attribute points (Fragment menu preview).
+func load_text(staged: Dictionary = {}) -> String:
+	var cap := Stats.equip_load_capacity(staged)
+	var ratio := equip_weight() / cap
+	return "%.1f / %.1f (%s %d%%)" % [equip_weight(), cap, tier_for(ratio).name, roundi(ratio * 100.0)]
+
+func tier_for(ratio: float) -> Dictionary:
 	for t in LOAD_TIERS:
 		if ratio < t.below:
 			return t
@@ -363,8 +371,9 @@ func load_save(data, legacy_shards: int = 0, legacy_draughts: int = 0) -> void:
 		counts.clear()
 		var c: Dictionary = data.get("counts", {})
 		for k in c:
-			if Items.has(StringName(k)) and int(c[k]) > 0:
-				counts[StringName(k)] = int(c[k])
+			var id := Items.current_id(StringName(k))
+			if Items.has(id) and int(c[k]) > 0:
+				counts[id] = counts.get(id, 0) + int(c[k])
 		var ws: Array = data.get("weapon_slots", [])
 		for i in mini(ws.size(), WEAPON_SLOTS):
 			weapon_slots[i] = _owned_or_empty(ws[i])
@@ -390,5 +399,5 @@ func load_save(data, legacy_shards: int = 0, legacy_draughts: int = 0) -> void:
 	_emit_all()
 
 func _owned_or_empty(v) -> StringName:
-	var id := StringName(str(v))
+	var id := Items.current_id(StringName(str(v)))
 	return id if count(id) > 0 else &""

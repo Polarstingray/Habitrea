@@ -47,7 +47,7 @@ var _f_text: LineEdit
 var _title_edit: LineEdit
 var _kind_opt: OptionButton
 var _rank_opt: OptionButton
-var _cat_opt: OptionButton  ## item 0 = no category, then Tasks.CATEGORIES in order
+var _cat_opt: OptionButton  ## item 0 = "pick one" (refused on submit), then Tasks.CATEGORIES in order
 var _add_btn: Button
 var _cancel_btn: Button
 var _editing = null  ## the task being edited, or null
@@ -267,11 +267,11 @@ func _build_list_page() -> void:
 	_rank_opt = _make_option(Tasks.RANK_NAMES, Tasks.Rank.EASY)
 	form.add_child(_rank_opt)
 
-	var cats := ["No category"]
+	var cats := ["Category..."]
 	for c in Tasks.CATEGORIES.values():
 		cats.append("%s (%s)" % [c.name, Stats.ATTRIBUTES[c.attribute]])
 	_cat_opt = _make_option(cats, 0)
-	_cat_opt.tooltip_text = "Completing the task raises this attribute for a while, failing lowers it.\nNo category: completing gives currency only, failing lowers every attribute a little."
+	_cat_opt.tooltip_text = "Every task needs one. Completing the task raises this attribute for a while, failing lowers it."
 	form.add_child(_cat_opt)
 
 	_add_btn = Button.new()
@@ -496,7 +496,11 @@ func _on_submit() -> void:
 		if schedule.is_empty():
 			_flash("Pick at least one day for the schedule.", Color(1, 0.8, 0.4))
 			return
-	var cat: StringName = ([&""] + Tasks.CATEGORIES.keys())[_cat_opt.selected]
+	if _cat_opt.selected <= 0:
+		_flash("Pick a category: it decides which stat the task buffs.", Color(1, 0.8, 0.4))
+		_cat_opt.grab_focus()
+		return
+	var cat: StringName = Tasks.CATEGORIES.keys()[_cat_opt.selected - 1]
 	if _editing != null:
 		Tasks.update_task(_editing, text, kind, _rank_opt.get_selected_id(), cat, schedule)
 		_flash("Saved  " + text, Color(0.8, 0.9, 1.0))
@@ -549,7 +553,7 @@ func _refresh() -> void:
 			child.queue_free()
 	var shown := Tasks.filtered()
 	_empty.visible = shown.is_empty()
-	_empty.text = "No tasks yet. Add one below: finishing it earns currency, and a buff if it has a category." if Tasks.tasks.is_empty() \
+	_empty.text = "No tasks yet. Add one below: finishing it earns currency and buffs its category's stat." if Tasks.tasks.is_empty() \
 		else "Nothing matches this filter (%d task(s) hidden)." % Tasks.tasks.size()
 	for t in shown:
 		_list.add_child(_make_row(t))
@@ -583,13 +587,16 @@ func _make_row(t: Dictionary) -> Control:
 	var cat: String = Tasks.CATEGORIES[t.category].name if t.category != &"" else ""
 	if t.has("old_category"):
 		cat = "was \"%s\"" % t.old_category
+	elif t.category == &"":
+		cat = "no category"
 	var kind_text: String = Tasks.schedule_text(t) if t.kind == Tasks.Kind.REGULAR else Tasks.KIND_NAMES[t.kind]
 	meta.text = "%s · %s%s" % [kind_text, Tasks.RANK_NAMES[t.rank], (" · " + cat) if not cat.is_empty() else ""]
 	meta.modulate = Color(1, 1, 1, 0.6)
 	meta.custom_minimum_size.x = 150
 	meta.tooltip_text = meta.text
-	if t.has("old_category"):
-		meta.tooltip_text += "\nCategories are now a fixed list. Edit the task to pick one."
+	if t.category == &"":
+		meta.tooltip_text += "\nNo buff or penalty until it has a category. Edit the task to pick one."
+		meta.add_theme_color_override("font_color", Color(1, 0.8, 0.4))
 	meta.mouse_filter = Control.MOUSE_FILTER_PASS
 	meta.clip_text = true
 	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -607,9 +614,9 @@ func _make_row(t: Dictionary) -> Control:
 	var stakes := Label.new()
 	var next := Tasks.next_streak(t)
 	stakes.text = "+%d / -%d" % [Tasks.reward(t, next), Tasks.PENALTY[t.rank]]
-	stakes.tooltip_text = "Done: %s\nFail: %s for %s" % [
+	stakes.tooltip_text = "Done: %s\nFail: %s" % [
 		"%s for %s" % [Tasks.buff_text(t), Stats.time_text(Tasks.buff_seconds(t, next))] if t.category != &"" else "currency only",
-		Tasks.penalty_text(t), Stats.time_text(Tasks.penalty_seconds(t))]
+		"%s for %s" % [Tasks.penalty_text(t), Stats.time_text(Tasks.penalty_seconds(t))] if t.category != &"" else "currency only"]
 	stakes.mouse_filter = Control.MOUSE_FILTER_PASS
 	stakes.custom_minimum_size.x = 48
 	stakes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

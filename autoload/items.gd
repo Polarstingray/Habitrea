@@ -27,7 +27,7 @@ const DEFS: Array[Resource] = [
 	preload("res://data/items/silver_necklace.tres"),
 	preload("res://data/items/health_shard.tres"),
 	preload("res://data/items/stamina_draught.tres"),
-	preload("res://data/items/shard_of_discipline.tres"),
+	preload("res://data/items/shard_of_might.tres"),
 	preload("res://data/items/shard_of_sacrifice.tres"),
 	preload("res://data/items/shard_of_light.tres"),
 	preload("res://data/items/faded_coin.tres"),
@@ -36,6 +36,15 @@ const DEFS: Array[Resource] = [
 ]
 
 var _by_id: Dictionary = {}
+
+## Old id -> new id, for saves written before a rename. Playtest 4: the Shard of
+## Discipline became the Shard of Might (it boosts Vitality and Endurance; the
+## name is free for a future item that boosts Discipline).
+const RENAMED := {&"shard_of_discipline": &"shard_of_might"}
+
+## `id` as it is called now.
+func current_id(id: StringName) -> StringName:
+	return RENAMED.get(id, id)
 
 func _init() -> void:
 	for d in DEFS:
