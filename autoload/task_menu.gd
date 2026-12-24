@@ -29,6 +29,12 @@ var _cal_tab: Button
 var _game_tab: Button
 var _game_page: VBoxContainer
 var _dev_box: HBoxContainer
+## Options (Settings autoload), on the Game page.
+var _opt_face: CheckBox
+var _opt_lookahead: CheckBox
+var _opt_framing: CheckBox
+var _opt_smoothing: OptionButton
+var _opt_zoom: OptionButton
 var _reset_dialog: ConfirmationDialog
 var _list: VBoxContainer
 var _empty: Label
@@ -104,6 +110,7 @@ func open() -> void:
 	_root.visible = true
 	get_tree().paused = true
 	_dev_box.visible = DevMode.enabled
+	_sync_options()
 	Tasks.check_missed()
 	_sync_filter_widgets()
 	_refresh()
@@ -392,6 +399,8 @@ func _toggle_button(text: String, group: ButtonGroup, pressed: bool) -> Button:
 # --- Game page ---------------------------------------------------------------
 
 func _build_game_page() -> void:
+	_build_options()
+	_game_page.add_child(HSeparator.new())
 	var info := Label.new()
 	info.text = "Reset game progress: currency, levels, buffs and penalties, checkpoint, Fragments found, Health Shards, items,\npickups, beaten bosses, broken levers and the lost-currency drop. Your tasks are kept."
 	_game_page.add_child(info)
@@ -416,6 +425,45 @@ func _build_game_page() -> void:
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
 	add_child(_reset_dialog)
 	btn.pressed.connect(func(): _reset_dialog.popup_centered())
+
+## Playtest 4 (D2, D4): lock-on facing and the camera experiments.
+func _build_options() -> void:
+	var title := Label.new()
+	title.text = "Options (saved separately, kept on reset)"
+	_game_page.add_child(title)
+	_opt_face = _option_check("Lock-on: face the target while walking (sprint to turn away)", "lock_face_target")
+	_opt_lookahead = _option_check("Camera: look ahead where you move", "cam_lookahead")
+	_opt_framing = _option_check("Camera: frame the locked-on target", "cam_lock_framing")
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = "Camera smoothing"
+	row.add_child(l)
+	_opt_smoothing = _make_option(Settings.SMOOTHING_NAMES, Settings.cam_smoothing)
+	_opt_smoothing.item_selected.connect(func(i): Settings.set_option("cam_smoothing", i))
+	row.add_child(_opt_smoothing)
+	var l2 := Label.new()
+	l2.text = "   Zoom"
+	row.add_child(l2)
+	_opt_zoom = _make_option(Settings.ZOOM_NAMES, Settings.cam_zoom)
+	_opt_zoom.item_selected.connect(func(i): Settings.set_option("cam_zoom", i))
+	row.add_child(_opt_zoom)
+	_game_page.add_child(row)
+
+func _option_check(text: String, key: String) -> CheckBox:
+	var c := CheckBox.new()
+	c.text = text
+	c.button_pressed = Settings.get(key)
+	c.toggled.connect(func(on): Settings.set_option(key, on))
+	_game_page.add_child(c)
+	return c
+
+## Show the saved values (the file may have loaded after the page was built).
+func _sync_options() -> void:
+	_opt_face.set_pressed_no_signal(Settings.lock_face_target)
+	_opt_lookahead.set_pressed_no_signal(Settings.cam_lookahead)
+	_opt_framing.set_pressed_no_signal(Settings.cam_lock_framing)
+	_opt_smoothing.select(Settings.cam_smoothing)
+	_opt_zoom.select(Settings.cam_zoom)
 
 func _dev_button(text: String, call: Callable) -> void:
 	var b := Button.new()

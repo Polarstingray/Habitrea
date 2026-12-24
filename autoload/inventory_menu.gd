@@ -559,6 +559,7 @@ func _stats_text() -> String:
 	lines.append("")
 	lines.append(_load_text())
 	lines.append("Armor absorbs %d%% of damage" % roundi(Inventory.absorption() * 100.0))
+	lines.append("Poise %s  (hits stagger you once it runs out; a goblin hit takes 10)" % String.num(Inventory.poise(), 1))
 	lines.append("")
 	lines.append("Damage, light / heavy")
 	for i in Inventory.WEAPON_SLOTS:

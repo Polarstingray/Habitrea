@@ -31,6 +31,7 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var slam_damage: float = 8.0
 @export var slam_stagger_frames: int = 30  ## 0.5s
 @export var slam_knockback: float = 260.0
+@export var slam_poise: float = 40.0  ## playtest 4, D1: more than a full Guard set, always staggers
 @export var heavy_recover: float = 0.75
 
 @export_group("Lunge combo")
@@ -39,6 +40,7 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var lunge_time: float = 0.2
 @export var combo_gap: float = 0.3         ## re-aim pause between lunges
 @export var lunge_damage: float = 4.0
+@export var lunge_poise: float = 20.0
 @export var lunge_stop_distance: float = 30.0
 @export var max_lunge_distance: float = 110.0
 @export var combo_recover: float = 0.8
@@ -51,6 +53,7 @@ enum State { IDLE, AWARE, HEAVY_WINDUP, SLAM, COMBO_WINDUP, LUNGE, COMBO_GAP, ST
 @export var stampede_max_time: float = 1.2
 @export var stampede_damage: float = 6.0
 @export var stampede_knockback: float = 320.0
+@export var stampede_poise: float = 40.0
 @export var stampede_recover: float = 0.9
 ## Playtest 2: the charge bends toward the player, gently (no sharp turns,
 ## never back toward someone already passed).
@@ -221,7 +224,7 @@ func _set_state(s: State, time: float = 0.0) -> void:
 			_timer = slam_time
 			sprite.scale = Vector2(1.35, 0.75)     # club comes down
 			sprite.color = Color(1.0, 0.25, 0.2)   # red = damaging
-			_arm(slam_damage, true, slam_stagger_frames, slam_knockback, 26.0, 1.6)
+			_arm(slam_damage, true, slam_stagger_frames, slam_knockback, 26.0, 1.6, slam_poise)
 		State.COMBO_WINDUP:
 			_timer = combo_windup
 			_lunges_left = combo_lunges
@@ -232,7 +235,7 @@ func _set_state(s: State, time: float = 0.0) -> void:
 			_timer = lunge_time
 			_lunge_from = global_position
 			sprite.color = Color(1.0, 0.25, 0.2)
-			_arm(lunge_damage, false, 0, 0.0, 18.0, 1.0)
+			_arm(lunge_damage, false, 0, 0.0, 18.0, 1.0, lunge_poise)
 		State.COMBO_GAP:
 			_timer = combo_gap
 			sprite.scale = Vector2(1.2, 0.85)
@@ -248,7 +251,7 @@ func _set_state(s: State, time: float = 0.0) -> void:
 			_cooldown = stampede_cooldown
 			sprite.scale = Vector2(1.2, 0.9)
 			sprite.color = Color(1.0, 0.25, 0.2)
-			_arm(stampede_damage, false, 24, stampede_knockback, 14.0, 1.2)
+			_arm(stampede_damage, false, 24, stampede_knockback, 14.0, 1.2, stampede_poise)
 		State.RECOVER:
 			_timer = time
 			sprite.color = Color(0.5, 0.5, 0.6)    # grey = vulnerable
@@ -261,8 +264,9 @@ func _show_tell(text: String) -> void:
 	tell.visible = true
 
 ## Configure the single hitbox for the current move and switch it on.
-func _arm(damage: float, parryable: bool, stagger: int, push: float, reach: float, size: float) -> void:
+func _arm(damage: float, parryable: bool, stagger: int, push: float, reach: float, size: float, poise: float = 10.0) -> void:
 	hitbox.damage = damage
+	hitbox.poise_damage = poise
 	hitbox.parryable = parryable
 	hitbox.stagger_frames = stagger
 	hitbox.knockback = push

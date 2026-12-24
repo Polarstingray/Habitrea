@@ -52,6 +52,7 @@ func _init() -> void:
 	ProjectSettings.set_setting("autoload/Inventory", "*res://autoload/inventory.gd")
 	ProjectSettings.set_setting("autoload/SaveSystem", "*res://autoload/save_system.gd")
 	ProjectSettings.set_setting("autoload/DevMode", "*res://autoload/dev_mode.gd")
+	ProjectSettings.set_setting("autoload/Settings", "*res://autoload/settings.gd")
 	ProjectSettings.set_setting("autoload/TaskMenu", "*res://autoload/task_menu.gd")
 	ProjectSettings.set_setting("autoload/Feel", "*res://autoload/feel.gd")
 	ProjectSettings.set_setting("autoload/InventoryMenu", "*res://autoload/inventory_menu.gd")

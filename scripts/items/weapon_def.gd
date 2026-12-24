@@ -29,6 +29,14 @@ const DEFAULT_CRIT := 2.0
 @export var heavy_size: float = 1.4      ## arc radius scale (outer edge = reach + 10 * size)
 @export var heavy_arc_deg: float = 75.0
 @export var heavy_step: float = 90.0     ## px/sec forward drift during active frames
+@export_group("Movement")
+## Playtest 4, D3: share of walk speed kept while swinging (you slow down to
+## swing, you don't stop in place). Shots stay rooted.
+@export var attack_move: float = 0.3
+## Step-in during the startup, px (the estoc's thrust carries the body into
+## the stab). Stops at walls and at an enemy's body.
+@export var light_lunge: float = 0.0
+@export var heavy_lunge: float = 0.0
 @export_group("")
 ## False for bows: no guard (and no parry) while it's the weapon in hand.
 @export var can_block: bool = true

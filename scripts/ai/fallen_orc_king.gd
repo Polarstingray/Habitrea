@@ -113,8 +113,8 @@ func _set_state(s: State, time: float = 0.0) -> void:
 	tell.modulate = Color.WHITE
 	super._set_state(s, time)
 
-func _arm(damage: float, parryable: bool, stagger: int, push: float, reach: float, size: float) -> void:
-	super._arm(damage, parryable, stagger, push, reach * reach_mult, size * reach_mult)
+func _arm(damage: float, parryable: bool, stagger: int, push: float, reach: float, size: float, poise: float = 10.0) -> void:
+	super._arm(damage, parryable, stagger, push, reach * reach_mult, size * reach_mult, poise)
 
 ## Abyssal Fog tell: stands still, glows purple, "!!" in purple.
 func _start_cast() -> void:

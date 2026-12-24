@@ -146,6 +146,25 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 
 **Stamina economy rule:** running out of stamina mid-dodge leaves you exposed for a full recovery animation — never spend your last bar on offense.
 
+**Poise (playtest 4)**
+
+- Comes from armor only and does not level. Each piece has a poise value (Rusted set 2/3/2/1 = 8, Guard set 4/8/5/3 = 20).
+- The player has a poise meter the size of their armor's total. Each unguarded hit takes its poise damage from the meter.
+  While some is left, the hit only does damage: no stagger, no knockback, and your attack, roll or item use keeps going.
+  The hit that empties the meter staggers as usual and refills it. The meter also refills after 3 s with no hits.
+- Poise damage per hit (placeholders): drunk goblin 10, crossbow bolt 6, mutated goblin 5 per flurry hit, orc lunge 20,
+  king lunge 30, orc/king slam and stampede 40 (more than a full Guard set: always staggers).
+- A full Guard set shrugs off one goblin hit; the second one staggers.
+
+**Lock-on and movement (playtest 4)**
+
+- Locked on = facing the target in every case except sprinting: walking or backing up keeps you facing it, sprinting
+  turns you to the run (that's how you run away). A small notch on the player shows the facing. Option, on by default.
+- A standing roll while locked on goes toward the target; a roll with input goes along the input.
+- You slow down to swing, you don't stop in place: melee attacks keep 30% of walk speed (`attack_move` per weapon). Shots stay rooted.
+- The Estoc's thrust carries the body forward: a step-in during the startup (light 14 px, heavy 30 px) that stops at walls
+  and at the target's body.
+
 **Progression hooks**
 
 - Stat growth via leveling currency (“souls”) acquired from in-game sources and from completing goals
@@ -161,6 +180,9 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 - Follow: hard-follow player
 - Framing: locked areas aren’t visible; unexplored-but-accessible areas can be seen but obscured by the environment
 - Zoom: dynamic, but maximum zoom can’t see a full area
+- Playtest 4 options (T menu, Game tab; default: look-ahead, lock-on framing and light smoothing on, 1x): look-ahead toward the way
+  you move, lock-on framing (centre between the player and the target, clamped), smoothing (off / light / heavy), zoom
+  (0.75x / 1x / 1.25x / 1.5x)
 
 **Input map**
 
@@ -415,6 +437,11 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 - Whether task-failure penalties should ever be able to make an otherwise-survivable hit lethal, or should always cap below that line
 
 ## Changelog
+
+**Dec 23, 2026 — playtest 4**
+
+- Poise added (armor only, a meter that absorbs stagger), lock-on facing except while sprinting, moving while attacking,
+  Estoc step-in, camera options to experiment with
 
 **Dec 20, 2026 — first conflict-resolution pass**
 

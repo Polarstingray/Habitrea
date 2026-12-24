@@ -172,7 +172,9 @@ func _test_estoc() -> void:
 	check(near(await _swing_at(Vector2(48, 0), &"attack_light"), 2.5), "light thrust hits straight ahead")
 	check(await _swing_at(Vector2(28, 28), &"attack_light") == 0.0, "but not a dummy off to the side")
 	check(await _swing_at(Vector2(-30, 0), &"attack_light") == 0.0, "nor one behind")
-	check(await _swing_at(Vector2(66, 0), &"attack_light") == 0.0, "66 px is out of light reach")
+	# playtest 4, D3: the 14 px step-in carries the thrust further
+	check(near(await _swing_at(Vector2(66, 0), &"attack_light"), 2.5), "66 px: reached thanks to the step-in")
+	check(await _swing_at(Vector2(84, 0), &"attack_light") == 0.0, "84 px is out of light reach, step included")
 	check(near(await _swing_at(Vector2(66, 0), &"attack_heavy"), 6.0), "the heavy lunge gets there")
 	check(p.global_position.x > 12.0, "stepping forward (%.0f px)" % p.global_position.x)
 	check(await _swing_at(Vector2(30, 30), &"attack_heavy") == 0.0, "heavy misses to the side too")

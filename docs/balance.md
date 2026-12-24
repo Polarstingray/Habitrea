@@ -312,3 +312,20 @@ Level-up cost: L1 80, L2 92, L3 106, L4 122, L5 140, L8 213, L10 281, L12 372, L
 All six targets above are still met. The simulation doesn't model Health Shards or Endurance leveling. Its explorer build
 (no Endurance) is now Heavy in the Rusted set with the Arming Sword (94%), so a Rusted-set explorer needs a few points in Endurance.
 
+
+### Poise (playtest 4, D1)
+
+Armor poise adds up into a meter; each unguarded hit takes its poise damage, and the hit that empties it staggers.
+Refills after 3 s with no hits.
+
+| Armor | Poise | | Attack | Poise damage |
+|---|---|---|---|---|
+| Rusted helm / chest / legs / boots | 2 / 3 / 2 / 1 (8) | | Drunk goblin | 10 |
+| Guard helm / chest / legs / boots | 4 / 8 / 5 / 3 (20) | | Crossbow bolt | 6 |
+| | | | Mutated goblin, per flurry hit | 5 |
+| | | | Orc lunge / king lunge | 20 / 30 |
+| | | | Orc or king slam, stampede | 40 |
+
+Full Guard set: shrugs off one goblin hit, three flurry hits or three bolts. Full Rusted set: one flurry hit or one bolt.
+The plan's first numbers (goblin 2, Guard set ~20) would have shrugged off nine goblin hits, so poise damage was scaled up.
+The balance simulation doesn't model stagger.

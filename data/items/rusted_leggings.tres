@@ -13,3 +13,4 @@ icon_points = PackedVector2Array(-6, -10, 6, -10, 7, 10, 2, 10, 0, -3, -2, 10, -
 slot = 2
 defense = 0.06
 weight = 3.0
+poise = 2.0

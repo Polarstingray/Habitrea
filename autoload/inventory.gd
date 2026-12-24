@@ -234,6 +234,14 @@ func absorption() -> float:
 			total += Items.get_def(id).defense
 	return clampf(total, 0.0, ABSORB_CAP)
 
+## Poise of the worn armor (playtest 4, D1): the size of the player's poise meter.
+func poise() -> float:
+	var total := 0.0
+	for id in armor_slots:
+		if id != &"":
+			total += Items.get_def(id).poise
+	return total
+
 ## Weight of worn armor plus both weapon slots.
 func equip_weight() -> float:
 	var total := 0.0

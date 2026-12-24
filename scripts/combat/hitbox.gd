@@ -10,6 +10,9 @@ signal hit(target: Hurtbox)
 @export var parryable: bool = true  ## false = a perfect block only counts as a normal block
 @export var stagger_frames: int = 0  ## hit reaction length on the target; 0 = target's default
 @export var knockback: float = 0.0   ## knockback speed on the target; 0 = target's default
+## Poise taken from the player per hit (playtest 4, D1). The player staggers
+## only once their armor's poise meter runs out.
+@export var poise_damage: float = 10.0
 ## Only hit a target the owner can see past world walls (layer 1). The player's
 ## swings use it (playtest 4: hitting the armory orc from behind a weapon rack).
 @export var needs_line_of_sight: bool = false

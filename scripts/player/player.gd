@@ -31,6 +31,20 @@ var lock_on: Node2D  ## scripts/player/lock_on.gd, created in _ready
 
 @export var stagger_frames: int = 15       ## hit reaction: control lost
 @export var knockback_speed: float = 200.0
+## Poise (playtest 4, D1): unguarded hits take poise_damage from a meter the
+## size of the worn armor's poise (Inventory.poise()). While some is left the
+## hit only does damage: no stagger, no knockback, nothing cancelled. The hit
+## that empties it staggers as usual and refills it. It also refills after
+## poise_reset_time with no hits.
+@export var poise_reset_time: float = 3.0
+const DEFAULT_POISE_DAMAGE := 10.0
+var _poise_taken: float = 0.0
+var _poise_timer: float = 0.0
+var poise_max: float:
+	get: return Inventory.poise()
+var poise_left: float:
+	get: return maxf(poise_max - _poise_taken, 0.0)
+var _facing_mark: Polygon2D  ## small notch showing `_facing` (the square has no front)
 
 @export var block_cost: float = 1.0        ## spent when the guard is raised
 @export var block_reduction: float = 0.4   ## normal block: 40% less damage
@@ -145,6 +159,10 @@ func _ready() -> void:
 	add_child(_reload_bar)
 	_cache_move_keys()
 	_build_dev_readout()
+	_facing_mark = Polygon2D.new()
+	_facing_mark.polygon = PackedVector2Array([Vector2(11, -4), Vector2(16, 0), Vector2(11, 4)])
+	_facing_mark.color = Color(0.95, 0.95, 0.85, 0.9)
+	add_child(_facing_mark)
 	weapon = Inventory.active_weapon()
 	Inventory.weapon_changed.connect(_on_weapon_changed)
 	lock_on = preload("res://scripts/player/lock_on.gd").new()
@@ -196,14 +214,15 @@ func _physics_process(delta: float) -> void:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		# An attack keeps the facing it committed to (playtest 4: steering
 		# mid-swing turned the drawn slash away from the hitbox).
-		if dir != Vector2.ZERO and not attacking:
-			_facing = dir.normalized()
+		if not attacking:
+			_update_facing(dir)
 		if attacking:
 			_drop_guard()
 			velocity = Vector2.ZERO
 			if _is_shot():
 				_process_shot(dir)
 			else:
+				velocity = dir * walk * weapon.attack_move  # D3: slow down, don't stop
 				_process_attack()
 		elif using_item:
 			_drop_guard()
@@ -259,6 +278,15 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_regen(delta)
 
+## Playtest 4, D2: locked on = facing the target, walking or backing up,
+## except when sprinting (that's how you run away). Settings toggle.
+func _update_facing(dir: Vector2) -> void:
+	var locked: Vector2 = lock_on.aim_direction()
+	if locked != Vector2.ZERO and Settings.lock_face_target and not sprinting:
+		_facing = locked
+	elif dir != Vector2.ZERO:
+		_facing = dir.normalized()
+
 func _switch_weapon() -> void:
 	_clear_buffer()
 	if Inventory.switch_weapon():
@@ -300,13 +328,14 @@ func _build_dev_readout() -> void:
 	DevMode.register(_dev_readout)
 
 func _process(_delta: float) -> void:
+	_facing_mark.rotation = _facing.angle()
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d  poise %.0f/%.0f" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
 			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
-			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick]
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick, poise_left, poise_max]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -543,6 +572,8 @@ func _process_attack() -> void:
 	if elapsed < f.x:
 		_track_lock_target()
 	attack_hitbox.active = in_active
+	if elapsed < f.x:
+		_lunge_step(f.x)
 	if _attack_kind == &"heavy":
 		if elapsed < f.x:
 			# Wind-up tell: swell up as the swing charges (shape, not color).
@@ -550,11 +581,35 @@ func _process_attack() -> void:
 		else:
 			sprite.scale = Vector2.ONE
 		if in_active:
-			velocity = _facing * weapon.heavy_step
+			velocity += _facing * weapon.heavy_step
 	_show_swing(in_active)
 	_attack_tick -= 1
 	if _attack_tick == 0:
 		_end_attack()
+
+## D3: one tick of the weapon's step-in (light_lunge / heavy_lunge px spread
+## over the startup), cut short so the body stops at an enemy's.
+func _lunge_step(startup: int) -> void:
+	var total: float = weapon.heavy_lunge if _attack_kind == &"heavy" else (weapon.light_lunge if _attack_kind == &"light" else 0.0)
+	if total <= 0.0 or startup <= 0:
+		return
+	var step := minf(total / startup, _lunge_room())
+	if step > 0.0:
+		velocity += _facing * step * 60.0
+
+## Px the player can still step along `_facing` before touching an enemy's body.
+func _lunge_room() -> float:
+	var room := INF
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if not (e is Node2D) or e.get("dead"):
+			continue
+		var r: float = 10.0 + float(e.get("_body_radius") if e.get("_body_radius") != null else 10.0)
+		var to: Vector2 = (e as Node2D).global_position - global_position
+		var along := to.dot(_facing)
+		if along <= 0.0 or absf(to.cross(_facing)) >= r:
+			continue
+		room = minf(room, maxf(along - r, 0.0))
+	return room
 
 ## Wind-up: keep turning toward the locked target (it moves during a 24-tick
 ## heavy startup), then commit at the first active frame, like enemy wind-ups.
@@ -772,6 +827,10 @@ func _spend(amount: float) -> void:
 	stamina_changed.emit(stamina, max_stamina)
 
 func _regen(delta: float) -> void:
+	if _poise_timer > 0.0:
+		_poise_timer -= delta
+		if _poise_timer <= 0.0:
+			_poise_taken = 0.0
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
@@ -786,6 +845,12 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 		_hit_kind = &""
 		return
 	_hit_kind = &""
+	var hb = hurtbox.last_hitbox  # untyped: Hitbox exports, null for bolts
+	if _poise_holds(hb, source):
+		Feel.impact(&"poise_hit")
+		sprite.modulate = Color(2.2, 1.7, 1.2)  # warm flash, no knockback: the armor took it
+		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.2)
+		return
 	_drop_guard()
 	Feel.impact(&"take_hit")
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
@@ -796,7 +861,6 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	_end_use()
 	hurtbox.set_deferred("monitorable", true)
 	# Heavy enemy attacks can stagger longer / knock back harder (Hitbox exports).
-	var hb = hurtbox.last_hitbox  # untyped: Hitbox exports, null for bolts
 	var stagger: int = hb.stagger_frames if hb and hb.stagger_frames > 0 else stagger_frames
 	var push: float = hb.knockback if hb and hb.knockback > 0.0 else knockback_speed
 	_stagger_tick = stagger
@@ -807,6 +871,21 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	_knockback = away * push
 	sprite.modulate = Color(3, 3, 3)
 	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.2)
+
+## D1: take this hit's poise damage. True if poise is left (no stagger); the
+## hit that empties the meter staggers and refills it.
+func _poise_holds(hb, source: Node) -> bool:
+	var dmg := DEFAULT_POISE_DAMAGE
+	if hb and hb.get("poise_damage") != null:
+		dmg = hb.poise_damage
+	elif source and source.get("poise_damage") != null:
+		dmg = source.poise_damage  # bolts hit without a Hitbox
+	_poise_timer = poise_reset_time
+	_poise_taken += dmg
+	if _poise_taken < poise_max:
+		return true
+	_poise_taken = 0.0
+	return false
 
 ## A hit absorbed by the guard: no stagger, just feedback and a small push.
 func _on_guarded(perfect: bool, source: Node) -> void:
@@ -855,6 +934,7 @@ func respawn(pos: Vector2) -> void:
 	health.reset()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
+	_poise_taken = 0.0
 
 ## Checkpoint rest: full heal and stamina.
 func rest() -> void:

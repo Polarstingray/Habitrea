@@ -6,6 +6,7 @@ extends Area2D
 @export var speed: float = 260.0
 @export var damage: float = 4.0
 @export var parryable: bool = true
+@export var poise_damage: float = 6.0  ## playtest 4, D1 (the player reads it off the source)
 @export var lifetime: float = 3.0
 
 var direction: Vector2 = Vector2.RIGHT

@@ -26,6 +26,7 @@ stampede_min = 170.0
 base_color = Color(0.3, 0.36, 0.28, 1)
 slam_damage = 9.0
 lunge_damage = 9.0
+lunge_poise = 30.0
 lunge_stop_distance = 36.0
 max_lunge_distance = 130.0
 stampede_damage = 8.0

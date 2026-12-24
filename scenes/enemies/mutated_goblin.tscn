@@ -59,6 +59,7 @@ collision_layer = 8
 collision_mask = 16
 script = ExtResource("4")
 damage = 3.0
+poise_damage = 5.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
 shape = SubResource("Body")

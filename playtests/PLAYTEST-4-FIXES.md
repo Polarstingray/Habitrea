@@ -156,33 +156,42 @@ Checks: `tools/test_playtest4.gd` (now 45), `tools/test_armor.gd` and `tools/tes
 
 ### D1. Poise [build]
 - From armor only (does not level). Like Dark Souls: more poise means enemies stagger you less.
-- [ ] `armor_def.gd` gets `poise`; total = sum of the equipped pieces (Rusted ~2 per piece, Guard ~5)
-- [ ] Enemy attacks get `poise_damage`. The player has a poise meter equal to the total; hits take from it. At 0 the hit
-      staggers and the meter refills; otherwise the hit does damage without stagger/knockback. Refills after ~3 s with no hits
-- [ ] Stats tab and armor details show poise; F3 shows the meter
-- [ ] Starting values: drunk/crossbow goblin 2, mutated goblin 3 per flurry hit, orc slam 12 (always staggers),
-      king lunge 8. Full Guard set (~20) shrugs off one goblin hit. Tune in play
+- [x] `armor_def.gd` `poise`; `Inventory.poise()` sums the worn pieces: Rusted 2/3/2/1 = 8, Guard 4/8/5/3 = 20
+- [x] `Hitbox.poise_damage` (default 10); bolts carry their own. The player's meter (`poise_max` / `poise_left`) takes it
+      per unguarded hit. While some is left: damage only, no stagger or knockback, the attack/roll/item use keeps going
+      (warm flash, a lighter hit shake). The hit that empties it staggers and refills it. Refills after 3 s with no hits
+- [x] Numbers rescaled from the plan (goblin 2 vs a Guard set of 20 would have shrugged off nine hits): drunk goblin 10,
+      bolt 6, mutated goblin 5 per flurry hit, orc lunge 20, king lunge 30, orc/king slam and stampede 40 (always staggers).
+      Guard set: shrugs off one goblin hit. Rusted set: one flurry hit or one bolt
+- [x] Armor details and the Stats tab show poise; F3 readout shows `poise left/max`
+- [ ] Untested by hand: whether poise is noticeable and the numbers
 
 ### D2. Lock-on facing (strafing) [build]
-- [ ] While locked on and not sprinting, `_facing` always points at the target; WASD strafes and backs up while facing it.
-      Sprinting faces the run direction (that's how you run away). Decided: locked on = facing the target in every case
-      except running. The whole idea needs tuning by feel, so keep it behind a toggle (on by default)
-- [ ] Rolls still go along the input direction (A5 covers the standing case)
+- [x] While locked on and not sprinting, `_facing` points at the target; walking away backs up facing it. Sprinting faces
+      the run. Option "Lock-on: face the target while walking" (T menu, Game tab), on by default
+- [x] A small notch on the player square shows the facing (it had no front before, so the rule was invisible)
+- [x] Rolls with input go along the input; standing rolls toward the target (A5)
+- [ ] Untested by hand: the feel
 
 ### D3. Moving while attacking [build]
-- Now: `velocity = Vector2.ZERO` during attacks.
-- [ ] Per-weapon `attack_move` (fraction of walk during startup/active frames), default ~0.3 for swords: you
-      slow down to swing, you don't stop in place
-- [ ] Estoc: the thrust carries the body forward, a step-in during startup into the stab (light ~14 px, heavy ~30 px,
-      the existing `heavy_step` grows into this). Stops at walls and at the target's body
-- [ ] Check that the parry/riposte timing and the armory-type spots don't break (A3)
+- [x] `weapon_def.attack_move` (default 0.3): melee attacks keep 30% of walk speed for the whole attack (the plan said
+      startup/active only; recovery is most of a light attack, so stopping there felt like stopping in place). Shots stay rooted
+- [x] `light_lunge` / `heavy_lunge` step-in over the startup. Estoc: 14 / 30 px, `heavy_step` 180 -> 0 (replaced). Stops
+      at walls (move_and_slide) and at an enemy's body (`_lunge_room`). The estoc's light thrust now reaches ~66 px
+- [x] Parry/riposte and A3 checks still pass
+- [ ] Untested by hand: 0.3 move share, step-in lengths; whether other swords want a small step too
 
 ### D4. Camera experiments [build] [discuss]
-- Not clear what's wrong yet, so build switchable options (T menu, Game tab, or F3) and decide after trying them:
-  - [ ] Look-ahead: the camera leads slightly toward the move/aim direction
-  - [ ] Lock-on framing: the camera centers between the player and the locked target (with a clamp)
-  - [ ] Smoothing amount, and a zoom option (1x / 1.25x / 1.5x)
-- Then pick the defaults together.
+- [x] `scripts/player/player_camera.gd` + `Settings` autoload (`autoload/settings.gd`, saved to `<save>_settings.json`,
+      kept on "Reset game progress"). T menu, Game tab, Options:
+  - [x] Look-ahead: up to 48 px toward the way you move (at sprint speed)
+  - [x] Lock-on framing: 40% of the way to the locked target, at most 96 px
+  - [x] Smoothing off / light / heavy, zoom 0.75x / 1x / 1.25x / 1.5x
+- [x] Played by hand: both camera options kept. Defaults: look-ahead + lock-on framing + light smoothing, zoom 1x
+- Playtest notes: poise barely noticeable (fine for now: stronger armor sets will come); estoc and the other swords feel
+  great; lock-on facing works
+
+Headless: `tools/test_playtest4_d.gd` (40 checks).
 
 ---
 
