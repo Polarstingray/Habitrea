@@ -219,7 +219,8 @@ func _test_doors_and_saves() -> void:
 	saves.save_game()
 	stats.reset()
 	check(saves.load_game() and near(stats.time_left(source(&"shard_of_might")), 12.5) and stats.max_hp() == 28.0, "saved with 12.5s left")
-	check(near(stats.derived(&"stamina_regen"), 2.5) and stats.timed_effects()[0].label.begins_with("Stamina Draught ("), "the draught too")
+	# x2.5 from the draught, x1.12 from the Shard of Might's +4 Endurance (Endurance speeds up stamina recovery).
+	check(near(stats.derived(&"stamina_regen"), 2.5 * 1.12) and stats.timed_effects()[0].label.begins_with("Stamina Draught ("), "the draught too")
 	var f := FileAccess.open(saves.SAVE_PATH, FileAccess.WRITE)
 	f.store_string('{"currency": 7, "stats": {"level": 2}}')
 	f.close()

@@ -1,18 +1,20 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/areas/checkpoint.tscn" id="r2"]
-[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r3"]
-[ext_resource type="Script" path="res://scripts/areas/portcullis.gd" id="r4"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r5"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r6"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r7"]
-[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r8"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r9"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r10"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r11"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r12"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r13"]
+[ext_resource type="Script" path="res://scripts/areas/npc.gd" id="r3"]
+[ext_resource type="Script" path="res://scripts/areas/ground_note.gd" id="r4"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r5"]
+[ext_resource type="Script" path="res://scripts/areas/portcullis.gd" id="r6"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mutated_goblin.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/crossbow_goblin.tscn" id="r9"]
+[ext_resource type="PackedScene" path="res://scenes/areas/shard_pickup.tscn" id="r10"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/drunk_goblin.tscn" id="r11"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r12"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r13"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r14"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r15"]
 
 [sub_resource type="RectangleShape2D" id="Rect_128_12"]
 size = Vector2(128, 12)
@@ -96,7 +98,7 @@ size = Vector2(8, 88)
 radius = 22.0
 
 [node name="CastleGround" type="Node2D"]
-script = ExtResource("r10")
+script = ExtResource("r12")
 
 [node name="GatehouseHallFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -799,11 +801,28 @@ position = Vector2(96, -2720)
 id = &"castle_fragment_gate"
 display_name = "Gatehouse Hall"
 
+[node name="SurvivorGatehouse" type="Node2D" parent="."]
+position = Vector2(-112, -2776)
+script = ExtResource("r3")
+npc_id = &"survivor"
+spot = &"gatehouse"
+
+[node name="RoninGatehouse" type="Node2D" parent="."]
+position = Vector2(40, -2792)
+script = ExtResource("r3")
+npc_id = &"ronin"
+spot = &"gatehouse"
+
+[node name="G3Note" type="Area2D" parent="."]
+position = Vector2(-56, -3192)
+script = ExtResource("r4")
+note_id = &"g3_trio"
+
 [node name="CourtyardDoor" type="Area2D" parent="."]
 position = Vector2(0, -2630)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r3")
+script = ExtResource("r5")
 target_scene = "res://scenes/areas/castle_courtyard.tscn"
 target_spawn = Vector2(0, -2500)
 label_text = "Courtyard"
@@ -815,7 +834,7 @@ shape = SubResource("Rect_128_12")
 position = Vector2(-538, -2960)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r3")
+script = ExtResource("r5")
 target_scene = "res://scenes/areas/castle_west.tscn"
 target_spawn = Vector2(-680, -2952)
 label_text = "West wing"
@@ -827,7 +846,7 @@ shape = SubResource("Rect_12_96")
 position = Vector2(538, -2960)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r3")
+script = ExtResource("r5")
 target_scene = "res://scenes/areas/castle_east.tscn"
 target_spawn = Vector2(690, -2952)
 label_text = "East wing"
@@ -839,7 +858,7 @@ shape = SubResource("Rect_12_96")
 position = Vector2(-512, -3296)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r3")
+script = ExtResource("r5")
 target_scene = "res://scenes/areas/castle_undercroft.tscn"
 target_spawn = Vector2(-448, -3256)
 label_text = "Undercroft"
@@ -851,7 +870,7 @@ shape = SubResource("Rect_48_48")
 position = Vector2(176, -3944)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r3")
+script = ExtResource("r5")
 target_scene = "res://scenes/areas/castle_upper.tscn"
 target_spawn = Vector2(176, -3920)
 label_text = "Upstairs"
@@ -863,7 +882,7 @@ shape = SubResource("Rect_96_48")
 position = Vector2(0, -3994)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r3")
+script = ExtResource("r5")
 target_scene = "res://scenes/areas/royal_corridor.tscn"
 target_spawn = Vector2(0, -4070)
 label_text = "Royal corridor"
@@ -875,7 +894,7 @@ shape = SubResource("Rect_64_12")
 position = Vector2(0, -3984)
 collision_layer = 1
 collision_mask = 0
-script = ExtResource("r4")
+script = ExtResource("r6")
 open_id = "royal_portcullis"
 
 [node name="Visual" type="Polygon2D" parent="RoyalPortcullis"]
@@ -901,15 +920,15 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="G1Line2"]
 shape = SubResource("Rect_48_96")
 
-[node name="G1Orc" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r5")]
+[node name="G1Orc" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r7")]
 position = Vector2(-400, -2952)
 aggro_lines = [NodePath("../G1Line"), NodePath("../G1Line2")]
 
-[node name="G1MutatedA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
+[node name="G1MutatedA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r8")]
 position = Vector2(-256, -2920)
 aggro_lines = [NodePath("../G1Line"), NodePath("../G1Line2")]
 
-[node name="G1MutatedB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
+[node name="G1MutatedB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r8")]
 position = Vector2(-256, -3008)
 aggro_lines = [NodePath("../G1Line"), NodePath("../G1Line2")]
 
@@ -929,11 +948,11 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="G2Line2"]
 shape = SubResource("Rect_48_96")
 
-[node name="G2OrcA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r5")]
+[node name="G2OrcA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r7")]
 position = Vector2(304, -2928)
 aggro_lines = [NodePath("../G2Line"), NodePath("../G2Line2")]
 
-[node name="G2OrcB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r5")]
+[node name="G2OrcB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r7")]
 position = Vector2(432, -3008)
 aggro_lines = [NodePath("../G2Line"), NodePath("../G2Line2")]
 
@@ -953,15 +972,15 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="G3Line2"]
 shape = SubResource("Rect_48_48")
 
-[node name="G3MutatedA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
+[node name="G3MutatedA" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r8")]
 position = Vector2(-440, -3168)
 aggro_lines = [NodePath("../G3Line"), NodePath("../G3Line2")]
 
-[node name="G3MutatedB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
+[node name="G3MutatedB" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r8")]
 position = Vector2(-392, -3232)
 aggro_lines = [NodePath("../G3Line"), NodePath("../G3Line2")]
 
-[node name="G3MutatedC" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
+[node name="G3MutatedC" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r8")]
 position = Vector2(-480, -3216)
 aggro_lines = [NodePath("../G3Line"), NodePath("../G3Line2")]
 
@@ -973,47 +992,47 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="G4Line"]
 shape = SubResource("Rect_8_64")
 
-[node name="G4Orc" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r5")]
+[node name="G4Orc" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r7")]
 position = Vector2(304, -3200)
 aggro_lines = [NodePath("../G4Line")]
 
-[node name="G4Mutated" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r6")]
+[node name="G4Mutated" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r8")]
 position = Vector2(440, -3168)
 aggro_lines = [NodePath("../G4Line")]
 
-[node name="G4Crossbow" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r7")]
+[node name="G4Crossbow" parent="." node_paths=PackedStringArray("aggro_lines") instance=ExtResource("r9")]
 position = Vector2(472, -3280)
 aggro_lines = [NodePath("../G4Line")]
 
-[node name="GuardChestplate" parent="." instance=ExtResource("r8")]
+[node name="GuardChestplate" parent="." instance=ExtResource("r10")]
 position = Vector2(-520, -3128)
 item = "guard_chestplate"
 
-[node name="HallGoblin1" parent="." instance=ExtResource("r9")]
+[node name="HallGoblin1" parent="." instance=ExtResource("r11")]
 position = Vector2(-296, -3616)
 
-[node name="HallGoblin2" parent="." instance=ExtResource("r9")]
+[node name="HallGoblin2" parent="." instance=ExtResource("r11")]
 position = Vector2(-240, -3584)
 
-[node name="HallGoblin3" parent="." instance=ExtResource("r9")]
+[node name="HallGoblin3" parent="." instance=ExtResource("r11")]
 position = Vector2(240, -3616)
 
-[node name="HallGoblin4" parent="." instance=ExtResource("r9")]
+[node name="HallGoblin4" parent="." instance=ExtResource("r11")]
 position = Vector2(296, -3584)
 
-[node name="HallCrossbow5" parent="." instance=ExtResource("r7")]
+[node name="HallCrossbow5" parent="." instance=ExtResource("r9")]
 position = Vector2(-224, -3776)
 
-[node name="HallCrossbow6" parent="." instance=ExtResource("r7")]
+[node name="HallCrossbow6" parent="." instance=ExtResource("r9")]
 position = Vector2(224, -3776)
 
-[node name="HallMutated7" parent="." instance=ExtResource("r6")]
+[node name="HallMutated7" parent="." instance=ExtResource("r8")]
 position = Vector2(0, -3640)
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r11")
+script = ExtResource("r13")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r12")]
+[node name="DeathScreen" parent="." instance=ExtResource("r14")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r13")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r15")]
 player = NodePath("../Player")

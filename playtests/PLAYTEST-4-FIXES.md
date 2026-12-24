@@ -238,6 +238,51 @@ Just noting this for now. Ideas to talk through:
 ### E5. Is parrying too easy with Discipline?
 - Recheck after B5 and D1 change the numbers.
 
+### Section E decisions (design session, 2026-12-23)
+
+**E1. NPCs and ground hints**
+- NPCs (3 for now, dialogue only, no voice):
+  | NPC | Where | Gives |
+  |---|---|---|
+  | Emelia | Courtyard Crossroads Fragment; moves to the castle entrance (outer bailey) once you've made it there | Vague hints at where things are and what they're for, plus vague lore |
+  | Survivor (name TBD) | Gatehouse Hall Fragment | Vague hints about the wings (the east barracks key, the way down from the west wing) |
+  | Ronin | Undercroft NE cell, locked in | Freed with a key; tells of the mausoleum ladder; later the merchant after the boss |
+- No dying knight on the ramparts: a ground message warns about the king instead. A different NPC may go there later.
+- Hints are fairly vague for now. More lore comes later.
+- NPCs move after events (reaching the castle entrance, freeing Ronin), but **never teleport in view**:
+  a move takes effect the next time you rest at a Fragment. Resting will later play a screen-covering animation into
+  the checkpoint menu, which hides the move.
+- Ground messages are **in-world notes** left by earlier adventurers (so real player messages could reuse them later).
+- Ronin's Cell Key: in the war camp chief's tent, guarded by the orc, the mutated goblin and a second mutated goblin
+  added there. Emelia's crossroads lines vaguely hint at someone useful behind bars and goblins carrying off keys.
+
+**E1 built (2026-12-23, headless-verified, untested by hand):**
+- [x] `Story` autoload: NPC spots (moved only on rest / fast travel), heard dialogue; both saved, old saves load with
+      everyone at their start. Content in `data/dialogue.gd` (NPCS, LINES, NOTES), **placeholder writing** to rewrite.
+- [x] `DialogueBox` autoload: paged box, E turns pages, Esc closes, walking away closes; doesn't pause the game.
+- [x] NPC node (`scripts/areas/npc.gd`): placed by the builder at every spot an NPC can stand (`r.npc`), shows only
+      at its current spot; solid placeholder body; "E: Talk". Ronin: with the Cell Key, E lifts his cell bars
+      (lock id `ronin_cell`, a portcullis) and he thanks you; he leaves the cell at your next rest for the gatehouse hall.
+- [x] Ground notes (`scripts/areas/ground_note.gd`, `r.note`): 6 placed (walkway ambush, servants' door, war camp,
+      G3 trio, cell corridor, king warning on the ramparts).
+- [x] Cell Key item; third chief guard in the war camp.
+- Emelia (after review): moves to the castle entrance, the outer bailey by the castle gate, once you've walked into it
+  (a Story flag set by `story_flag_zone.gd`, saved), not to the gatehouse hall.
+- Tests: new `tools/test_story.gd` (61 checks); all `tools/test_*.gd` pass.
+- Open: Ronin waits in the gatehouse hall after he's freed (no shop yet); the design doc's "merchant after the
+  first boss" spot can replace that once the post-boss area exists. The survivor's name ("Hearth-keeper") is a placeholder.
+
+**E2.** Agreed order: enemy hit reactions (flash + small knockback) first, then one new attack per enemy type
+(drunk goblin follow-up sweep, mutated goblin leap), then a 2-3 hit light combo for swords; running and roll attacks after.
+
+**E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
+(humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.
+
+**E4.** Decided: Endurance also speeds up stamina recovery (Stamina already sets capacity). Built: the stamina regen
+multiplier gains +3% per Endurance point to 15, +1.5% after (x1.27 at 10, x1.42 at 15); menus list both effects.
+
+**E5.** Agreed: recheck parry ease at the next playtest, after the B and D changes.
+
 ---
 
 ## Decisions (2026-12-23)

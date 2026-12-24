@@ -306,6 +306,7 @@ Level-up cost: L1 80, L2 92, L3 106, L4 122, L5 140, L8 213, L10 281, L12 372, L
 | Crossbow light / held / reload | 9 / 14 / 1.25 s | 6 / 10 / 1.75 s | Too strong in playtest 4 |
 | Equip load at Endurance 1 | 30 | 18 | Guard chestplate + leggings should already overload a level 1 player |
 | Equip load per Endurance point | 1.5 (0.75 past 15) | 2.5 (1.25 past 15) | So investing in Endurance makes the heavy sets wearable mid-game |
+| Stamina regen per Endurance point (design session) | none | +3% (+1.5% past 15) | Endurance also helps stamina recovery: x1.27 at 10, x1.42 at 15; draughts multiply on top |
 | Heavy tier | roll 0.75x, walk 1.0 | roll 0.75x and 1.25x as long, walk and sprint 0.85x, +1 stamina a roll | Heavy armor has to feel heavy |
 | Health Shards in Level 1 | 3 | 5 | The first boss was too hard for a new player |
 

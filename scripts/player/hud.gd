@@ -103,7 +103,7 @@ func _refresh_currency() -> void:
 
 ## One row per timed source: the item's icon (if it came from one), name, time left.
 func _refresh_effects() -> void:
-	stamina_bar.modulate = BOOSTED_STAMINA if Stats.derived(&"stamina_regen") > 1.0 else _stamina_color
+	stamina_bar.modulate = BOOSTED_STAMINA if Stats.derived(&"stamina_regen") > Stats.derived(&"stamina_regen", {}, false) + 0.001 else _stamina_color
 	for c in _effects_box.get_children():
 		_effects_box.remove_child(c)
 		c.queue_free()

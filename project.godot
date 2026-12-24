@@ -22,6 +22,7 @@ Stats="*res://autoload/stats.gd"
 Tasks="*res://autoload/tasks.gd"
 Items="*res://autoload/items.gd"
 Inventory="*res://autoload/inventory.gd"
+Story="*res://autoload/story.gd"
 SaveSystem="*res://autoload/save_system.gd"
 DevMode="*res://autoload/dev_mode.gd"
 Settings="*res://autoload/settings.gd"
@@ -29,6 +30,7 @@ TaskMenu="*res://autoload/task_menu.gd"
 Feel="*res://autoload/feel.gd"
 InventoryMenu="*res://autoload/inventory_menu.gd"
 FragmentMenu="*res://autoload/fragment_menu.gd"
+DialogueBox="*res://autoload/dialogue_box.gd"
 
 [display]
 

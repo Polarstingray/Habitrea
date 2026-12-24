@@ -37,7 +37,7 @@ const ATTRIBUTES := {
 const ATTRIBUTE_INFO := {
 	&"vitality": "Max HP.",
 	&"strength": "Melee damage. Weapons scale with it differently (see each weapon's Strength %).",
-	&"endurance": "Equip load: how much armor and weapons you carry before your roll gets short and slow.",
+	&"endurance": "Equip load: how much armor and weapons you carry before your roll gets short and slow. Also speeds up stamina recovery.",
 	&"stamina": "Max stamina: more attacks, rolls and blocks in a row.",
 	&"discipline": "Parry window: perfect blocks are easier to time.",
 	&"intelligence": "No effect yet: magic comes later.",
@@ -63,8 +63,11 @@ const DERIVED := {
 	# Perfect-block window in physics ticks: +1 per 4 points, 9 at Discipline 17.
 	&"parry_frames": {"attribute": &"discipline", "base": 5.0, "per_point": 0.25, "soft_cap": 17, "per_point_after": 0.0,
 		"min": 3.0, "max": 9.0, "whole": true, "text": "Parry window %d frames"},
+	# Multiplier on the player's stamina regen. Endurance raises it (playtest 4 design session:
+	# Endurance also helps stamina recovery; x1.27 at 10, x1.42 at 15); draughts multiply it.
+	&"stamina_regen": {"attribute": &"endurance", "base": 1.0, "per_point": 0.03, "soft_cap": 15, "per_point_after": 0.015,
+		"min": 0.0, "max": INF, "whole": false, "text": "Stamina regen x%.2f"},
 	# Plain multipliers, only changed by modifiers (draught, Shard of Light).
-	&"stamina_regen": {"base": 1.0, "min": 0.0, "max": INF, "whole": false, "text": "Stamina regen x%.2f"},
 	&"stamina_delay": {"base": 1.0, "min": 0.0, "max": INF, "whole": false, "text": "Stamina regen delay x%.2f"},
 	&"weapon_power": {"base": 1.0, "min": 0.0, "max": INF, "whole": false, "text": "Weapon damage x%.2f"},
 }
@@ -145,12 +148,14 @@ func weapon_damage(weapon: Resource, heavy: bool, staged: Dictionary = {}) -> fl
 	var base: float = weapon.heavy_damage if heavy else weapon.light_damage
 	return base * (1.0 + weapon.str_scaling * derived(&"strength_bonus", staged)) * derived(&"weapon_power", staged)
 
-## What an attribute does right now, for menus: "Max HP 24".
-func effect_text(attr: StringName, staged: Dictionary = {}) -> String:
+## What an attribute does right now, for menus: "Max HP 24". An attribute
+## with several stats lists them all: "Equip load 18.0, Stamina regen x1.00".
+func effect_text(attr: StringName, staged: Dictionary = {}, with_modifiers: bool = true) -> String:
+	var parts: PackedStringArray = []
 	for stat in DERIVED:
 		if DERIVED[stat].get("attribute", &"") == attr:
-			return DERIVED[stat].text % derived(stat, staged)
-	return "No effect yet"
+			parts.append(DERIVED[stat].text % derived(stat, staged, with_modifiers))
+	return ", ".join(parts) if parts else "No effect yet"
 
 func is_penalty(effect: Dictionary) -> bool:  # a modifier or a timed_effects() entry
 	return effect.source.begins_with(PENALTY_SOURCE)

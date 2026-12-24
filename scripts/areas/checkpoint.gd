@@ -41,6 +41,7 @@ func rest() -> void:
 	GameState.set_checkpoint(id, global_position + STAND_OFFSET, get_tree().current_scene.scene_file_path)
 	get_tree().call_group(&"enemies", &"reset")
 	GameState.reset_world()
+	Story.on_rest()  # NPCs move only while you rest (never in view)
 	SaveSystem.save_game()
 	prompt.text = "Rested"
 	rested.emit()

@@ -1,6 +1,6 @@
 extends Node
 ## Single-slot save, written on checkpoint rest (design doc §11).
-## Persists currency, checkpoint, discovered Fragments, inventory (items, equipment, hotbar), stats, pickups, bosses, levers, the
+## Persists currency, checkpoint, discovered Fragments, inventory (items, equipment, hotbar), stats, pickups, bosses, levers, NPC spots and heard dialogue, the
 ## lost-currency drop and tasks. Also written on every task change, on death,
 ## on reclaiming the drop and on quit. Loaded in full at startup (`_ready`),
 ## before the first room: the player then starts at their checkpoint.
@@ -24,6 +24,7 @@ func save_game() -> void:
 		"defeated_bosses": GameState.defeated_bosses.keys().map(func(k): return String(k)),
 		"broken_levers": GameState.broken_levers.keys(),
 		"opened_doors": GameState.opened_doors.keys(),
+		"story": Story.to_save(),
 		"lost_currency": GameState.lost_currency,
 		"lost_pos": [GameState.lost_pos.x, GameState.lost_pos.y],
 		"lost_scene": GameState.lost_scene,
@@ -88,6 +89,7 @@ func load_game() -> bool:
 	GameState.opened_doors.clear()
 	for k in data.get("opened_doors", []):
 		GameState.opened_doors[k] = true
+	Story.load_save(data.get("story"))  # old saves: none, everyone at their start spot
 	GameState.lost_currency = int(data.get("lost_currency", 0))
 	var lp: Array = data.get("lost_pos", [0, 0])
 	GameState.lost_pos = Vector2(lp[0], lp[1])

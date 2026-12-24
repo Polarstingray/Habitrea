@@ -286,6 +286,36 @@ class Room:
             self.add(node("Line%d" % (i + 1), "CollisionShape2D", name,
                           props={"position": v2(lx, ly), "shape": self.rect_shape(lw, lh)}))
 
+    def npc(self, name, npc_id, spot, x, y, reach=True, **props):
+        """One spot an NPC can stand at (data/dialogue.gd). Only the spot the
+        Story autoload has them at shows. reach=False skips the on-foot check
+        (Ronin's cell is behind bars until you unlock it)."""
+        p = {"position": v2(x, y), "script": self.res("res://scripts/areas/npc.gd"),
+             "npc_id": '&"%s"' % npc_id, "spot": '&"%s"' % spot}
+        for k, val in props.items():
+            if isinstance(val, str):
+                p[k] = ('&"%s"' if k == "unlock_key" else '"%s"') % val
+            else:
+                p[k] = fmt(val)
+        self.add(node(name, "Node2D", props=p))
+        if reach:
+            self.pois.append((name, x, y))
+        NPC_SPOTS.append((self.file, npc_id, spot))
+
+    def flag_zone(self, name, x, y, w, h, flag):
+        """Sets a Story flag when the player walks in (x, y, w, h: top-left rect)."""
+        self.add(node(name, "Area2D", props={"position": v2(x + w / 2, y + h / 2), "collision_layer": "0", "collision_mask": "2",
+                                             "script": self.res("res://scripts/areas/story_flag_zone.gd"),
+                                             "flag": '&"%s"' % flag}))
+        self.add(node("CollisionShape2D", "CollisionShape2D", name, props={"shape": self.rect_shape(w, h)}))
+
+    def note(self, name, x, y, note_id):
+        """An in-world ground note; the text is data/dialogue.gd NOTES[note_id]."""
+        self.add(node(name, "Area2D", props={"position": v2(x, y), "script": self.res("res://scripts/areas/ground_note.gd"),
+                                             "note_id": '&"%s"' % note_id}))
+        self.pois.append((name, x, y))
+        NOTES.append((self.file, note_id))
+
     def pedestal(self, name, x, y):
         """Placeholder for an item that isn't in the game yet."""
         self.deco(name, (0.89, 0.73, 0.23), rect_pts(x - 9, y - 9, 18, 18))
@@ -427,6 +457,8 @@ class Room:
 DOORS = []     # (file, name, x, y, w, h, target, spawn) for the cross-scene check
 FRAGMENTS = []  # (file, id, title, x, y), in travel menu order
 REACH = {}     # file -> (reached cells, floor owner)
+NPC_SPOTS = []  # (file, npc id, spot): tools/test_story.gd checks them against data/dialogue.gd
+NOTES = []      # (file, note id)
 PROBLEMS = []
 
 
@@ -562,6 +594,7 @@ def courtyard():
     r.enemy("TutorialGoblin4", DRUNK, 40, -1144)
     r.enemy("TutorialGoblin5", DRUNK, 0, -1192)
     r.checkpoint("Fragment1", 0, -1424, "castle_fragment_1", "Courtyard Crossroads")
+    r.npc("EmeliaCrossroads", "emelia", "crossroads", 96, -1500)  # moves to the gatehouse (data/dialogue.gd)
 
     # East courtyard.
     for i, (x, y) in enumerate([(384, -1480), (424, -1640), (560, -1600), (608, -1424)]):
@@ -590,6 +623,7 @@ def courtyard():
         ("AheadFar", CROSSBOW, -640, -2184)],
         gate="WalkwayGate", lever="WalkwayLever", reward_gate="WalkwayShardGate")
     r.shard("WalkwayShard", -640, -2272)
+    r.note("WalkwayNote", -608, -1960, "walkway_lever")
 
     # Gate plaza: the orc only wakes once you're in the plaza.
     r.area("PlazaZone", 0, -1852, 384, 264)
@@ -597,6 +631,9 @@ def courtyard():
     # Outer bailey.
     enemies(r, "Bailey", [("g", -200, -2240), ("g", -128, -2304), ("g", 240, -2200),
                           ("c", -448, -2496), ("c", 448, -2496), ("M", 336, -2448)])
+    # The castle entrance: reaching the outer bailey moves Emelia here at your next rest (playtest 4).
+    r.flag_zone("CastleEntranceZone", -512, -2560, 1024, 576, "castle_entrance")
+    r.npc("EmeliaCastleGate", "emelia", "castle_gate", -128, -2496)
 
     r.door("CastleGate", 0, -2554, 128, 12, "castle_ground", (0, -2690), "Castle")
     r.door("BarracksArchDoor", 624, -1914, 96, 12, "east_grounds", (624, -1990), "Barracks yard")
@@ -654,11 +691,16 @@ def east_grounds():
                         ("g", 2240, -1976), ("g", 2304, -2016), ("g", 2840, -1760), ("g", 3064, -1600),
                         ("c", 1984, -1216), ("c", 2960, -1216), ("c", 2960, -2064), ("c", 2000, -2400), ("c", 3080, -1216),
                         ("M", 2600, -1656), ("M", 2664, -1696)])
-    zoned(r, "ChiefZone", (2560, -2752, 576, 400), [("ChiefOrc", ORC, 2680, -2440), ("ChiefMutated", MUTATED, 3000, -2440)])
+    # The chief's tent holds Ronin's Cell Key (playtest 4 design session), so a second mutated goblin joins the guard.
+    zoned(r, "ChiefZone", (2560, -2752, 576, 400), [("ChiefOrc", ORC, 2680, -2440), ("ChiefMutated", MUTATED, 3000, -2440),
+                                                   ("ChiefMutatedB", MUTATED, 2840, -2456)])
+    r.item("CellKey", 2784, -2648, "cell_key")  # in the chief's tent, west of the pedestal
     r.item("RustedBoots", 1820, -1180, "rusted_boots")  # stable yard, south-east corner
     r.item("BarracksPurse", 1800, -2510, "nobles_purse")  # barracks yard, north-east corner
     r.item("OrchardShard", 1910, -340, "shard_of_might")  # orchard, south-east corner
     r.pedestal("ChiefFutureItem", 2880, -2624)
+    r.note("CampNote", 1968, -1560, "war_camp")
+    r.note("ServantsDoorNote", 912, -2520, "servants_door")
 
     r.door("CourtyardArchDoor", 624, -1926, 96, 12, "castle_courtyard", (624, -1830), "Courtyard")
     r.door("StableArchDoor", 902, -1616, 12, 96, "castle_courtyard", (836, -1616), "Courtyard")
@@ -759,6 +801,10 @@ def ground():
 
     add_player(r, 0, -2690)
     r.checkpoint("FragmentGate", 96, -2720, "castle_fragment_gate", "Gatehouse Hall")
+    # NPCs in the hall, clear of the Fragment's reach (40 px) and the doors.
+    r.npc("SurvivorGatehouse", "survivor", "gatehouse", -112, -2776)
+    r.npc("RoninGatehouse", "ronin", "gatehouse", 40, -2792)
+    r.note("G3Note", -56, -3192, "g3_trio")
     r.door("CourtyardDoor", 0, -2630, 128, 12, "castle_courtyard", (0, -2500), "Courtyard")
     r.door("WestWingDoor", -538, -2960, 12, 96, "castle_west", (-680, -2952), "West wing")
     r.door("EastWingDoor", 538, -2960, 12, 96, "castle_east", (690, -2952), "East wing")
@@ -1006,6 +1052,7 @@ def ramparts():
     enemies(r, "East", [("c", 896, -4168), ("g", 1000, -4168), ("g", 1104, -4168), ("M", 1600, -4168), ("M", 1704, -4168),
                         ("c", 2176, -4248)])
     r.item("Crossbow", -2260, -4320, "crossbow")  # north-west tower, the crossbow goblin's post
+    r.note("KingNote", 2240, -4160, "king_warning")  # north-east tower, before the stairs down to the king
     r.door("KeepDoor", -432, -4006, 96, 12, "castle_upper", (-432, -3944), "Upper floor")
     r.door("TowerStairsDoor", 2176, -4304, 96, 48, "royal_corridor", (2176, -4470), "Royal cloister")
     r.write()
@@ -1088,13 +1135,12 @@ def undercroft():
     for k in range(6):
         x = -96 + k * 112
         if k == 5:
-            r.wall(x, -3272, 96, 8, C_WALL)
+            r.portcullis("RoninCellBars", x + 48, -3268, 96, 8, "ronin_cell")  # lifted by the Cell Key
         else:
             r.wall(x, -3272, 24, 8, C_WALL)
             r.wall(x + 72, -3272, 24, 8, C_WALL)
         r.wall(x, -3136, 24, 8, C_WALL)
         r.wall(x + 72, -3136, 24, 8, C_WALL)
-    r.deco("Prisoner", (0.55, 0.5, 0.42), rect_pts(504, -3330, 16, 24))  # placeholder: the NPC later
     r.wall(-240, -3800, 480, 240, (0.03, 0.03, 0.04))  # the pit
     for j in range(4):
         r.wall(-1800, -3840 + j * 140, 220, 40, C_WOOD)  # cask racks
@@ -1106,6 +1152,9 @@ def undercroft():
     enemies(r, "Guard", [("g", -360, -3104), ("g", -256, -3160), ("c", -200, -3096)])
     enemies(r, "Cells", [("g", 200, -3200), ("M", 360, -3200), ("g", 480, -3200)])
     enemies(r, "Pit", [("O", -424, -3560), ("O", 424, -3560), ("M", 0, -3504)])
+    # Ronin talks through the bars; with the Cell Key, E unlocks them.
+    r.npc("RoninCell", "ronin", "cell", 512, -3304, reach=False, talk_radius=60.0, unlock_id="ronin_cell", unlock_key="cell_key")
+    r.note("CellNote", 304, -3176, "cell_corridor")
     r.shard("PitShard", 544, -3488)  # playtest 4: pit chamber, south-east corner by the east orc
     enemies(r, "Sewer", [("g", -1000, -3600), ("g", -800, -3600)])
     enemies(r, "Cask", [("M", -1504, -3496), ("M", -1360, -3336), ("g", -1704, -3752), ("g", -1304, -3608)])

@@ -533,10 +533,7 @@ func _load_text() -> String:
 
 ## "Max HP 20": the attribute's derived value from bought points only.
 func _effect_without_modifiers(attr: StringName) -> String:
-	for stat in Stats.DERIVED:
-		if Stats.DERIVED[stat].get("attribute", &"") == attr:
-			return Stats.DERIVED[stat].text % Stats.derived(stat, {}, false)
-	return "no effect"
+	return Stats.effect_text(attr, {}, false)
 
 func _stats_text() -> String:
 	var lines := PackedStringArray()

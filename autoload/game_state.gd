@@ -151,6 +151,7 @@ func reset_progress() -> void:
 	pending_checkpoint = &""
 	Inventory.reset()
 	Stats.reset()
+	Story.reset()
 
 ## Leave the current room for `scene`, appearing at `spawn`. Carries the
 ## player's HP and stamina (buffs live in Stats), and remembers where the room's living enemies
@@ -196,6 +197,7 @@ func travel_to_fragment(id: StringName) -> bool:
 	has_pending_stamina = false
 	Stats.clear_item_buffs()
 	reset_world()
+	Story.on_rest()  # NPCs move only while you rest (never in view)
 	SaveSystem.save_game()
 	get_tree().change_scene_to_file(f.scene)
 	return true

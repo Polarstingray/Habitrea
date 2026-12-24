@@ -108,7 +108,7 @@ A 2D top-down action-RPG where real-life habits and goals feed a souls-like’s 
 | --- | --- | --- |
 | Vitality | HP pool |  |
 | Strength | Likely melee damage scaling | TBD |
-| Endurance | Weight load (equip load) |  |
+| Endurance | Weight load (equip load) and stamina recovery | Stamina regen +3% a point to 15, +1.5% after (decided Dec 23; Stamina already sets capacity) |
 | Stamina | Stamina pool |  |
 | Discipline | Widens the parry window (perfect-block frames) | The consumable once called “Shard of Discipline” is now the Shard of Might (Section 8); a future item may boost Discipline itself |
 | Intelligence | Mana pool / magic power |  |
@@ -317,8 +317,11 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 | Name | Role | Location | What they offer |
 | --- | --- | --- | --- |
-| Emelia | Lore-giver | 1st checkpoint | Tells you of this world, the “abyss,” the 4 sides of the world, etc. — somewhat vague |
-| Ronin | Merchant | After 1st boss | Basic weapons, consumables, equipment, some lore if asked |
+| Emelia | Lore-giver | 1st checkpoint (Courtyard Crossroads), later the castle entrance (outer bailey) once you reach it | Tells you of this world, the “abyss,” the 4 sides of the world, etc. — somewhat vague; vague hints at where to go and why |
+| Survivor (placeholder name “Hearth-keeper”) | Guide | Gatehouse Hall checkpoint | Vague hints about the castle wings; new lines once you hold the Rampart Key |
+| Ronin | Prisoner, then merchant | Locked in the undercroft cells; once freed, the Gatehouse Hall for now (after 1st boss later) | Freed with the Cell Key from the goblin war camp chief's tent (the optional NPC encounter); tells of the mausoleum ladder; then basic weapons, consumables, equipment, some lore if asked (no shop yet) |
+
+**NPC and hint rules (decided Dec 23, playtest 4):** dialogue only, paged text, no voice; first talk plays all lines, later talks a short reminder; lines change with progress. NPCs move after events but never in view: a move takes effect at your next rest at a checkpoint (resting will cover the screen with an animation into the checkpoint menu). Hints stay fairly vague for 0.1.0; more lore later. **Ground messages** are in-world notes left by earlier adventurers, written by us for now (e.g. a warning about the king on the ramparts), so real player messages could reuse them later.
 
 **Tone & themes:** bleak but not hopeless. The people of this world have undergone hardship far worse, but their situation was not to be envied. Prosperity in this world was rare, but many still make the best of what they have.
 
@@ -442,6 +445,13 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 - Poise added (armor only, a meter that absorbs stagger), lock-on facing except while sprinting, moving while attacking,
   Estoc step-in, camera options to experiment with
+
+**Dec 23, 2026 — playtest 4 design session (section E)**
+
+- NPCs: Emelia (crossroads, later the castle entrance), a survivor at the gatehouse, Ronin as a prisoner freed with a key; NPCs move only across a rest; ground messages are in-world notes; hints vague for now
+- Endurance also speeds up stamina recovery; Ronin's Cell Key in the war camp chief's tent (built: Story and DialogueBox autoloads, NPC spots, ground notes)
+- Combat variety order: enemy hit reactions, new enemy attacks, sword light combos
+- Placeholder art/audio: sprite layer + Sfx autoload, CC0 pack shortlist to come
 
 **Dec 20, 2026 — first conflict-resolution pass**
 
