@@ -85,6 +85,7 @@ func _run() -> void:
 	data_checks()
 	await placement_checks()
 	await crossroads()
+	await boss_gate()
 	await ronin()
 	await gatehouse()
 	await notes()
@@ -179,21 +180,29 @@ func crossroads() -> void:
 	player().global_position = em.global_position + Vector2(0, 120)
 	await frames(3)
 	check(not box.is_open, "walking away closes the box")
-	# She moves to the castle entrance once you've made it there, but only on rest.
-	var at_gate: Node2D = current_scene.get_node("EmeliaCastleGate")
-	check(not at_gate.visible, "no Emelia at the castle entrance yet")
 	story.on_rest()
-	check(story.spot_of(&"emelia") == &"crossroads", "resting before reaching the castle entrance: she stays")
-	player().global_position = Vector2(0, -2300)  # the outer bailey
-	await physics(4)
-	check(story.flags.has(&"castle_entrance"), "walking into the outer bailey sets the castle_entrance flag")
-	check(em.visible and story.spot_of(&"emelia") == &"crossroads", "reaching it doesn't move her yet")
+	check(story.spot_of(&"emelia") == &"crossroads" and em.visible, "resting before reaching the boss's entrance: she stays")
+
+# --- Emelia moves to the first boss's entrance ---------------------------------------
+
+func boss_gate() -> void:
+	await load_scene("royal_corridor")
+	var at_gate: Node2D = current_scene.get_node("EmeliaBossGate")
+	check(not at_gate.visible, "no Emelia at the boss's entrance on a new game")
+	await stand(Vector2(0, -5040))  # the royal antechamber, before the fog gate
+	check(story.flags.has(&"boss_entrance"), "walking into the antechamber sets the boss_entrance flag")
+	check(not at_gate.visible and story.spot_of(&"emelia") == &"crossroads", "reaching it doesn't move her yet")
 	story.on_rest()
 	await physics(2)
-	check(story.spot_of(&"emelia") == &"castle_gate" and not em.visible and at_gate.visible,
-		"on rest she leaves the crossroads for the castle entrance")
-	check(em._body_shape.disabled and not at_gate._body_shape.disabled, "only the visible one is solid")
-	check(story.entry_for(&"emelia").id == "emelia_gate", "and has her castle-entrance lines")
+	check(story.spot_of(&"emelia") == &"boss_gate" and at_gate.visible and not at_gate._body_shape.disabled,
+		"on rest she appears at the boss's entrance")
+	check(story.entry_for(&"emelia").id == "emelia_boss_gate", "with her lines for that spot")
+	var frag: Node2D = current_scene.get_node("Fragment2")
+	check(at_gate.global_position.distance_to(frag.global_position) > 40.0 + at_gate.talk_radius + 10.0,
+		"clear of the antechamber Fragment's prompt")
+	await load_scene("castle_courtyard")
+	var em: Node2D = current_scene.get_node("EmeliaCrossroads")
+	check(not em.visible and em._body_shape.disabled, "and the crossroads is empty")
 
 # --- Ronin: locked, key, freed, moves on rest --------------------------------------
 
@@ -237,7 +246,7 @@ func gatehouse() -> void:
 	check(box.is_open and box.pages[0].contains("captain's key"), "talking to him plays them")
 	box.close()
 	gs.defeated_bosses[&"fallen_orc_king"] = true
-	check(story.entry_for(&"emelia").id == "emelia_gate_after_king", "Emelia after the king")
+	check(story.entry_for(&"emelia").id == "emelia_boss_gate_after_king", "Emelia after the king")
 	check(story.entry_for(&"ronin").id == "ronin_gatehouse", "Ronin at the gatehouse")
 	gs.defeated_bosses.erase(&"fallen_orc_king")
 	# Fragment and NPC prompts don't overlap: no NPC within the Fragment's reach + the talk reach.
@@ -275,7 +284,7 @@ func save_checks() -> void:
 	var heard: Dictionary = story.heard.duplicate()
 	story.reset()
 	saves.load_game()
-	check(story.spots == spots and story.heard == heard and story.flags.has(&"castle_entrance"),
+	check(story.spots == spots and story.heard == heard and story.flags.has(&"boss_entrance"),
 		"NPC spots, heard lines and flags survive save and load")
 	# An old save has no story block: start spots, nothing heard.
 	var data = JSON.parse_string(FileAccess.get_file_as_string(saves.SAVE_PATH))

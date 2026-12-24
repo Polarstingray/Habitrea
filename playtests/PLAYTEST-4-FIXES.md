@@ -244,12 +244,12 @@ Just noting this for now. Ideas to talk through:
 - NPCs (3 for now, dialogue only, no voice):
   | NPC | Where | Gives |
   |---|---|---|
-  | Emelia | Courtyard Crossroads Fragment; moves to the castle entrance (outer bailey) once you've made it there | Vague hints at where things are and what they're for, plus vague lore |
+  | Emelia | Courtyard Crossroads Fragment; moves to the first boss's entrance (Royal Antechamber) once you've made it there | Vague hints at where things are and what they're for, plus vague lore |
   | Survivor (name TBD) | Gatehouse Hall Fragment | Vague hints about the wings (the east barracks key, the way down from the west wing) |
   | Ronin | Undercroft NE cell, locked in | Freed with a key; tells of the mausoleum ladder; later the merchant after the boss |
 - No dying knight on the ramparts: a ground message warns about the king instead. A different NPC may go there later.
 - Hints are fairly vague for now. More lore comes later.
-- NPCs move after events (reaching the castle entrance, freeing Ronin), but **never teleport in view**:
+- NPCs move after events (reaching the boss's entrance, freeing Ronin), but **never teleport in view**:
   a move takes effect the next time you rest at a Fragment. Resting will later play a screen-covering animation into
   the checkpoint menu, which hides the move.
 - Ground messages are **in-world notes** left by earlier adventurers (so real player messages could reuse them later).
@@ -266,9 +266,9 @@ Just noting this for now. Ideas to talk through:
 - [x] Ground notes (`scripts/areas/ground_note.gd`, `r.note`): 6 placed (walkway ambush, servants' door, war camp,
       G3 trio, cell corridor, king warning on the ramparts).
 - [x] Cell Key item; third chief guard in the war camp.
-- Emelia (after review): moves to the castle entrance, the outer bailey by the castle gate, once you've walked into it
-  (a Story flag set by `story_flag_zone.gd`, saved), not to the gatehouse hall.
-- Tests: new `tools/test_story.gd` (61 checks); all `tools/test_*.gd` pass.
+- Emelia (after review): moves to the first boss's entrance, the Royal Antechamber before the king's fog gate, once
+  you've walked into it (a Story flag set by `story_flag_zone.gd`, saved), with lines for that spot.
+- Tests: new `tools/test_story.gd` (62 checks); all `tools/test_*.gd` pass.
 - Open: Ronin waits in the gatehouse hall after he's freed (no shop yet); the design doc's "merchant after the
   first boss" spot can replace that once the post-boss area exists. The survivor's name ("Hearth-keeper") is a placeholder.
 

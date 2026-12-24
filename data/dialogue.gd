@@ -27,8 +27,8 @@ const NPCS := {
 		"name": "Emelia",
 		"color": Color(0.62, 0.7, 0.85),
 		"start": &"crossroads",
-		# Playtest 4: once you've made it to the castle entrance (the outer bailey), she waits there.
-		"moves": [{"to": &"castle_gate", "when": {"flag": &"castle_entrance"}}],
+		# Playtest 4: once you've made it to the first boss's entrance (the royal antechamber), she waits there.
+		"moves": [{"to": &"boss_gate", "when": {"flag": &"boss_entrance"}}],
 	},
 	&"survivor": {
 		"name": "Hearth-keeper",
@@ -46,20 +46,20 @@ const NPCS := {
 
 const LINES := {
 	&"emelia": [
-		{"id": "emelia_gate_after_king", "when": {"spot": &"castle_gate", "boss": &"fallen_orc_king"},
+		{"id": "emelia_boss_gate_after_king", "when": {"spot": &"boss_gate", "boss": &"fallen_orc_king"},
 			"pages": [
 				"So the king is dead. The castle is quieter for it.",
 				"Quiet isn't the same as safe. Remember that, wherever you go next.",
 			],
 			"reminder": "Quiet isn't the same as safe."},
-		{"id": "emelia_gate", "when": {"spot": &"castle_gate"},
+		{"id": "emelia_boss_gate", "when": {"spot": &"boss_gate"},
 			"pages": [
-				"You made it to the gate. Good. I thought I'd wait somewhere nearer the walls.",
+				"You came all this way. I thought you might.",
+				"Past that fog sits what's left of the king. He ruled this castle before the abyss got into it. Now it rules him.",
 				"Haberon sealed this realm a thousand years ago. Some call it mercy. The ones left inside call it something else.",
-				"The way up is shut. Whoever held this keep kept its keys close... closer to their soldiers than their throne.",
-				"And if the fog ever rises from below, don't go looking for where it comes from. Not yet.",
+				"Rest first. Whatever happens in there, the light will bring you back.",
 			],
-			"reminder": "The keep's keys were never far from the soldiers who guarded it."},
+			"reminder": "Rest first. The light will bring you back."},
 		{"id": "emelia_crossroads", "when": {"spot": &"crossroads"},
 			"pages": [
 				"Another one come to the castle. Few walk out again, but you have the look of someone who won't be told.",

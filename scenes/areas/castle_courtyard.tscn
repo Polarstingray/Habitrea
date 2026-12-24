@@ -1,4 +1,4 @@
-[gd_scene load_steps=80 format=3]
+[gd_scene load_steps=78 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/training_dummy.tscn" id="r2"]
@@ -12,12 +12,11 @@
 [ext_resource type="Script" path="res://scripts/areas/ambush_encounter.gd" id="r10"]
 [ext_resource type="Script" path="res://scripts/areas/ground_note.gd" id="r11"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mutated_orc.tscn" id="r12"]
-[ext_resource type="Script" path="res://scripts/areas/story_flag_zone.gd" id="r13"]
-[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r14"]
-[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r15"]
-[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r16"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r17"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r18"]
+[ext_resource type="Script" path="res://scripts/areas/door.gd" id="r13"]
+[ext_resource type="Script" path="res://scripts/areas/room.gd" id="r14"]
+[ext_resource type="Script" path="res://scripts/areas/debug_shapes.gd" id="r15"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="r16"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="r17"]
 
 [sub_resource type="RectangleShape2D" id="Rect_176_128"]
 size = Vector2(176, 128)
@@ -33,9 +32,6 @@ size = Vector2(128, 20)
 
 [sub_resource type="RectangleShape2D" id="Rect_384_264"]
 size = Vector2(384, 264)
-
-[sub_resource type="RectangleShape2D" id="Rect_1024_576"]
-size = Vector2(1024, 576)
 
 [sub_resource type="RectangleShape2D" id="Rect_128_12"]
 size = Vector2(128, 12)
@@ -203,7 +199,7 @@ size = Vector2(72, 24)
 radius = 20.0
 
 [node name="CastleCourtyard" type="Node2D"]
-script = ExtResource("r15")
+script = ExtResource("r14")
 
 [node name="TutorialFloor" type="Polygon2D" parent="."]
 z_index = -1
@@ -1180,27 +1176,11 @@ position = Vector2(448, -2496)
 [node name="BaileyMutated6" parent="." instance=ExtResource("r8")]
 position = Vector2(336, -2448)
 
-[node name="CastleEntranceZone" type="Area2D" parent="."]
-position = Vector2(0, -2272)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("r13")
-flag = &"castle_entrance"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CastleEntranceZone"]
-shape = SubResource("Rect_1024_576")
-
-[node name="EmeliaCastleGate" type="Node2D" parent="."]
-position = Vector2(-128, -2496)
-script = ExtResource("r7")
-npc_id = &"emelia"
-spot = &"castle_gate"
-
 [node name="CastleGate" type="Area2D" parent="."]
 position = Vector2(0, -2554)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r14")
+script = ExtResource("r13")
 target_scene = "res://scenes/areas/castle_ground.tscn"
 target_spawn = Vector2(0, -2690)
 label_text = "Castle"
@@ -1212,7 +1192,7 @@ shape = SubResource("Rect_128_12")
 position = Vector2(624, -1914)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r14")
+script = ExtResource("r13")
 target_scene = "res://scenes/areas/east_grounds.tscn"
 target_spawn = Vector2(624, -1990)
 label_text = "Barracks yard"
@@ -1224,7 +1204,7 @@ shape = SubResource("Rect_96_12")
 position = Vector2(898, -1616)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r14")
+script = ExtResource("r13")
 target_scene = "res://scenes/areas/east_grounds.tscn"
 target_spawn = Vector2(968, -1616)
 label_text = "Stable yard"
@@ -1236,7 +1216,7 @@ shape = SubResource("Rect_12_96")
 position = Vector2(-738, -1712)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("r14")
+script = ExtResource("r13")
 target_scene = "res://scenes/areas/west_grounds.tscn"
 target_spawn = Vector2(-808, -1712)
 label_text = "Gardens"
@@ -1245,9 +1225,9 @@ label_text = "Gardens"
 shape = SubResource("Rect_12_96")
 
 [node name="DebugShapes" type="Node2D" parent="."]
-script = ExtResource("r16")
+script = ExtResource("r15")
 
-[node name="DeathScreen" parent="." instance=ExtResource("r17")]
+[node name="DeathScreen" parent="." instance=ExtResource("r16")]
 
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r18")]
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("r17")]
 player = NodePath("../Player")

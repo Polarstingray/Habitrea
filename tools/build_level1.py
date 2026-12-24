@@ -631,9 +631,6 @@ def courtyard():
     # Outer bailey.
     enemies(r, "Bailey", [("g", -200, -2240), ("g", -128, -2304), ("g", 240, -2200),
                           ("c", -448, -2496), ("c", 448, -2496), ("M", 336, -2448)])
-    # The castle entrance: reaching the outer bailey moves Emelia here at your next rest (playtest 4).
-    r.flag_zone("CastleEntranceZone", -512, -2560, 1024, 576, "castle_entrance")
-    r.npc("EmeliaCastleGate", "emelia", "castle_gate", -128, -2496)
 
     r.door("CastleGate", 0, -2554, 128, 12, "castle_ground", (0, -2690), "Castle")
     r.door("BarracksArchDoor", 624, -1914, 96, 12, "east_grounds", (624, -1990), "Barracks yard")
@@ -1092,6 +1089,9 @@ def royal():
         ("CloisterMutatedB", MUTATED, 1360, -4560), ("CloisterCrossbowA", CROSSBOW, 520, -5000), ("CloisterCrossbowB", CROSSBOW, 1600, -5000)])
     r.shard("CloisterShard", 1632, -5024)  # playtest 4: north-east corner, next to the crossbow goblin
     r.checkpoint("Fragment2", 128, -5072, "castle_fragment_2", "Royal Antechamber")
+    # The first boss's entrance: reaching the antechamber moves Emelia here at your next rest (playtest 4).
+    r.flag_zone("BossEntranceZone", -224, -5120, 448, 128, "boss_entrance")
+    r.npc("EmeliaBossGate", "emelia", "boss_gate", -160, -5048)
     r.add(node("BossFogGate", parent=".", instance=r.res(AREAS + "fog_gate.tscn"), props={
         "position": v2(0, -5128), "target_scene": '"res://scenes/areas/orc_king_arena.tscn"',
         "target_spawn": v2(0, -32), "boss_id": '&"fallen_orc_king"', "label_text": '"Fallen Orc King"',

@@ -317,7 +317,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 | Name | Role | Location | What they offer |
 | --- | --- | --- | --- |
-| Emelia | Lore-giver | 1st checkpoint (Courtyard Crossroads), later the castle entrance (outer bailey) once you reach it | Tells you of this world, the “abyss,” the 4 sides of the world, etc. — somewhat vague; vague hints at where to go and why |
+| Emelia | Lore-giver | 1st checkpoint (Courtyard Crossroads), later the first boss's entrance (Royal Antechamber) once you reach it | Tells you of this world, the “abyss,” the 4 sides of the world, etc. — somewhat vague; vague hints at where to go and why |
 | Survivor (placeholder name “Hearth-keeper”) | Guide | Gatehouse Hall checkpoint | Vague hints about the castle wings; new lines once you hold the Rampart Key |
 | Ronin | Prisoner, then merchant | Locked in the undercroft cells; once freed, the Gatehouse Hall for now (after 1st boss later) | Freed with the Cell Key from the goblin war camp chief's tent (the optional NPC encounter); tells of the mausoleum ladder; then basic weapons, consumables, equipment, some lore if asked (no shop yet) |
 
@@ -448,7 +448,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 **Dec 23, 2026 — playtest 4 design session (section E)**
 
-- NPCs: Emelia (crossroads, later the castle entrance), a survivor at the gatehouse, Ronin as a prisoner freed with a key; NPCs move only across a rest; ground messages are in-world notes; hints vague for now
+- NPCs: Emelia (crossroads, later the first boss's entrance), a survivor at the gatehouse, Ronin as a prisoner freed with a key; NPCs move only across a rest; ground messages are in-world notes; hints vague for now
 - Endurance also speeds up stamina recovery; Ronin's Cell Key in the war camp chief's tent (built: Story and DialogueBox autoloads, NPC spots, ground notes)
 - Combat variety order: enemy hit reactions, new enemy attacks, sword light combos
 - Placeholder art/audio: sprite layer + Sfx autoload, CC0 pack shortlist to come
