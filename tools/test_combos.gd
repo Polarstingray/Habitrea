@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless checks for playtest 4 E2, step 3: light combos (swords 3 hits
-## with a finisher, the estoc's long last thrust, bare hands 2 jabs).
+## with a finisher, the estoc's long last thrust, bare hands 2 jabs), and the
+## running and roll attacks that open them.
 ##   HABITREA_SAVE=user://test_save.json flatpak run org.godotengine.Godot --headless --path . --script tools/test_combos.gd
 ## Refuses to run against the real save (it resets progress).
 
@@ -97,6 +98,11 @@ func _run() -> void:
 	await fists_two_jabs()
 	await estoc_long_thrust()
 	await interrupted()
+	await running_attack()
+	await running_grace()
+	await roll_attack()
+	await roll_window()
+	await shots_stay_plain()
 	root.get_node("SaveSystem").reset_progress()
 	await frames(2)
 	print("FAILS: ", fails)
@@ -259,3 +265,121 @@ func interrupted() -> void:
 	p.hurtbox.take_hit(1.0, dummy, false)
 	await physics(1)
 	check(not p.attacking and p._combo_step == 0 and p._combo_next == &"", "a stagger drops the chain")
+
+## Sprint east for `ticks` (Space + right held), then press light while still holding.
+func sprint_then_light(ticks: int = 20) -> void:
+	Input.action_press(&"move_right")
+	Input.action_press(&"dodge")
+	await physics(ticks)
+	check(p.sprinting, "sprinting before the swing")
+	await tap(&"attack_light")
+	Input.action_release(&"dodge")
+	Input.action_release(&"move_right")
+
+func running_attack() -> void:
+	await setup()
+	var w = p.weapon
+	p._facing = Vector2.UP  # a stale facing; the run decides
+	await sprint_then_light()
+	check(p.attacking and p._attack_variant == &"run" and p._combo_step == 0, "a light press while sprinting is a running attack")
+	check(p._facing.is_equal_approx(Vector2.RIGHT), "it swings along the run")
+	var base: float = root.get_node("Stats").weapon_damage(w, false)
+	check(is_equal_approx(p.attack_hitbox.damage, base * w.run_damage_mult), "x1.3 damage (%.2f)" % p.attack_hitbox.damage)
+	check(is_equal_approx(p.attack_hitbox.knockback, w.light_knockback * w.run_knockback_mult), "x1.5 shove")
+	check(p._attack_total() == w.light_startup + w.light_active + w.light_recovery + w.run_startup_bonus + w.run_recovery_bonus, "slower: %d ticks" % p._attack_total())
+	var x0: float = p.global_position.x
+	await wait_idle()
+	var slid: float = p.global_position.x - x0
+	check(slid > 15.0, "it slides on the momentum (%.1f px)" % slid)
+	# Stamina: run cost x1.5.
+	await setup()
+	p.stamina = 20.0
+	Input.action_press(&"move_right")
+	Input.action_press(&"dodge")
+	await physics(14)
+	var before: float = p.stamina
+	await tap(&"attack_light")
+	Input.action_release(&"dodge")
+	Input.action_release(&"move_right")
+	var spent: float = before - p.stamina
+	check(spent >= w.light_cost * w.run_cost_mult - 0.01 and spent < w.light_cost * w.run_cost_mult + 0.3, "costs x1.5 stamina (%.2f, sprint drain included)" % spent)
+	# Chains into hit 2, a plain one.
+	await physics(w.light_startup + w.run_startup_bonus + 1)
+	await tap(&"attack_light")
+	var t := await wait_step(1)
+	check(t >= 0 and p._attack_variant == &"", "it opens a combo: hit 2 follows, a plain hit")
+	await wait_idle()
+
+func running_grace() -> void:
+	await setup()
+	Input.action_press(&"move_right")
+	Input.action_press(&"dodge")
+	await physics(30)  # sprints 20 ticks, so the release is no roll
+	Input.action_release(&"dodge")
+	Input.action_release(&"move_right")
+	await physics(12)
+	await tap(&"attack_light")
+	check(p.attacking and p._attack_variant == &"", "a light press well after the sprint stops is a plain hit")
+	await wait_idle()
+
+## Roll east, pressing light near the roll's end (buffered).
+func roll_then_light() -> void:
+	Input.action_press(&"move_right")
+	await tap(&"dodge")
+	Input.action_release(&"move_right")
+	check(p.rolling, "rolling")
+	await physics(p._roll_tick - 4)
+	await tap(&"attack_light")
+	for i in 10:
+		if p.attacking:
+			break
+		await physics(1)
+
+func roll_attack() -> void:
+	await setup()
+	var w = p.weapon
+	await roll_then_light()
+	check(p.attacking and p._attack_variant == &"roll", "a light press just after a roll is a roll attack")
+	check(p._attack_frames().x == maxi(w.light_startup - w.roll_startup_cut, 2), "with a quicker startup (%d)" % p._attack_frames().x)
+	check(is_equal_approx(p.attack_hitbox.damage, root.get_node("Stats").weapon_damage(w, false) * w.roll_damage_mult), "x1.2 damage")
+	var x0: float = p.global_position.x
+	await physics(p._attack_frames().x)
+	check(absf(p.global_position.x - x0 - w.roll_lunge) < 2.0, "and a 10 px step-in (%.1f)" % (p.global_position.x - x0))
+	await tap(&"attack_light")
+	var t := await wait_step(1)
+	check(t >= 0 and p._attack_variant == &"", "it chains into hit 2")
+	await wait_idle()
+	# The estoc's roll thrust steps in its own lunge plus the roll's.
+	await setup(&"estoc")
+	w = p.weapon
+	await roll_then_light()
+	x0 = p.global_position.x
+	await physics(p._attack_frames().x)
+	check(absf(p.global_position.x - x0 - (w.light_lunge + w.roll_lunge)) < 2.0, "estoc roll thrust steps in 24 px (%.1f)" % (p.global_position.x - x0))
+	await wait_idle()
+
+func roll_window() -> void:
+	await setup()
+	Input.action_press(&"move_right")
+	await tap(&"dodge")
+	Input.action_release(&"move_right")
+	while p.rolling:
+		await physics(1)
+	await physics(16)
+	await tap(&"attack_light")
+	check(p.attacking and p._attack_variant == &"", "a light press well after a roll is a plain hit")
+	await wait_idle()
+	await setup()
+	await roll_then_light()
+	p._poise_taken = 999.0
+	p.hurtbox.take_hit(1.0, dummy, false)
+	await physics(1)
+	check(not p.attacking and p._since_roll > 100, "a stagger forgets the roll")
+
+func shots_stay_plain() -> void:
+	await setup(&"crossbow")
+	await sprint_then_light()
+	check(p._attack_variant == &"", "a crossbow shot while sprinting is a normal shot")
+	check(not ("Run" in "\n".join(p.weapon.stat_lines())), "crossbow details show no run attack")
+	check("Run / roll attack x1.3 / x1.2" in "\n".join(root.get_node("Items").get_def(&"rusted_sword").stat_lines()), "sword details show run / roll attacks")
+	await wait_idle(120)

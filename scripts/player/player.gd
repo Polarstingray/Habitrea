@@ -98,6 +98,12 @@ var _attack_kind: StringName = &""  ## &"light" / &"heavy" while attacking
 ## and what a press during it has queued: &"light" (the next hit, chained
 ## early) or &"heavy" (once this hit recovers).
 var _combo_step: int = 0
+## E2: &"run" / &"roll" while a light attack is a running or roll attack.
+var _attack_variant: StringName = &""
+@export var run_attack_grace: int = 4    ## ticks after a sprint stops that a light press still runs
+@export var roll_attack_window: int = 10  ## ticks after a roll ends that a light press is a roll attack
+var _since_sprint: int = 999  ## ticks since the last sprinting tick
+var _since_roll: int = 999    ## ticks since the last roll ended
 var _combo_next: StringName = &""
 var _swing: Line2D                  ## arc drawn during active frames
 var _attack_shape: CollisionShape2D ## AttackHitbox's shape: a wedge matching the drawn arc
@@ -250,6 +256,7 @@ func _physics_process(delta: float) -> void:
 			sprinting = _space_hold >= sprint_hold_frames and dir != Vector2.ZERO \
 					and not blocking and not _sprint_locked and stamina > 0.0 and equip_load.sprint
 			if sprinting:
+				_since_sprint = 0
 				speed = sprint_speed * equip_load.sprint_mult
 				_sprint_ticks += 1
 				_spend(sprint_cost * delta)
@@ -266,10 +273,10 @@ func _physics_process(delta: float) -> void:
 				_drop_guard()
 				_clear_buffer()
 				_start_attack(&"debug")
-			elif _wants("attack_light") and stamina >= weapon.light_cost:
+			elif _wants("attack_light") and stamina >= _light_cost(_light_variant()):
 				_drop_guard()
 				_clear_buffer()
-				_start_attack(&"light")
+				_start_attack(&"light", 0, _light_variant())
 			elif _wants("use_shard") and _try_use(Inventory.shard_slot):
 				pass
 			elif _wants("use_hotbar") and _try_use(Inventory.selected_hotbar()):
@@ -278,6 +285,8 @@ func _physics_process(delta: float) -> void:
 				_switch_weapon()
 	if _buffer_tick > 0:
 		_buffer_tick -= 1
+	_since_sprint = mini(_since_sprint + 1, 999)
+	_since_roll = mini(_since_roll + 1, 999)
 	if not rolling:
 		velocity += _enemy_push()
 	move_and_slide()
@@ -336,11 +345,11 @@ func _process(_delta: float) -> void:
 	_facing_mark.rotation = _facing.angle()
 	if _dev_readout.visible:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d  poise %.0f/%.0f  combo %d %s" % [
+		_dev_readout.text = "in %s  vel %s  stam %.1f  wpn %s\nstagger %d roll %d atk %d use %d  ts %.1f  phys %s\nhold %d sprintT %d  buf %s %d  parry %df  load %s  charge %d reload %d  poise %.0f/%.0f  combo %d %s %s" % [
 			dir.snappedf(0.01), velocity.snappedf(1.0), stamina, weapon.id,
 			_stagger_tick, _roll_tick, _attack_tick, _use_tick,
 			Engine.time_scale, is_physics_processing(),
-			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick, poise_left, poise_max, _combo_step, _combo_next]
+			_space_hold, _sprint_ticks, _buffered, _buffer_tick, parry_frames, Inventory.load_tier().id, _charge_tick, _reload_tick, poise_left, poise_max, _combo_step, _combo_next, _attack_variant]
 
 ## Soft separation (playtest 2): overlapping enemies nudge the player out
 ## (the same rule as enemy.gd's, seen from the player's side).
@@ -492,6 +501,7 @@ func _process_roll() -> void:
 		_spawn_ghost()
 	_roll_tick -= 1
 	if _roll_tick == 0:
+		_since_roll = 0
 		hurtbox.monitorable = true
 		sprite.modulate.a = 1.0
 
@@ -517,15 +527,33 @@ func _update_aim() -> void:
 		if aim.length() > 1.0:
 			_facing = aim.normalized()
 
-func _start_attack(kind: StringName, combo_step: int = 0) -> void:
-	_update_aim()
+## E2: what a light press starting now would be: a running attack (sprinting
+## or just stopped), a roll attack (a roll just ended), else &"".
+func _light_variant() -> StringName:
+	if weapon.is_ranged():
+		return &""
+	if _since_sprint <= run_attack_grace:
+		return &"run"
+	if _since_roll <= roll_attack_window:
+		return &"roll"
+	return &""
+
+func _light_cost(variant: StringName) -> float:
+	return weapon.light_cost * (weapon.run_cost_mult if variant == &"run" else 1.0)
+
+func _start_attack(kind: StringName, combo_step: int = 0, variant: StringName = &"") -> void:
+	_attack_variant = variant if kind == &"light" else &""
+	# A running attack goes along the run (sprinting faces the run, not the
+	# target or the cursor); everything else aims as usual.
+	if _attack_variant != &"run":
+		_update_aim()
 	_attack_kind = kind
 	_combo_step = combo_step
 	_combo_next = &""
 	var heavy := kind == &"heavy"
 	var debug := kind == &"debug"  # TESTING ONLY: light swing, free, debug_damage
 	if not debug:
-		_spend(weapon.heavy_cost if heavy else weapon.light_cost)
+		_spend(weapon.heavy_cost if heavy else _light_cost(_attack_variant))
 	_attack_tick = _attack_total()
 	if _is_shot():
 		_charge_tick = 0 if heavy else -1
@@ -535,6 +563,11 @@ func _start_attack(kind: StringName, combo_step: int = 0) -> void:
 	if _is_finisher():
 		attack_hitbox.damage *= weapon.finisher_damage_mult
 		attack_hitbox.knockback *= weapon.finisher_knockback_mult
+	elif _attack_variant == &"run":
+		attack_hitbox.damage *= weapon.run_damage_mult
+		attack_hitbox.knockback *= weapon.run_knockback_mult
+	elif _attack_variant == &"roll":
+		attack_hitbox.damage *= weapon.roll_damage_mult
 	# Hitbox = the slash you see (playtest 2: swings that looked like hits
 	# missed, the old hitbox was a 20 px circle under a 52 px arc).
 	attack_hitbox.position = Vector2.ZERO
@@ -583,6 +616,11 @@ func _attack_frames() -> Vector3i:  ## startup, active, recovery
 	if _is_finisher():
 		return Vector3i(weapon.light_startup + weapon.finisher_startup_bonus, weapon.light_active,
 				weapon.light_recovery + weapon.finisher_recovery_bonus)
+	if _attack_variant == &"run":
+		return Vector3i(weapon.light_startup + weapon.run_startup_bonus, weapon.light_active,
+				weapon.light_recovery + weapon.run_recovery_bonus)
+	if _attack_variant == &"roll":
+		return Vector3i(maxi(weapon.light_startup - weapon.roll_startup_cut, 2), weapon.light_active, weapon.light_recovery)
 	return Vector3i(weapon.light_startup, weapon.light_active, weapon.light_recovery)
 
 func _attack_total() -> int:
@@ -593,7 +631,7 @@ func _process_attack() -> void:
 	var f := _attack_frames()
 	var elapsed := _attack_total() - _attack_tick
 	var in_active := elapsed >= f.x and elapsed < f.x + f.y
-	if elapsed < f.x:
+	if elapsed < f.x and _attack_variant != &"run":
 		_track_lock_target()
 	attack_hitbox.active = in_active
 	if elapsed < f.x:
@@ -608,6 +646,10 @@ func _process_attack() -> void:
 			velocity += _facing * weapon.heavy_step
 	elif in_active and _is_finisher():
 		velocity += _facing * weapon.finisher_step
+	if _attack_variant == &"run" and elapsed < f.x + f.y:
+		# Sliding on the sprint's momentum, fading out; stops at an enemy's body.
+		var slide: float = weapon.run_slide * (1.0 - float(elapsed) / (f.x + f.y))
+		velocity += _facing * minf(slide, _lunge_room() * 60.0)
 	_queue_combo(elapsed >= f.x)
 	_show_swing(in_active, float(elapsed - f.x + 1) / f.y)
 	_attack_tick -= 1
@@ -651,6 +693,8 @@ func _lunge_step(startup: int) -> void:
 	var total: float = weapon.heavy_lunge if _attack_kind == &"heavy" else (weapon.light_lunge if _attack_kind == &"light" else 0.0)
 	if _is_finisher():
 		total *= weapon.finisher_lunge_mult
+	elif _attack_variant == &"roll":
+		total += weapon.roll_lunge
 	if total <= 0.0 or startup <= 0:
 		return
 	var step := minf(total / startup, _lunge_room())
@@ -867,6 +911,7 @@ func _end_attack() -> void:
 	_attack_kind = &""
 	_combo_step = 0
 	_combo_next = &""
+	_attack_variant = &""
 	_charge_tick = -1
 	_aim_line.visible = false
 	attack_hitbox.active = false
@@ -882,7 +927,7 @@ func _show_swing(on: bool, progress: float = 1.0) -> void:
 		var heavy := _attack_kind == &"heavy"
 		# A weapon buff (Shard of Light) shows as a thicker, golden slash.
 		var empowered := Stats.derived(&"weapon_power") > 1.0
-		_swing.width = (4.0 if heavy else (3.0 if _is_finisher() else 2.0)) + (2.0 if empowered else 0.0)
+		_swing.width = (4.0 if heavy else (3.0 if _is_finisher() or _attack_variant == &"run" else 2.0)) + (2.0 if empowered else 0.0)
 		_swing.default_color = EMPOWERED_SWING if empowered else SWING
 		var pts := _swing_points(heavy)
 		if not _is_thrust():
@@ -929,6 +974,8 @@ func _on_hit_taken(_amount: float, source: Node) -> void:
 	# Hit reaction: cancel actions, lose control briefly, get knocked back, flash.
 	# A hit before an item's effect lands wastes it (it was spent on use).
 	_roll_tick = 0
+	_since_roll = 999  # no roll or running attack out of a stagger / respawn
+	_since_sprint = 999
 	_end_attack()
 	_cancel_reload()
 	_end_use()
@@ -985,6 +1032,8 @@ func _on_died() -> void:
 	Feel.impact(&"death")
 	velocity = Vector2.ZERO
 	_roll_tick = 0
+	_since_roll = 999  # no roll or running attack out of a stagger / respawn
+	_since_sprint = 999
 	_end_attack()
 	_cancel_reload()
 	_end_use()

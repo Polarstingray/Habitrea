@@ -174,6 +174,15 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 - A heavy pressed during a light hit (before the last of the chain) comes out once that hit recovers; the latest press
   wins. A roll still can't cut a swing short. Getting staggered, a heavy, or the chain running out resets it to hit 1.
 
+**Running and roll attacks (playtest 4, E2)**
+
+- Running attack: a light press while sprinting, or within 4 ticks of stopping. It swings along the run (not at the
+  cursor or the locked target) and slides forward on the momentum (150 px/s fading out, about 16 px; stops at an
+  enemy's body). x1.3 damage, x1.5 shove, x1.5 stamina, +2 startup, +8 recovery.
+- Roll attack: a light press within 10 ticks of a roll ending (a press near the roll's end is buffered into it).
+  2 ticks quicker, a 10 px step-in (on top of the Estoc's own), x1.2 damage.
+- Both are hit 1 of the light combo: hit 2 and the finisher follow as usual. Heavies and shots are unchanged.
+
 **Lock-on and movement (playtest 4)**
 
 - Locked on = facing the target in every case except sprinting: walking or backing up keeps you facing it, sprinting

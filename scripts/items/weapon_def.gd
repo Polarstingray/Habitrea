@@ -52,6 +52,20 @@ const DEFAULT_CRIT := 2.0
 @export var finisher_recovery_bonus: int = 8
 @export var finisher_step: float = 60.0         ## px/sec forward drift during its active frames
 @export var finisher_lunge_mult: float = 1.0    ## x light_lunge (the estoc's long thrust)
+@export_group("Running and roll attacks")
+## Playtest 4, E2: a light press while sprinting (or just after) is a running
+## attack: along the run, sliding on the momentum, stronger and slower. A
+## light press just after a roll is a quick roll attack with a step-in. Both
+## count as hit 1 of the combo.
+@export var run_damage_mult: float = 1.3
+@export var run_knockback_mult: float = 1.5
+@export var run_cost_mult: float = 1.5
+@export var run_startup_bonus: int = 2
+@export var run_recovery_bonus: int = 8
+@export var run_slide: float = 150.0          ## px/sec forward at the start, fading out by the end of the active frames
+@export var roll_damage_mult: float = 1.2
+@export var roll_startup_cut: int = 2         ## ticks off light_startup (never under 2)
+@export var roll_lunge: float = 10.0          ## px step-in during the startup, added to light_lunge
 @export_group("Hit reaction")
 ## Playtest 4, E2: how hard a hit shoves the enemy back, px/s on a goblin
 ## (push_mass 1); orcs take a third, the seated king none. It decays over
@@ -90,6 +104,7 @@ func stat_lines() -> PackedStringArray:
 		if has_finisher():
 			line += ", finisher x%s" % _n(finisher_damage_mult)
 		lines.append(line)
+	lines.append("Run / roll attack x%s / x%s" % [_n(run_damage_mult), _n(roll_damage_mult)])
 	lines.append_array(_shared_lines())
 	return lines
 

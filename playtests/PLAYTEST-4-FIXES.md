@@ -297,6 +297,12 @@ Just noting this for now. Ideas to talk through:
       active frames so the sweep direction reads. Weapon details show "Combo 3 hits, finisher x1.5". Exports in
       `weapon_def.gd` (`combo_hits`, `combo_cancel`, `finisher_*`). Test: `tools/test_combos.gd` (44 checks). The
       balance sim still counts single light hits.
+- [x] Step 4, running and roll attacks (2026-12-24, headless-verified, untested by hand): light while sprinting (or
+      within `run_attack_grace` 4 ticks) = running attack along the run, sliding 150 px/s fading over startup + active
+      (~16 px, stops at bodies), x1.3 damage / x1.5 shove / x1.5 stamina, +2 startup / +8 recovery. Light within
+      `roll_attack_window` 10 ticks of a roll's end = roll attack, startup -2, +10 px step-in, x1.2. Both open the combo
+      as hit 1; shots unchanged; a stagger forgets them. Exports `run_*` / `roll_*` in `weapon_def.gd`. Tests in
+      `tools/test_combos.gd` (69 checks in all).
 
 **E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
 (humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.
