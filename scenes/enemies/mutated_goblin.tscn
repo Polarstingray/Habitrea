@@ -23,6 +23,7 @@ stagger_time = 0.2
 swings = 3
 base_color = Color(0.55, 0.3, 0.6, 1)
 reward = 25
+can_leap = true
 
 [node name="Sprite" type="Polygon2D" parent="."]
 color = Color(0.55, 0.3, 0.6, 1)

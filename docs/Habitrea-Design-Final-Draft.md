@@ -223,9 +223,9 @@ Startup/active/recovery frame data is still TBD for every attack — tune with p
 
 | Name | Role | HP tier | Telegraph | Attack pattern | Counter/weakness | Reward |
 | --- | --- | --- | --- | --- | --- | --- |
-| Drunk Goblin | Teaches basic timing | Low | Wind-up pose, 0.5s | Single lunge attack | Punish after lunge | Small currency |
+| Drunk Goblin | Teaches basic timing | Low | Wind-up pose, 0.5s; sweep: wide orange crouch, 0.4s | Single lunge attack; 30% of the time, if you're still close, a follow-up spin sweep (30 px around it) | Punish after lunge, but don't greed: roll or step back from the sweep | Small currency |
 | Crossbow Goblin | Forces positioning | Low | 1s aim after charge up | 1s aim/0.4s charge up | Block and punish after shot | Small currency (potentially crossbow and/or bolts) |
-| Mutated Goblin | Tests stamina management | High | Wind-up pose, 0.3s | Faster lunge attack with multiple hits lasting 0.3s | Wait for it to stop attacking and punish afterwards | Medium currency |
+| Mutated Goblin | Tests stamina management | High | Wind-up pose, 0.3s; leap: deep crouch 0.5s and a ring where it lands | Faster lunge attack with multiple hits lasting 0.3s; opens with a leap (70–170 px) that bursts on landing (26 px, 5 damage, 20 poise), once per sighting; it leads a moving player, steers a little in the air, and answers a rush during the crouch with the flurry | Roll off the ring once it locks in, then punish the landing; wait out the flurry | Medium currency |
 | Mutated Orc | Tests attack pattern recognition. The first boss is a stronger version of this mob; weaker versions appear in the next area after the first boss | High | Wind-up pose, 3s; visual (snorting steam) | Wind-up may be a lunge combo or a close heavy; snorting steam = long-distance stampede attack | Dodge the stampede and the combo lunge, then punish; the close heavy can be parried and countered | Medium–large currency and potentially its weapon (a large club) |
 
 **Encounter design (not a separate enemy):** Goblin Gang Ambush is not its own creature — it’s an ambush *encounter* built from the goblin types above. It punishes carelessness: slight visual cues, triggers when the player enters a room, and goblins jump in front of the entrance. Countered by recognizing the attack-and-retreat/AOE pattern and not getting surrounded.
@@ -457,6 +457,7 @@ The human realm “Habaritt,” one of the four realms of this world, was cut of
 
 - NPCs: Emelia (crossroads, later the first boss's entrance), a survivor at the gatehouse, Ronin as a prisoner freed with a key; NPCs move only across a rest; ground messages are in-world notes; hints vague for now
 - Enemy hit reactions: player hits shove enemies back (per weapon, less for heavy enemies)
+- New enemy attacks: Drunk Goblin follow-up sweep, Mutated Goblin leap opener
 - Endurance also speeds up stamina recovery; Ronin's Cell Key in the war camp chief's tent (built: Story and DialogueBox autoloads, NPC spots, ground notes)
 - Combat variety order: enemy hit reactions, new enemy attacks, sword light combos
 - Placeholder art/audio: sprite layer + Sfx autoload, CC0 pack shortlist to come

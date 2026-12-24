@@ -278,6 +278,17 @@ Just noting this for now. Ideas to talk through:
       added a knockback on every player hit, per weapon (`light_knockback` / `heavy_knockback`: swords 120 / 220 px/s,
       shots 70 / 140), divided by `push_mass` and fading over 0.15 s (goblin ~9 / 16 px, orc a third, king a sixth,
       seated king none). `knockback_mult` per enemy to tune. Test: `tools/test_hit_reactions.gd` (17 checks).
+- [x] Step 2, new enemy attacks (2026-12-24, headless-verified, untested by hand), in `drunk_goblin.gd` (both goblins):
+      - Drunk Goblin follow-up sweep (`sweep_chance` 0.5): after a lunge, with the player within 52 px, a 0.4 s wide
+        orange wind-up ("!") then a spin hitting 30 px around it for 3, then the usual recovery. Hits interrupt the wind-up.
+      - Mutated Goblin leap opener (`can_leap`): first sighting at 70-170 px with a clear line: 0.5 s crouch and a
+        ring at the player (aims until the last 30%), a 0.45 s leap that ignores hits, a 26 px landing burst for 5
+        damage / 20 poise, then recovery. Once per awareness; lands short of walls.
+      - After playing: running at or under the leap beat it, and the sweep came too often. The leap now leads the
+        player's smoothed velocity (0.8 over crouch + flight, max 80 px), locks in at the last 20% of the crouch, steers
+        toward the player at 40 px/s in the air (a roll still clears it), and a player closing within 48 px during the
+        crouch gets the flurry instead. Sweep chance 0.5 -> 0.3. Damage numbers felt right.
+      - Test: `tools/test_enemy_attacks.gd` (29 checks). The balance sim doesn't model either attack yet.
 
 **E3.** Agreed: build the sprite layer per actor and the `Sfx` autoload; research free CC0/permissive pixel art packs
 (humans, goblins, orcs) and SFX packs and bring a shortlist with licenses. Character size (16 vs 32 px) decided with the shortlist.
